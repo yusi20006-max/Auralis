@@ -66,11 +66,10 @@ class PlaybackService : MediaLibraryService() {
         ) {
             val packageName = controller.packageName
             if (packageName.isBlank()) return
-            val remaining = connectedControllerCounts[packageName]?.decrementAndGet() ?: 0
-            if (remaining <= 0) {
-                connectedControllerCounts.remove(packageName)
-                revokeArtworkAccess(packageName)
-            }
+            val shouldRevoke = connectedControllerCounts.compute(packageName) { _, count ->
+                if (count == null || count.decrementAndGet() <= 0) null else count
+            } == null
+            if (shouldRevoke) revokeArtworkAccess(packageName)
         }
 
         override fun onGetLibraryRoot(
@@ -262,7 +261,7 @@ class PlaybackService : MediaLibraryService() {
     private fun revokeArtworkAccess(targetPackage: String) {
         artworkGrants.remove(targetPackage)?.forEach { uri ->
             try {
-                revokeUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                revokeUriPermission(targetPackage, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } catch (_: SecurityException) {
                 // Revocation is best-effort during controller teardown.
             }
@@ -337,7 +336,7 @@ class PlaybackService : MediaLibraryService() {
                     if (durationMs > 0L) setDurationMs(durationMs)
                     artworkUri?.let(Uri::parse)
                         ?.takeIf { AndroidAutoArtwork.isShareable(it, packageName) }
-                        ?.let(::setArtworkUri)
+                        ?.let { setArtworkUri(it) }
                 }
                 .build()
             return MediaItem.Builder()
