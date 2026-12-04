@@ -23,6 +23,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Background playback with notification + lock-screen controls (Media3 library session).
@@ -44,8 +46,33 @@ class PlaybackService : MediaLibraryService() {
     private var mediaLibrarySession: MediaLibrarySession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val dao by lazy { AuralisDatabase.get(this).episodeDao() }
+    private val artworkGrants = ConcurrentHashMap<String, MutableSet<Uri>>()
+    private val connectedControllerCounts = ConcurrentHashMap<String, AtomicInteger>()
 
     private val libraryCallback = object : MediaLibrarySession.Callback {
+        override fun onPostConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ) {
+            val packageName = controller.packageName
+            if (packageName.isNotBlank()) {
+                connectedControllerCounts.computeIfAbsent(packageName) { AtomicInteger() }.incrementAndGet()
+            }
+        }
+
+        override fun onDisconnected(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ) {
+            val packageName = controller.packageName
+            if (packageName.isBlank()) return
+            val remaining = connectedControllerCounts[packageName]?.decrementAndGet() ?: 0
+            if (remaining <= 0) {
+                connectedControllerCounts.remove(packageName)
+                revokeArtworkAccess(packageName)
+            }
+        }
+
         override fun onGetLibraryRoot(
             session: MediaLibrarySession,
             browser: MediaSession.ControllerInfo,
@@ -75,13 +102,13 @@ class PlaybackService : MediaLibraryService() {
                         )
                     }
                     LIBRARY_FOLDER_ID -> {
-                        pagedEpisodeResult(dao.getLibraryEpisodes(), page, pageSize, params)
+                        pagedEpisodeResult(browser, dao.getLibraryEpisodes(), page, pageSize, params)
                     }
                     DOWNLOADS_FOLDER_ID -> {
-                        pagedEpisodeResult(dao.getDownloadedEpisodes(), page, pageSize, params)
+                        pagedEpisodeResult(browser, dao.getDownloadedEpisodes(), page, pageSize, params)
                     }
                     RECENT_FOLDER_ID -> {
-                        pagedEpisodeResult(dao.getRecentlyPlayed(50), page, pageSize, params)
+                        pagedEpisodeResult(browser, dao.getRecentlyPlayed(50), page, pageSize, params)
                     }
                     else -> LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 }
@@ -106,7 +133,9 @@ class PlaybackService : MediaLibraryService() {
                         val id = mediaId.removePrefix(EPISODE_ID_PREFIX)
                         val entity = dao.getById(id)
                         if (entity != null) {
-                            LibraryResult.ofItem(entity.toBrowsableMediaItem(), null)
+                            val item = entity.toBrowsableMediaItem(packageName)
+                            grantArtworkAccess(browser, listOf(item))
+                            LibraryResult.ofItem(item, null)
                         } else {
                             LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                         }
@@ -125,6 +154,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             return suspendFuture {
                 val resolved = mediaItems.map { resolvePlayable(it) }
+                grantArtworkAccess(controller, resolved)
                 MediaSession.MediaItemsWithStartPosition(resolved, startIndex, startPositionMs)
             }
         }
@@ -135,7 +165,9 @@ class PlaybackService : MediaLibraryService() {
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> {
             return suspendFuture {
-                mediaItems.map { resolvePlayable(it) }.toMutableList()
+                mediaItems.map { resolvePlayable(it) }.also {
+                    grantArtworkAccess(controller, it)
+                }.toMutableList()
             }
         }
     }
@@ -184,6 +216,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        artworkGrants.keys.toList().forEach(::revokeArtworkAccess)
+        connectedControllerCounts.clear()
         mediaLibrarySession?.run {
             player.release()
             release()
@@ -200,7 +234,39 @@ class PlaybackService : MediaLibraryService() {
         val playUri = entity.localUri?.let { Uri.parse(it) }
             ?: entity.audioUrl?.let { Uri.parse(it) }
             ?: return item
-        return entity.toPlayableMediaItem(playUri)
+        return entity.toPlayableMediaItem(playUri, packageName)
+    }
+
+    private fun grantArtworkAccess(
+        controller: MediaSession.ControllerInfo,
+        items: List<MediaItem>,
+    ) {
+        val targetPackage = controller.packageName
+        if (targetPackage.isBlank()) return
+        items.mapNotNull { it.mediaMetadata.artworkUri }
+            .filter { AndroidAutoArtwork.isAppPrivateContentUri(it, packageName) }
+            .forEach { uri ->
+                try {
+                    grantUriPermission(targetPackage, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    artworkGrants.computeIfAbsent(targetPackage) {
+                        ConcurrentHashMap.newKeySet<Uri>()
+                    }.add(uri)
+                } catch (_: SecurityException) {
+                    // A missing grant must not break browsing or playback.
+                } catch (_: IllegalArgumentException) {
+                    // Ignore malformed or stale artwork references.
+                }
+            }
+    }
+
+    private fun revokeArtworkAccess(targetPackage: String) {
+        artworkGrants.remove(targetPackage)?.forEach { uri ->
+            try {
+                revokeUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: SecurityException) {
+                // Revocation is best-effort during controller teardown.
+            }
+        }
     }
 
     private fun <T> suspendFuture(block: suspend () -> T): ListenableFuture<T> {
@@ -247,6 +313,7 @@ class PlaybackService : MediaLibraryService() {
                 .build()
 
         private fun pagedEpisodeResult(
+            browser: MediaSession.ControllerInfo,
             episodes: List<EpisodeEntity>,
             page: Int,
             pageSize: Int,
@@ -254,11 +321,11 @@ class PlaybackService : MediaLibraryService() {
         ): LibraryResult<ImmutableList<MediaItem>> {
             val start = (page * pageSize).coerceAtMost(episodes.size)
             val end = (start + pageSize).coerceAtMost(episodes.size)
-            val pageItems = episodes.subList(start, end).map { it.toBrowsableMediaItem() }
+            val pageItems = episodes.subList(start, end).map { it.toBrowsableMediaItem(browser.packageName) }
             return LibraryResult.ofItemList(ImmutableList.copyOf(pageItems), params)
         }
 
-        private fun EpisodeEntity.toBrowsableMediaItem(): MediaItem {
+        private fun EpisodeEntity.toBrowsableMediaItem(packageName: String): MediaItem {
             val metadata = MediaMetadata.Builder()
                 .setTitle(title)
                 .setArtist(podcastName)
@@ -266,10 +333,9 @@ class PlaybackService : MediaLibraryService() {
                 .setIsPlayable(true)
                 .apply {
                     if (durationMs > 0L) setDurationMs(durationMs)
-                    artworkUri?.let { raw ->
-                        // Prefer content:// / https for Auto; still pass stored URI when present.
-                        setArtworkUri(Uri.parse(raw))
-                    }
+                    artworkUri?.let(Uri::parse)
+                        ?.takeIf { AndroidAutoArtwork.isShareable(it, packageName) }
+                        ?.let(::setArtworkUri)
                 }
                 .build()
             return MediaItem.Builder()
@@ -278,7 +344,7 @@ class PlaybackService : MediaLibraryService() {
                 .build()
         }
 
-        private fun EpisodeEntity.toPlayableMediaItem(playUri: Uri): MediaItem {
+        private fun EpisodeEntity.toPlayableMediaItem(playUri: Uri, packageName: String): MediaItem {
             val metadata = MediaMetadata.Builder()
                 .setTitle(title)
                 .setArtist(podcastName)
@@ -286,7 +352,9 @@ class PlaybackService : MediaLibraryService() {
                 .setIsPlayable(true)
                 .apply {
                     if (durationMs > 0L) setDurationMs(durationMs)
-                    artworkUri?.let { setArtworkUri(Uri.parse(it)) }
+                    artworkUri?.let(Uri::parse)
+                        ?.takeIf { AndroidAutoArtwork.isShareable(it, packageName) }
+                        ?.let(::setArtworkUri)
                 }
                 .build()
             return MediaItem.Builder()
