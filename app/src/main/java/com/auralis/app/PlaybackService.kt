@@ -102,13 +102,13 @@ class PlaybackService : MediaLibraryService() {
                         )
                     }
                     LIBRARY_FOLDER_ID -> {
-                        pagedEpisodeResult(browser, dao.getLibraryEpisodes(), page, pageSize, params)
+                        pagedEpisodeResult(browser, dao.getLibraryEpisodes(), page, pageSize, params) { items -> grantArtworkAccess(browser, items) }
                     }
                     DOWNLOADS_FOLDER_ID -> {
-                        pagedEpisodeResult(browser, dao.getDownloadedEpisodes(), page, pageSize, params)
+                        pagedEpisodeResult(browser, dao.getDownloadedEpisodes(), page, pageSize, params) { items -> grantArtworkAccess(browser, items) }
                     }
                     RECENT_FOLDER_ID -> {
-                        pagedEpisodeResult(browser, dao.getRecentlyPlayed(50), page, pageSize, params)
+                        pagedEpisodeResult(browser, dao.getRecentlyPlayed(50), page, pageSize, params) { items -> grantArtworkAccess(browser, items) }
                     }
                     else -> LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 }
@@ -318,10 +318,12 @@ class PlaybackService : MediaLibraryService() {
             page: Int,
             pageSize: Int,
             params: MediaLibraryService.LibraryParams?,
+            grantArtwork: (List<MediaItem>) -> Unit,
         ): LibraryResult<ImmutableList<MediaItem>> {
             val start = (page * pageSize).coerceAtMost(episodes.size)
             val end = (start + pageSize).coerceAtMost(episodes.size)
             val pageItems = episodes.subList(start, end).map { it.toBrowsableMediaItem(browser.packageName) }
+            grantArtwork(pageItems)
             return LibraryResult.ofItemList(ImmutableList.copyOf(pageItems), params)
         }
 
