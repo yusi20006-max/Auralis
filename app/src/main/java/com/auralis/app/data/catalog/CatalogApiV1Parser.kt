@@ -21,8 +21,8 @@ object CatalogApiV1Parser {
         val root = JSONObject(jsonText)
         val revision = validateEnvelope(root)
         val rows = root.requiredArray("podcasts")
-        val podcasts = rows.mapIndexed { index, value ->
-            val item = value as? JSONObject
+        val podcasts = (0 until rows.length()).map { index ->
+            val item = rows.optJSONObject(index)
                 ?: throw JSONException("podcasts[$index] must be an object")
             parsePodcast(item, requireDetailUrl = true)
         }
@@ -46,8 +46,8 @@ object CatalogApiV1Parser {
             ?: throw JSONException("podcast must be an object")
         val podcast = parsePodcast(podcastObject, requireDetailUrl = false)
         val rows = root.requiredArray("episodes")
-        val episodes = rows.mapIndexed { index, value ->
-            val item = value as? JSONObject
+        val episodes = (0 until rows.length()).map { index ->
+            val item = rows.optJSONObject(index)
                 ?: throw JSONException("episodes[$index] must be an object")
             parseEpisode(item, podcast.id)
         }
