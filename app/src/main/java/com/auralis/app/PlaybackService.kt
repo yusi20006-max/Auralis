@@ -104,17 +104,17 @@ class PlaybackService : MediaLibraryService() {
                         )
                     }
                     LIBRARY_FOLDER_ID -> {
-                        pagedEpisodeResult(browser, dao.getLibraryEpisodes(), page, pageSize, params) { items ->
+                        pagedEpisodeResult(browser, packageName, dao.getLibraryEpisodes(), page, pageSize, params) { items ->
                             grantArtworkAccess(browser, items)
                         }
                     }
                     DOWNLOADS_FOLDER_ID -> {
-                        pagedEpisodeResult(browser, dao.getDownloadedEpisodes(), page, pageSize, params) { items ->
+                        pagedEpisodeResult(browser, packageName, dao.getDownloadedEpisodes(), page, pageSize, params) { items ->
                             grantArtworkAccess(browser, items)
                         }
                     }
                     RECENT_FOLDER_ID -> {
-                        pagedEpisodeResult(browser, dao.getRecentlyPlayed(50), page, pageSize, params) { items ->
+                        pagedEpisodeResult(browser, packageName, dao.getRecentlyPlayed(50), page, pageSize, params) { items ->
                             grantArtworkAccess(browser, items)
                         }
                     }
@@ -322,6 +322,7 @@ class PlaybackService : MediaLibraryService() {
 
         private fun pagedEpisodeResult(
             browser: MediaSession.ControllerInfo,
+            appPackageName: String,
             episodes: List<EpisodeEntity>,
             page: Int,
             pageSize: Int,
@@ -330,7 +331,7 @@ class PlaybackService : MediaLibraryService() {
         ): LibraryResult<ImmutableList<MediaItem>> {
             val start = (page * pageSize).coerceAtMost(episodes.size)
             val end = (start + pageSize).coerceAtMost(episodes.size)
-            val pageItems = episodes.subList(start, end).map { it.toBrowsableMediaItem(browser.packageName) }
+            val pageItems = episodes.subList(start, end).map { it.toBrowsableMediaItem(appPackageName) }
             grantArtwork(pageItems)
             return LibraryResult.ofItemList(ImmutableList.copyOf(pageItems), params)
         }
