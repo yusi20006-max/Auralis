@@ -399,14 +399,14 @@ class CatalogRepositoryTest {
                     assertTrue(repository.refresh() is CatalogLoadState.Success)
                     assertTrue(repository.refresh() is CatalogLoadState.Success)
                     assertTrue(indexServer.secondRequestHeaders.contains("If-None-Match: \"catalog-revision-12\""))
-                    assertTrue(indexServer.secondRequestHeaders.contains("If-Modified-Since: Tue, 03 Dec 2026 12:00:00 GMT"))
+                    assertTrue(indexServer.secondRequestHeaders.contains("If-Modified-Since: Thu, 03 Dec 2026 12:00:00 GMT"))
 
                     assertTrue(repository.refreshPodcastDetail("p1") is CatalogLoadState.Success)
                     val cachedEpisodes = repository.observeEpisodes("p1").first()
                     assertTrue(repository.refreshPodcastDetail("p1") is CatalogLoadState.Success)
                     assertEquals(cachedEpisodes, repository.observeEpisodes("p1").first())
                     assertTrue(detailServer.secondRequestHeaders.contains("If-None-Match: \"catalog-revision-12\""))
-                    assertTrue(detailServer.secondRequestHeaders.contains("If-Modified-Since: Tue, 03 Dec 2026 12:00:00 GMT"))
+                    assertTrue(detailServer.secondRequestHeaders.contains("If-Modified-Since: Thu, 03 Dec 2026 12:00:00 GMT"))
                 } finally {
                     CatalogConfig.catalogUrl = previousUrl
                 }
@@ -436,19 +436,19 @@ class CatalogRepositoryTest {
                         val output = socket.getOutputStream()
                         if (requestIndex == 0) {
                             val payload = body.toByteArray(UTF_8)
-                            val response = "HTTP/1.1 200 OK\\r\\n" +
-                                "Content-Type: application/json; charset=utf-8\\r\\n" +
-                                "Content-Length: ${payload.size}\\r\\n" +
-                                "ETag: \"catalog-revision-12\"\\r\\n" +
-                                "Last-Modified: Tue, 03 Dec 2026 12:00:00 GMT\\r\\n" +
-                                "Connection: close\\r\\n\\r\\n"
+                            val response = "HTTP/1.1 200 OK\r\n" +
+                                "Content-Type: application/json; charset=utf-8\r\n" +
+                                "Content-Length: ${payload.size}\r\n" +
+                                "ETag: \"catalog-revision-12\"\r\n" +
+                                "Last-Modified: Thu, 03 Dec 2026 12:00:00 GMT\r\n" +
+                                "Connection: close\r\n\r\n"
                             output.write(response.toByteArray(UTF_8))
                             output.write(payload)
                         } else {
-                            val response = "HTTP/1.1 304 Not Modified\\r\\n" +
-                                "ETag: \"catalog-revision-12\"\\r\\n" +
-                                "Last-Modified: Tue, 03 Dec 2026 12:00:00 GMT\\r\\n" +
-                                "Connection: close\\r\\n\\r\\n"
+                            val response = "HTTP/1.1 304 Not Modified\r\n" +
+                                "ETag: \"catalog-revision-12\"\r\n" +
+                                "Last-Modified: Thu, 03 Dec 2026 12:00:00 GMT\r\n" +
+                                "Connection: close\r\n\r\n"
                             output.write(response.toByteArray(UTF_8))
                         }
                         output.flush()
