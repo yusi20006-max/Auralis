@@ -34,13 +34,40 @@ Browse/play does **not** create Library membership (architecture #24).
 
 Code-side support is on `main`. **Physical Auto / DHU validation is owner-run** and must not be inferred from CI.
 
-### Setup (developer)
+### Prerequisites
 
-1. Install a debug/release APK built from the SHA under test.
-2. On the phone: open Android Auto → enable **Developer mode** (tap version repeatedly if needed).
-3. Enable **Unknown sources** for development if required by your Auto version.
-4. Start **Head unit server** from Android Auto developer settings.
-5. On desktop: run [Desktop Head Unit (DHU)](https://developer.android.com/training/cars/testing) and connect over USB/ADB as documented by Google.
+- A physical Android phone with the latest Android Auto app (for Android 10/API 29+, sign in to Google Play and update Android Auto before the first DHU run).
+- A Windows, macOS, or Linux development computer with Android SDK Platform-Tools (`adb`) and Android Auto Desktop Head Unit Emulator installed from Android Studio → SDK Manager → SDK Tools.
+- Auralis APK built from the exact SHA being tested.
+- A USB cable and an unlocked phone screen during connection.
+
+The DHU package is installed under `<ANDROID_SDK>/extras/google/auto/`. Keep its bundled libraries in that directory. On Linux, DHU 2.x requires GLIBC 2.32 or newer and the `libc++1` / `libc++abi1` runtime libraries.
+
+### Start the DHU (ADB tunnel)
+
+1. Install the APK built from the target SHA on the phone.
+2. Open Android Auto settings and enable developer mode using the version/header interaction described in Google's [on-device developer options](https://developer.android.com/training/cars/testing#step1).
+3. In Android Auto's developer menu, select **Start head unit server**. Confirm its foreground-service notification appears.
+4. Connect the unlocked phone to the development computer over USB.
+5. From a terminal where `adb` is available, forward the DHU connection port:
+
+   ```sh
+   adb devices
+   adb forward tcp:5277 tcp:5277
+   adb forward --list
+   ```
+
+6. Start the DHU from the SDK directory:
+
+   ```sh
+   cd "<ANDROID_SDK>/extras/google/auto"
+   chmod +x ./desktop-head-unit  # macOS/Linux only
+   ./desktop-head-unit           # macOS/Linux
+   # Windows: desktop-head-unit.exe
+   ```
+
+   DHU 2.x can also use USB accessory mode with `./desktop-head-unit --usb`; ADB tunneling above is the documented fallback.
+7. On the phone, accept first-run terms and permissions if prompted. If the DHU does not connect, check that the head unit server is still running, the phone is unlocked, USB debugging is authorized, and port forwarding is active.
 
 ### Scenarios
 
@@ -55,7 +82,7 @@ Code-side support is on `main`. **Physical Auto / DHU validation is owner-run** 
 
 ### Result template
 
-```
+```text
 SHA:
 Phone model / Android:
 Android Auto version:
@@ -64,7 +91,14 @@ Result: PASS | FAIL | BLOCKED
 Notes:
 ```
 
-Until a run is recorded on an issue or PR, treat device Auto testing as **NOT RUN**.
+### Validation record
+
+- **Target SHA:** `82f661491b4892db891838144134f594aa02602f` (main baseline before this documentation change)
+- **Result:** **BLOCKED — physical DHU run not performed**
+- **Reason:** This repository task environment has no attached Android phone and no desktop workstation running the DHU. The CI runner verifies unit tests and APK packaging only; it cannot establish that Android Auto discovers the app or that browse/play controls work in a DHU session.
+- **Evidence boundary:** No PASS/FAIL claim is made for app discovery, browse, playback, transport controls, artwork, or reconnect behavior. Execute the scenarios above on a real phone + desktop DHU and replace this record with the observed device/software versions and result.
+
+A BLOCKED record is not a substitute for a successful DHU run. Device/vehicle validation remains pending.
 
 ## Play Console readiness (#44)
 
@@ -72,10 +106,15 @@ Pre-submit checklist (no production publish without explicit owner approval):
 
 - [x] Media category declared via `automotive_app_desc`
 - [x] MediaLibraryService browse + play path in code
-- [ ] DHU/device checklist executed and recorded
+- [ ] DHU/device checklist passed on a physical test setup
 - [ ] No driver-distraction custom car UI (we use standard media only)
 - [ ] Privacy / data safety forms reflect offline-first + optional network catalog
 - [ ] Known limitation documented: full online Catalog browse inside Auto is not in v1 tree
 - [ ] Owner approval before any Play track that advertises Android Auto
 
 No keystore, paid service, or public production release is implied by this document.
+
+## Official testing references
+
+- [Test using the Desktop Head Unit (Android Developers)](https://developer.android.com/training/cars/testing/dhu)
+- [Android for Cars testing overview](https://developer.android.com/training/cars/testing)
