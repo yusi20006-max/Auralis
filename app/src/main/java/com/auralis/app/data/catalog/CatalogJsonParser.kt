@@ -16,14 +16,21 @@ object CatalogJsonParser {
     data class ParsedCatalog(
         val podcasts: List<CatalogPodcast>,
         val episodes: List<CatalogEpisode>,
+        val sourceId: String? = null,
+        val schemaVersion: Int? = null,
+        val catalogRevision: Long? = null,
     )
 
     fun parse(jsonText: String): ParsedCatalog {
         val root = JSONObject(jsonText)
+        if (root.has("schemaVersion")) return CatalogApiV1Parser.parseIndex(jsonText)
         val podcasts = readArray(root, "podcasts")?.let(::parsePodcasts).orEmpty()
         val episodes = readArray(root, "episodes")?.let(::parseEpisodes).orEmpty()
         return ParsedCatalog(podcasts = podcasts, episodes = episodes)
     }
+
+    fun parsePodcastDetail(jsonText: String): CatalogApiV1Parser.PodcastDetail =
+        CatalogApiV1Parser.parsePodcastDetail(jsonText)
 
     private fun readArray(root: JSONObject, key: String): JSONArray? {
         if (!root.has(key) || root.isNull(key)) return null
