@@ -12,9 +12,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.auralis.app.data.download.DownloadIdentity
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.ServerSocket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-import com.auralis.app.data.download.DownloadIdentity
+import kotlin.concurrent.thread
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -177,6 +181,59 @@ class PrivateDownloadStoreTest {
         assertFalse(flags[catalog]?.get() == true)
         assertTrue(flags[rss]?.get() == true)
         flags.clear()
+    }
+
+    @Test
+    fun cancelDuringActiveHttpTransferDeletesPartialAndDoesNotPromoteFile() {
+        val remoteId = "cancel-mid-stream-${System.nanoTime()}"
+        val sourceId = "catalog:auralis"
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        // Robolectric's StatFs may report less than the production safety floor.
+        // Inject deterministic free space so this test reaches the HTTP transfer path.
+        val downloadStore = PrivateDownloadStore(context) {
+            16L * 1024L * 1024L
+        }
+        val target = downloadStore.fileForIdentity(sourceId, remoteId)
+        val partial = downloadStore.partialFileForIdentity(sourceId, remoteId)
+        val server = ServerSocket(0)
+        val worker = thread(isDaemon = true, name = "download-cancel-test-server") {
+            try {
+                server.accept().use { socket ->
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+                    while (reader.readLine()?.isNotEmpty() == true) {
+                        // Consume request headers before sending the response.
+                    }
+                    val output = socket.getOutputStream()
+                    output.write(
+                        ("HTTP/1.1 200 OK\r\n" +
+                            "Content-Type: audio/mpeg\r\n" +
+                            "Content-Length: 256\r\n" +
+                            "Connection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
+                    )
+                    output.write(ByteArray(128) { 7 })
+                    output.flush()
+                    socket.soTimeout = 2_000
+                    runCatching { socket.getInputStream().read() }
+                }
+            } catch (_: Exception) {
+                // Client disconnect is expected after cancellation.
+            }
+        }
+
+        try {
+            org.junit.Assert.assertThrows(DownloadCancelledException::class.java) {
+                downloadStore.download(sourceId, remoteId, "http://127.0.0.1:${server.localPort}/episode.mp3") { progress ->
+                    if (progress > 0f) downloadStore.cancel(sourceId, remoteId)
+                }
+            }
+
+            assertFalse("partial download must be removed after cancellation", partial.exists())
+            assertFalse("cancelled bytes must never be promoted to the final file", target.exists())
+            assertFalse(downloadStore.hasLocalCopy(sourceId, remoteId))
+        } finally {
+            server.close()
+            worker.join(2_000)
+        }
     }
 
 }
