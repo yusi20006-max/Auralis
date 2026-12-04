@@ -173,9 +173,6 @@ class PrivateDownloadStore(
         expectedSha256: String?,
         onProgress: ((Float) -> Unit)?,
     ): Uri {
-        require(isAllowedDownloadUrl(url)) {
-            "Downloads require HTTPS; HTTP is allowed only for loopback tests"
-        }
         require((expectedSizeBytes == null) == (expectedSha256 == null)) {
             "Expected media size and SHA-256 must be supplied together"
         }
