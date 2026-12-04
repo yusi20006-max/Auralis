@@ -308,6 +308,47 @@ class PrivateDownloadStoreTest {
         }
     }
 
+    @Test
+    fun downloaderFollowsSameOriginRedirectAndVerifiesFinalBytes() {
+        val payload = ByteArray(256) { index -> (index % 101).toByte() }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val verifiedStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+        val identity = DownloadIdentity("catalog:auralis", "redirect-ok-${System.nanoTime()}")
+        try {
+            RedirectAudioServer(location = "/final", payload = payload, acceptSecondRequest = true).use { server ->
+                val uri = verifiedStore.download(identity, server.url, payload.size.toLong(), sha256(payload))
+                assertNotNull(uri)
+                assertTrue(server.secondRequestLine.startsWith("GET /final"))
+                assertEquals(payload.size.toLong(), verifiedStore.fileForIdentity(identity.sourceId, identity.remoteId).length())
+            }
+        } finally {
+            verifiedStore.delete(identity.sourceId, identity.remoteId)
+        }
+    }
+
+    @Test
+    fun downloaderRejectsCrossOriginRedirectAndDoesNotCreatePartialFile() {
+        val payload = ByteArray(256) { 7 }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val verifiedStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+        val identity = DownloadIdentity("catalog:auralis", "redirect-rejected-${System.nanoTime()}")
+        val partial = verifiedStore.partialFileForIdentity(identity.sourceId, identity.remoteId)
+        try {
+            RedirectAudioServer(
+                location = "https://example.invalid/audio.mp3",
+                payload = payload,
+                acceptSecondRequest = false,
+            ).use { server ->
+                assertThrows(DownloadIntegrityException::class.java) {
+                    verifiedStore.download(identity, server.url, payload.size.toLong(), sha256(payload))
+                }
+                assertFalse(partial.exists())
+            }
+        } finally {
+            verifiedStore.delete(identity.sourceId, identity.remoteId)
+        }
+    }
+
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256")
             .digest(bytes)
@@ -345,6 +386,55 @@ class PrivateDownloadStoreTest {
             worker.join(1_000)
         }
     }
+
+    private class RedirectAudioServer(
+        private val location: String,
+        private val payload: ByteArray,
+        private val acceptSecondRequest: Boolean,
+    ) : java.io.Closeable {
+        private val server = ServerSocket(0)
+        val url = "http://127.0.0.1:${server.localPort}/start"
+        @Volatile var secondRequestLine: String = ""
+            private set
+        private val worker = thread(isDaemon = true, name = "download-redirect-test-server") {
+            try {
+                repeat(if (acceptSecondRequest) 2 else 1) { requestIndex ->
+                    server.accept().use { socket ->
+                        val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+                        val requestLine = reader.readLine().orEmpty()
+                        while (reader.readLine()?.isNotEmpty() == true) {
+                            // Consume request headers.
+                        }
+                        if (requestIndex == 1) secondRequestLine = requestLine
+                        val output = socket.getOutputStream()
+                        if (requestIndex == 0) {
+                            val response = "HTTP/1.1 302 Found\\r\\n" +
+                                "Location: $location\\r\\n" +
+                                "Content-Length: 0\\r\\n" +
+                                "Connection: close\\r\\n\\r\\n"
+                            output.write(response.toByteArray(Charsets.UTF_8))
+                        } else {
+                            val response = "HTTP/1.1 200 OK\\r\\n" +
+                                "Content-Type: audio/mpeg\\r\\n" +
+                                "Content-Length: ${payload.size}\\r\\n" +
+                                "Connection: close\\r\\n\\r\\n"
+                            output.write(response.toByteArray(Charsets.UTF_8))
+                            output.write(payload)
+                        }
+                        output.flush()
+                    }
+                }
+            } catch (_: Exception) {
+                // Closing the listener after the expected redirect path is normal.
+            }
+        }
+
+        override fun close() {
+            runCatching { server.close() }
+            worker.join(1_000)
+        }
+    }
+
 
 
 }
