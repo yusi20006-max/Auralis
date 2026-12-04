@@ -36,12 +36,12 @@ The following are relevant Media checks from Google's current car-quality guidan
 |---|---|---|
 | PC-1 — Permitted category | Keep the in-car experience limited to media browsing and playback using the platform media UI | **PASS — architecture** |
 | EP-1 — Expected performance | Final Play listing must accurately describe the available car features and limitations | **PENDING — listing not prepared** |
-| EP-2 — Restore state | Verify relaunch restores the media state as closely as possible; persistence tests alone do not prove head-unit behavior | **PENDING — DHU/device test** |
+| EP-2 — Restore state | Media3 `onPlaybackResumption` restores the current playable item where available, otherwise the newest playable recent item or first playable Library item, with the saved position. DAO tests verify that unplayable newer rows are skipped and Library fallback respects membership | **PARTIAL — code + unit tests; relaunch/head-unit behavior still needs DHU validation** |
 | SA-1 — Screen animation | No custom animated car surface is implemented; recheck if any car-specific UI is added | **PASS — current architecture** |
 | AD-1 / NA-1 — Ads | No in-car advertising or notification advertising may be introduced | **PENDING — final product/configuration audit** |
 | IU-1 — Image usage | In-car imagery is limited to permitted content context such as static episode artwork and system navigation icons | **PENDING — visual DHU review** |
 | ST-1 — Scrolling text | Verify metadata and labels do not create automatically scrolling text in the car UI | **PENDING — DHU review** |
-| VC-1 — Voice commands | `PlaybackService.onSetMediaItems` / `onAddMediaItems` now resolve Media3 `requestMetadata.searchQuery` against playable episode titles, podcast names and descriptions. Empty queries resume the current item or fall back to recently played / Library content. Room DAO tests cover exact/prefix ranking, podcast-name matching, unplayable-row exclusion and result limits | **PARTIAL — code + unit tests; Gemini/Assistant end-to-end invocation still requires DHU validation** |
+| VC-1 — Voice commands | Media3 `onSetMediaItems` handles legacy `prepareFromSearch` / `playFromSearch` interoperability and resolves `requestMetadata.searchQuery` against playable episode titles, podcast names and descriptions. Empty queries resume the current playable item or fall back to the newest playable recent item / first playable Library item. Room DAO tests cover exact/prefix ranking, podcast-name matching, unplayable-row exclusion and result limits | **PARTIAL — code + unit tests; Gemini/Assistant end-to-end invocation still requires DHU validation** |
 | DR-1 — Button response | App-specific actions must respond within two seconds; measure on a representative device/head-unit session | **PENDING — timed test** |
 | DR-2 — Launch time | App must launch within ten seconds | **PENDING — timed test** |
 | DR-3 — Content load | Media content must load within ten seconds | **PENDING — timed test** |
@@ -52,9 +52,11 @@ The following are relevant Media checks from Google's current car-quality guidan
 
 ### Voice-command gate
 
-The current Google quality guidance lists `VC-1` for Media: support Gemini and Google Assistant voice commands. Auralis now resolves Media3 search requests through `MediaItem.requestMetadata.searchQuery` in the session's media-item resolution callbacks. Non-empty queries match playable episode title, podcast name or description; exact and prefix title matches are ranked first. Empty queries resume the current episode where possible, then fall back to the most recently played episode or the first Library episode. The search path does not create Library membership.
+The current Google quality guidance routes car voice actions through the media playback search callback. Media3 1.8.0 provides the legacy `prepareFromSearch` / `playFromSearch` interoperability through `onSetMediaItems`; Auralis resolves the supplied `MediaItem.requestMetadata.searchQuery` there. Non-empty queries match playable episode title, podcast name or description, with exact and prefix title matches ranked first. Empty queries resume the current playable episode where possible, then fall back to the newest playable recent episode or the first playable Library episode. The search path does not create Library membership.
 
-DAO tests cover matching, ranking, playability filtering and result limits. The remaining evidence is an end-to-end Gemini / Google Assistant invocation on a real phone + DHU session. Do not mark `VC-1` fully passed until that interaction is observed.
+Auralis also implements Media3 `onPlaybackResumption` so a play/resume request without a current item can restore the last playable episode and saved position, with a playable recent / Library fallback. DAO tests cover exact/prefix ranking, podcast-name matching, unplayable-row exclusion, result limits, newest-playable selection and Library-only fallback.
+
+The remaining evidence is an end-to-end Gemini / Google Assistant invocation and playback-resumption test on a real phone + DHU session. Do not mark `VC-1` or `EP-2` fully passed until those interactions are observed.
 
 ## Play Console preparation checklist
 
@@ -95,5 +97,5 @@ The Play Console form-factor flow above is for **Android Auto**. Do not opt in t
 - [Distribute to cars — Play Console form factors and testing tracks](https://developer.android.com/training/cars/distribute)
 - [Extend your media app to Android for Cars — MediaLibraryService and Android Auto declaration](https://developer.android.com/media/implement/surfaces/cars)
 - [Support voice actions for media apps](https://developer.android.com/training/cars/media/voice-actions)
-- [Media3 MediaSession.Callback — legacy playFromSearch interoperability](https://developer.android.com/reference/androidx/media3/session/MediaSession.Callback)
+- [Media3 MediaSession.Callback — legacy playFromSearch interoperability and playback resumption](https://developer.android.com/reference/androidx/media3/session/MediaSession.Callback)
 - [Test using the Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu)

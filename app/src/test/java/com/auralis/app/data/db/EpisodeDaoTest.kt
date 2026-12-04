@@ -222,6 +222,24 @@ class EpisodeDaoTest {
     }
 
     @Test
+    fun playbackResumptionSkipsNewerUnplayableRecentEpisodes() = runBlocking {
+        dao.upsert(entity("older-playable", lastPlayedAt = 100L, localUri = "content://local/older"))
+        dao.upsert(entity("newest-unplayable", lastPlayedAt = 300L))
+        dao.upsert(entity("middle-playable", lastPlayedAt = 200L, audioUrl = "https://cdn.example.test/middle.mp3"))
+
+        assertEquals("middle-playable", dao.getMostRecentlyPlayedPlayable()?.id)
+    }
+
+    @Test
+    fun playbackResumptionFallsBackToPlayableLibraryEpisodeOnly() = runBlocking {
+        dao.upsert(entity("not-in-library", title = "A", localUri = "content://local/a").copy(isInLibrary = false))
+        dao.upsert(entity("unplayable-library", title = "B").copy(isInLibrary = true))
+        dao.upsert(entity("playable-library", title = "C", audioUrl = "https://cdn.example.test/c.mp3").copy(isInLibrary = true))
+
+        assertEquals("playable-library", dao.getFirstPlayableLibraryEpisode()?.id)
+    }
+
+    @Test
     fun voiceSearchPrefersExactAndPrefixTitleMatches() = runBlocking {
         dao.upsert(entity("contains", title = "The AI Future", localUri = "content://local/contains"))
         dao.upsert(entity("prefix", title = "AI for Everyone", audioUrl = "https://cdn.example.test/prefix.mp3"))

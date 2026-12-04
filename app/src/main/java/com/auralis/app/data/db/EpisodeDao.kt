@@ -31,6 +31,28 @@ interface EpisodeDao {
     )
     suspend fun getRecentlyPlayed(limit: Int = 50): List<EpisodeEntity>
 
+    @Query(
+        """
+        SELECT * FROM episodes
+        WHERE lastPlayedAt IS NOT NULL
+          AND (localUri IS NOT NULL OR audioUrl IS NOT NULL)
+        ORDER BY lastPlayedAt DESC
+        LIMIT 1
+        """,
+    )
+    suspend fun getMostRecentlyPlayedPlayable(): EpisodeEntity?
+
+    @Query(
+        """
+        SELECT * FROM episodes
+        WHERE isInLibrary = 1
+          AND (localUri IS NOT NULL OR audioUrl IS NOT NULL)
+        ORDER BY lastPlayedAt DESC, title ASC
+        LIMIT 1
+        """,
+    )
+    suspend fun getFirstPlayableLibraryEpisode(): EpisodeEntity?
+
     /**
      * Finds playable local or remote episodes for Android Auto / assistant voice search.
      * Exact and prefix title matches are preferred, followed by recently played matches.
