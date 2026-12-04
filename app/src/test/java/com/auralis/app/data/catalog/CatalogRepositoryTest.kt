@@ -510,17 +510,17 @@ class CatalogRepositoryTest {
                         if (requestIndex == 1) secondRequestLine = requestLine
                         val output = socket.getOutputStream()
                         if (requestIndex == 0) {
-                            val response = "HTTP/1.1 302 Found\\r\\n" +
-                                "Location: $location\\r\\n" +
-                                "Content-Length: 0\\r\\n" +
-                                "Connection: close\\r\\n\\r\\n"
+                            val response = "HTTP/1.1 302 Found\r\n" +
+                                "Location: $location\r\n" +
+                                "Content-Length: 0\r\n" +
+                                "Connection: close\r\n\r\n"
                             output.write(response.toByteArray(UTF_8))
                         } else {
                             val payload = body.toByteArray(UTF_8)
-                            val response = "HTTP/1.1 200 OK\\r\\n" +
-                                "Content-Type: application/json; charset=utf-8\\r\\n" +
-                                "Content-Length: ${payload.size}\\r\\n" +
-                                "Connection: close\\r\\n\\r\\n"
+                            val response = "HTTP/1.1 200 OK\r\n" +
+                                "Content-Type: application/json; charset=utf-8\r\n" +
+                                "Content-Length: ${payload.size}\r\n" +
+                                "Connection: close\r\n\r\n"
                             output.write(response.toByteArray(UTF_8))
                             output.write(payload)
                         }
