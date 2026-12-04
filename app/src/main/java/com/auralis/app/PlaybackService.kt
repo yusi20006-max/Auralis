@@ -101,13 +101,19 @@ class PlaybackService : MediaLibraryService() {
                         )
                     }
                     LIBRARY_FOLDER_ID -> {
-                        pagedEpisodeResult(browser, dao.getLibraryEpisodes(), page, pageSize, params) { items -> grantArtworkAccess(browser, items) }
+                        pagedEpisodeResult(browser, dao.getLibraryEpisodes(), page, pageSize, params) { items ->
+                            grantArtworkAccess(browser, items)
+                        }
                     }
                     DOWNLOADS_FOLDER_ID -> {
-                        pagedEpisodeResult(browser, dao.getDownloadedEpisodes(), page, pageSize, params) { items -> grantArtworkAccess(browser, items) }
+                        pagedEpisodeResult(browser, dao.getDownloadedEpisodes(), page, pageSize, params) { items ->
+                            grantArtworkAccess(browser, items)
+                        }
                     }
                     RECENT_FOLDER_ID -> {
-                        pagedEpisodeResult(browser, dao.getRecentlyPlayed(50), page, pageSize, params) { items -> grantArtworkAccess(browser, items) }
+                        pagedEpisodeResult(browser, dao.getRecentlyPlayed(50), page, pageSize, params) { items ->
+                            grantArtworkAccess(browser, items)
+                        }
                     }
                     else -> LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 }
@@ -355,7 +361,7 @@ class PlaybackService : MediaLibraryService() {
                     if (durationMs > 0L) setDurationMs(durationMs)
                     artworkUri?.let(Uri::parse)
                         ?.takeIf { AndroidAutoArtwork.isShareable(it, packageName) }
-                        ?.let(::setArtworkUri)
+                        ?.let { setArtworkUri(it) }
                 }
                 .build()
             return MediaItem.Builder()
