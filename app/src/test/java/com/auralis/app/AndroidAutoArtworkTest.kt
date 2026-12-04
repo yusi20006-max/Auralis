@@ -34,6 +34,16 @@ class AndroidAutoArtworkTest {
     }
 
     @Test
+    fun appFileProviderAuthorityIsBasedOnTheAppPackageNotControllerPackage() {
+        val appPackage = "com.auralis.app"
+        val controllerPackage = "com.android.car.media"
+        val appArtwork = Uri.parse("content://com.auralis.app.fileprovider/artwork/cover.jpg")
+
+        assertTrue(AndroidAutoArtwork.isShareable(appArtwork, appPackage))
+        assertFalse(AndroidAutoArtwork.isShareable(appArtwork, controllerPackage))
+    }
+
+    @Test
     fun rejectsPrivateFileUrisAndNonHttpsNetworkUris() {
         assertFalse(AndroidAutoArtwork.isShareable(
             Uri.parse("file:///data/user/0/com.auralis.app/files/artwork/cover.jpg"),
