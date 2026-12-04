@@ -187,8 +187,14 @@ class PrivateDownloadStoreTest {
     fun cancelDuringActiveHttpTransferDeletesPartialAndDoesNotPromoteFile() {
         val remoteId = "cancel-mid-stream-${System.nanoTime()}"
         val sourceId = "catalog:auralis"
-        val target = store.fileForIdentity(sourceId, remoteId)
-        val partial = store.partialFileForIdentity(sourceId, remoteId)
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        // Robolectric's StatFs may report less than the production safety floor.
+        // Inject deterministic free space so this test reaches the HTTP transfer path.
+        val downloadStore = PrivateDownloadStore(context) {
+            16L * 1024L * 1024L
+        }
+        val target = downloadStore.fileForIdentity(sourceId, remoteId)
+        val partial = downloadStore.partialFileForIdentity(sourceId, remoteId)
         val server = ServerSocket(0)
         val worker = thread(isDaemon = true, name = "download-cancel-test-server") {
             try {
@@ -216,14 +222,14 @@ class PrivateDownloadStoreTest {
 
         try {
             org.junit.Assert.assertThrows(DownloadCancelledException::class.java) {
-                store.download(sourceId, remoteId, "http://127.0.0.1:${server.localPort}/episode.mp3") { progress ->
-                    if (progress > 0f) store.cancel(sourceId, remoteId)
+                downloadStore.download(sourceId, remoteId, "http://127.0.0.1:${server.localPort}/episode.mp3") { progress ->
+                    if (progress > 0f) downloadStore.cancel(sourceId, remoteId)
                 }
             }
 
             assertFalse("partial download must be removed after cancellation", partial.exists())
             assertFalse("cancelled bytes must never be promoted to the final file", target.exists())
-            assertFalse(store.hasLocalCopy(sourceId, remoteId))
+            assertFalse(downloadStore.hasLocalCopy(sourceId, remoteId))
         } finally {
             server.close()
             worker.join(2_000)
