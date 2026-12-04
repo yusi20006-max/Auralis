@@ -1,6 +1,6 @@
 # Auralis stage status — evidence based
 
-Last updated 2026-12-04 against PR #56 merge baseline `3292e6434501c6b3bee916b987e83158bec41599`.
+Last updated 2026-12-04 against PR #59 merge baseline `4dba40f5311692fe05528f9f8b10a612e0c2092f`.
 
 ## Current build metadata
 
@@ -14,7 +14,7 @@ Last updated 2026-12-04 against PR #56 merge baseline `3292e6434501c6b3bee916b98
 | Room schema | 3 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3 |
-| Latest main SHA | 3292e6434501c6b3bee916b987e83158bec41599 |
+| Latest main SHA | 4dba40f5311692fe05528f9f8b10a612e0c2092f |
 
 ## Phase status
 
@@ -62,9 +62,8 @@ Last updated 2026-12-04 against PR #56 merge baseline `3292e6434501c6b3bee916b98
 ## Remaining work in Issue #15
 
 - Persist Catalog cache across process restarts if product requirements justify it.
-- Enforce strict HTTPS redirect-host allowlists and reject URL credentials at every redirect.
 - Implement or explicitly rule out HTTP Range/resumable downloads after confirming Media3 seeking requirements.
-- Complete tests for stale detail revisions, cold-cache 304 behavior, Retry-After and cache failure paths.
+- Complete tests for cold-cache 304 behavior, Retry-After and cache failure paths.
 - Perform owner-run physical-device tests for weak networks, background downloads, cancellation, retries, local playback and offline recovery.
 
 ## Device and release verification boundary
