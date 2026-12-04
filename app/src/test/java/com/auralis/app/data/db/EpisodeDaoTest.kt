@@ -181,6 +181,41 @@ class EpisodeDaoTest {
     }
 
     @Test
+    fun getLibraryEpisodesIncludesOnlyExplicitLibraryMembersInRecentOrder() = runBlocking {
+        dao.upsert(entity("library-old", lastPlayedAt = 100L).copy(isInLibrary = true))
+        dao.upsert(entity("library-new", lastPlayedAt = 300L).copy(isInLibrary = true))
+        dao.upsert(entity("download-only", localUri = "content://downloads/file").copy(isInLibrary = false))
+        dao.upsert(entity("not-played", lastPlayedAt = null).copy(isInLibrary = true))
+
+        assertEquals(
+            listOf("library-new", "library-old", "not-played"),
+            dao.getLibraryEpisodes().map { it.id },
+        )
+    }
+
+    @Test
+    fun getDownloadedEpisodesRequiresFinalLocalUriAndKeepsDownloadOnlyRows() = runBlocking {
+        dao.upsert(entity("downloaded", localUri = "content://com.auralis.app.fileprovider/auralis_private/a"))
+        dao.upsert(entity("stream-only", localUri = null))
+        dao.upsert(entity("incomplete", localUri = null).copy(isInLibrary = false))
+
+        assertEquals(listOf("downloaded"), dao.getDownloadedEpisodes().map { it.id })
+    }
+
+    @Test
+    fun getRecentlyPlayedExcludesUnplayedAndOrdersNewestFirstWithinLimit() = runBlocking {
+        dao.upsert(entity("old", lastPlayedAt = 100L))
+        dao.upsert(entity("newest", lastPlayedAt = 300L))
+        dao.upsert(entity("middle", lastPlayedAt = 200L))
+        dao.upsert(entity("never-played", lastPlayedAt = null))
+
+        assertEquals(
+            listOf("newest", "middle"),
+            dao.getRecentlyPlayed(limit = 2).map { it.id },
+        )
+    }
+
+    @Test
     fun libraryAndPositionSurviveClosingAndReopeningTheDatabaseFile() = runBlocking {
         val name = "restart-test.db"
         context.deleteDatabase(name)

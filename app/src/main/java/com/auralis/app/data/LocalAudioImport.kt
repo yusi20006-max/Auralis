@@ -416,6 +416,9 @@ object LocalAudioImport {
             val ext = sniffImageExtension(bytes)
             val file = File(dir, "$safe.$ext")
             file.outputStream().use { it.write(bytes) }
+            // Never expose app-private artwork as file://. If FileProvider is
+            // unavailable or misconfigured, omit artwork rather than publish an
+            // inaccessible URI to Android Auto or another media controller.
             try {
                 FileProvider.getUriForFile(
                     context,
@@ -423,7 +426,7 @@ object LocalAudioImport {
                     file,
                 )
             } catch (_: Exception) {
-                Uri.fromFile(file)
+                null
             }
         } catch (_: Exception) {
             null
