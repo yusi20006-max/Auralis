@@ -465,6 +465,79 @@ class CatalogRepositoryTest {
         }
     }
 
+    @Test
+    fun catalogHttpClientFollowsOnlySameOriginRedirects() {
+        RedirectHttpServer(location = "/final", body = validCatalogJson(), acceptSecondRequest = true).use { server ->
+            val response = UrlConnectionCatalogHttpClient(1_000, 1_000).getResponse(server.url, null, null)
+            assertEquals(validCatalogJson(), response.body)
+            assertTrue(server.secondRequestLine.startsWith("GET /final"))
+        }
+    }
+
+    @Test
+    fun catalogHttpClientRejectsCrossOriginRedirectBeforeFollowingIt() {
+        RedirectHttpServer(
+            location = "https://example.invalid/catalog.json",
+            body = validCatalogJson(),
+            acceptSecondRequest = false,
+        ).use { server ->
+            assertThrows(IllegalStateException::class.java) {
+                UrlConnectionCatalogHttpClient(1_000, 1_000).getResponse(server.url, null, null)
+            }
+            assertEquals("", server.secondRequestLine)
+        }
+    }
+
+    private class RedirectHttpServer(
+        private val location: String,
+        private val body: String,
+        private val acceptSecondRequest: Boolean,
+    ) : Closeable {
+        private val server = ServerSocket(0)
+        val url: String = "http://127.0.0.1:" + server.localPort + "/start"
+        @Volatile var secondRequestLine: String = ""
+            private set
+
+        private val worker = thread(isDaemon = true, name = "catalog-redirect-test-server") {
+            try {
+                repeat(if (acceptSecondRequest) 2 else 1) { requestIndex ->
+                    server.accept().use { socket ->
+                        val reader = BufferedReader(InputStreamReader(socket.getInputStream(), UTF_8))
+                        val requestLine = reader.readLine().orEmpty()
+                        while (reader.readLine()?.isNotEmpty() == true) {
+                            // Consume request headers.
+                        }
+                        if (requestIndex == 1) secondRequestLine = requestLine
+                        val output = socket.getOutputStream()
+                        if (requestIndex == 0) {
+                            val response = "HTTP/1.1 302 Found\\r\\n" +
+                                "Location: $location\\r\\n" +
+                                "Content-Length: 0\\r\\n" +
+                                "Connection: close\\r\\n\\r\\n"
+                            output.write(response.toByteArray(UTF_8))
+                        } else {
+                            val payload = body.toByteArray(UTF_8)
+                            val response = "HTTP/1.1 200 OK\\r\\n" +
+                                "Content-Type: application/json; charset=utf-8\\r\\n" +
+                                "Content-Length: ${payload.size}\\r\\n" +
+                                "Connection: close\\r\\n\\r\\n"
+                            output.write(response.toByteArray(UTF_8))
+                            output.write(payload)
+                        }
+                        output.flush()
+                    }
+                }
+            } catch (_: Exception) {
+                // Closing the listener after the expected redirect path is normal.
+            }
+        }
+
+        override fun close() {
+            runCatching { server.close() }
+            worker.join(1_000)
+        }
+    }
+
     private class LocalHttpServer(
         private val response: ByteArray? = null,
         private val holdOpenMillis: Long = 0,
