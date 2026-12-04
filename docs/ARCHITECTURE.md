@@ -12,7 +12,7 @@ Auralis is an offline-first Android audio player. Local media and the local libr
 - Room for persistent episode/library metadata.
 - Repository boundaries isolate UI/state from Catalog and download operations.
 
-The current Android Gradle configuration sets namespace and application ID to **com.auralis.app**, minSdk 26, compileSdk 36, targetSdk 36, Java/Kotlin JVM target 17, versionName **0.2.1**, and versionCode **3**. Room runtime/compiler are **2.7.2**.
+The current Android Gradle configuration sets namespace and application ID to **com.auralis.app**, minSdk 26, compileSdk 36, targetSdk 36, Java/Kotlin JVM target 17, versionName **0.2.2**, and versionCode **4**. Room runtime/compiler are **2.7.2**.
 
 ## Episode identity
 
@@ -57,9 +57,18 @@ The committed schema JSON is source-controlled. CI also exports the schema durin
 
 The regression suite verifies local URI resolution and persistence boundaries. It does not prove Media3 decoding, background behavior under every Android vendor policy, or physical-device playback. Keep the device checklist in [MVP-TEST-PLAN.md](MVP-TEST-PLAN.md) explicit and owner-run.
 
-## Current Catalog integration boundary
+## Catalog API v1 and offline boundary
 
-CatalogRepository starts with in-memory sample data and can refresh JSON through CatalogConfig.catalogUrl. The current default URL is the raw GitHub file docs/catalog.json in this repository. This is a static sample/test catalog, not a production API, managed publishing service, object store or production CDN. The JSON references separately hosted external sample audio URLs. A future production implementation must remain behind the repository boundary, validate metadata/URLs, handle timeout/cache/offline failures, and keep server secrets out of the APK.
+- CatalogConfig.SOURCE_ID is the stable value catalog:auralis; episode remote identity remains the composite pair (sourceId, remoteId).
+- CatalogApiV1Parser strictly validates schemaVersion, sourceId, catalogRevision, timestamps, unique podcast/episode IDs, podcast relationships, media MIME type, byte size and SHA-256 metadata.
+- CatalogRepository fetches a lightweight index and separate podcast-detail resources. Opening a detail screen triggers its detail fetch; a failed request preserves the last-known-good content.
+- CatalogHttpClient supports conditional GET with ETag and Last-Modified. HTTP 304 reuses the in-memory cached body. The current cache is process-memory only and is not persisted across restarts.
+- CatalogConfig.catalogUrl still points to this repository's static sample/test JSON. The sample endpoint is not a production API, managed publishing service, object store or production CDN.
+- PrivateDownloadStore verifies the expected byte length and SHA-256 before promoting a .part file. Failed or cancelled transfers remove partial data and do not become completed downloads.
+- Remote Catalog is supplemental. Local imports, Library membership, playback history and private downloaded files remain usable without Catalog connectivity.
+- No provider, production account, bucket, database, domain, paid plan or deployment has been selected or created.
+
+Remaining Catalog work includes persistent cache policy, strict HTTPS redirect-host enforcement, HTTP Range/resumable downloads, and physical-device weak-network/background verification. See [Catalog API v1 and hosting decision](CATALOG-API-DECISION.md).
 
 ## Security and operational constraints
 
