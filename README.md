@@ -19,9 +19,9 @@
 | Playback position persistence | Implemented; regression-tested |
 | Media3 background playback and system controls | Implemented in code; physical-device validation remains owner-run |
 | Android Auto media | Manifest + MediaLibraryService browse (Library / Downloads / Recent); DHU/car validation owner-run — see [docs/android-auto.md](docs/android-auto.md) |
-| Catalog browse and stream | Sample Catalog; no production hosting |
+| Catalog browse and stream | Catalog API v1 index/detail client, ETag cache and HTTPS sample streams; production hosting deferred |
 | Play, Add to Library and Download | Separate actions and persistence semantics |
-| Private offline downloads | Source-aware storage, retry/cancel and partial-file cleanup |
+| Private offline downloads | Source-aware storage, retry/cancel, partial cleanup and size/SHA-256 verification |
 | Library membership vs downloaded-file ownership | Explicitly separated |
 | Cross-layer regression | Robolectric + Room + file-backed test store + local HTTP coverage |
 | CI APKs and Room schema artifact | Built by Android CI |
@@ -35,6 +35,7 @@ CI also runs scripts/install-brand-icons.sh before assembling APKs. That script 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Catalog API v1 and hosting decision](docs/CATALOG-API-DECISION.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Stage status and evidence](docs/STAGE-STATUS.md)
 - [MVP and regression test plan](docs/MVP-TEST-PLAN.md)
