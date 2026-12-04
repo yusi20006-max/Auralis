@@ -60,15 +60,16 @@ The regression suite verifies local URI resolution and persistence boundaries. I
 ## Catalog API v1 and offline boundary
 
 - CatalogConfig.SOURCE_ID is the stable value catalog:auralis; episode remote identity remains the composite pair (sourceId, remoteId).
-- CatalogApiV1Parser strictly validates schemaVersion, sourceId, catalogRevision, timestamps, unique podcast/episode IDs, podcast relationships, media MIME type, byte size and SHA-256 metadata.
+- CatalogApiV1Parser strictly validates schemaVersion, sourceId, catalogRevision, timestamps, unique podcast/episode IDs, podcast relationships, media MIME type, byte size and SHA-256 metadata. CatalogRepository rejects revision rollback, stale detail revisions, episode-count mismatch and source-wide episode-ID collisions.
 - CatalogRepository fetches a lightweight index and separate podcast-detail resources. Opening a detail screen triggers its detail fetch; a failed request preserves the last-known-good content.
 - CatalogHttpClient supports conditional GET with ETag and Last-Modified. HTTP 304 reuses the in-memory cached body. The current cache is process-memory only and is not persisted across restarts.
 - CatalogConfig.catalogUrl still points to this repository's static sample/test JSON. The sample endpoint is not a production API, managed publishing service, object store or production CDN.
+- Catalog HTTP requests and media downloads follow at most five same-origin redirects; cross-origin redirects, scheme changes and URL credentials are rejected.
 - PrivateDownloadStore verifies the expected byte length and SHA-256 before promoting a .part file. Failed or cancelled transfers remove partial data and do not become completed downloads.
 - Remote Catalog is supplemental. Local imports, Library membership, playback history and private downloaded files remain usable without Catalog connectivity.
 - No provider, production account, bucket, database, domain, paid plan or deployment has been selected or created.
 
-Remaining Catalog work includes persistent cache policy, strict HTTPS redirect-host enforcement, HTTP Range/resumable downloads, and physical-device weak-network/background verification. See [Catalog API v1 and hosting decision](CATALOG-API-DECISION.md).
+Remaining Catalog work includes persistent cache policy, HTTP Range/resumable downloads, dedicated Retry-After handling, and physical-device weak-network/background verification. Same-origin redirect enforcement and Catalog revision consistency are implemented. See [Catalog API v1 and hosting decision](CATALOG-API-DECISION.md).
 
 ## Security and operational constraints
 
