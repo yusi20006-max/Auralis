@@ -538,6 +538,61 @@ class CatalogRepositoryTest {
         }
     }
 
+    @Test
+    fun stalePodcastDetailRevisionDoesNotReplaceCachedEpisodes() = runBlocking {
+        val previousUrl = CatalogConfig.catalogUrl
+        LocalHttpServer(
+            response = httpResponse(
+                200,
+                versionedDetailJson().replace("\"catalogRevision\": 12", "\"catalogRevision\": 11"),
+            ),
+        ).use { detailServer ->
+            LocalHttpServer(response = httpResponse(200, versionedIndexJson(detailServer.url))).use { indexServer ->
+                try {
+                    CatalogConfig.catalogUrl = indexServer.url
+                    val repository = CatalogRepository(UrlConnectionCatalogHttpClient(1_000, 1_000))
+                    assertTrue(repository.refresh() is CatalogLoadState.Success)
+                    val before = repository.observeEpisodes("p1").first()
+
+                    val result = repository.refreshPodcastDetail("p1")
+
+                    assertTrue(result is CatalogLoadState.Error)
+                    assertEquals(before, repository.observeEpisodes("p1").first())
+                } finally {
+                    CatalogConfig.catalogUrl = previousUrl
+                }
+            }
+        }
+    }
+
+    @Test
+    fun catalogRevisionCannotMoveBackwards() = runBlocking {
+        val previousUrl = CatalogConfig.catalogUrl
+        var requestCount = 0
+        val httpClient = CatalogHttpClient {
+            requestCount++
+            if (requestCount == 1) {
+                versionedIndexJson("https://catalog.example/v1/podcasts/p1.json")
+            } else {
+                versionedIndexJson("https://catalog.example/v1/podcasts/p1.json")
+                    .replace("\"catalogRevision\": 12", "\"catalogRevision\": 11")
+            }
+        }
+        try {
+            CatalogConfig.catalogUrl = "https://catalog.example/v1/catalog.json"
+            val repository = CatalogRepository(httpClient)
+            assertTrue(repository.refresh() is CatalogLoadState.Success)
+            val previousPodcasts = repository.observePodcasts().first()
+
+            val result = repository.refresh()
+
+            assertTrue(result is CatalogLoadState.Error)
+            assertEquals(previousPodcasts, repository.observePodcasts().first())
+        } finally {
+            CatalogConfig.catalogUrl = previousUrl
+        }
+    }
+
     private class LocalHttpServer(
         private val response: ByteArray? = null,
         private val holdOpenMillis: Long = 0,
