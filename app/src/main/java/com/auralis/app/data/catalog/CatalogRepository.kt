@@ -167,6 +167,8 @@ class CatalogRepository(
 
     @Volatile
     private var indexCache: CachedResponse? = null
+    @Volatile
+    private var indexRevision: Long? = null
     private val detailCaches = mutableMapOf<String, CachedResponse>()
 
     private val _loadState = MutableStateFlow<CatalogLoadState>(CatalogLoadState.Idle)
@@ -217,7 +219,21 @@ class CatalogRepository(
             if (detail.sourceId != CatalogConfig.SOURCE_ID || detail.podcast.id != podcastId) {
                 throw IllegalStateException("Catalog detail identity mismatch")
             }
-            if (detail.catalogRevision < 0L) throw IllegalStateException("Invalid Catalog revision")
+            val expectedRevision = indexRevision
+            if (expectedRevision != null && detail.catalogRevision != expectedRevision) {
+                throw IllegalStateException("Catalog detail revision does not match the current index")
+            }
+            if (detail.episodes.size != podcast.episodeCount) {
+                throw IllegalStateException("Catalog detail episodeCount does not match the index")
+            }
+            val existingEpisodeIds = episodes.value
+                .asSequence()
+                .filterNot { it.podcastId == podcastId }
+                .map { it.id }
+                .toSet()
+            if (detail.episodes.any { it.id in existingEpisodeIds }) {
+                throw IllegalStateException("Catalog episode IDs must be unique within the source")
+            }
             val mergedPodcast = detail.podcast.copy(
                 detailUrl = detailUrl,
                 episodeCount = detail.episodes.size,
@@ -256,6 +272,22 @@ class CatalogRepository(
                 val state = CatalogLoadState.Error("empty catalog")
                 _loadState.value = state
                 return@withContext state
+            }
+
+            if (parsed.schemaVersion == 1) {
+                val revision = parsed.catalogRevision
+                    ?: throw IllegalStateException("Catalog v1 revision is missing")
+                val previousRevision = indexRevision
+                if (previousRevision != null && revision < previousRevision) {
+                    throw IllegalStateException("Catalog revision moved backwards")
+                }
+                if (previousRevision != null && revision > previousRevision) {
+                    synchronized(detailCaches) { detailCaches.clear() }
+                }
+                indexRevision = revision
+            } else {
+                indexRevision = null
+                synchronized(detailCaches) { detailCaches.clear() }
             }
 
             podcasts.value = parsed.podcasts
