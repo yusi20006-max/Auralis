@@ -3,7 +3,7 @@
 **Issue:** [#44](https://github.com/yusi20006-max/Auralis/issues/44)  
 **Scope:** Android Auto media category only. This document does not claim Android Automotive OS (AAOS) support.  
 **Audit date:** 2026-12-04  
-**Audited baseline:** `main` at `4224d10f79f9fb1561e62f6e12ebc4fa68acd1cc`
+**Audited baseline:** `main` at `8f85260b25698e0f5c613bccfd69bfe6ae11571d`
 
 ## Decision
 
@@ -21,6 +21,7 @@ No Play Console form factor has been enabled, no testing-track artifact has been
 | Standard media architecture | `PlaybackService` extends Media3 `MediaLibraryService` and exposes `MediaLibrarySession` | **PASS — code** |
 | Browse and playback path | Root, Library, Downloads and Recently Played are exposed through MediaLibrary callbacks; episode resolution prefers local URI before remote audio URL | **PASS — code** |
 | Artwork access boundary | Private artwork uses the app FileProvider authority; controller receives temporary read grant. PR #48 corrected app-package validation and added a regression test | **PASS — code + unit test** |
+| Playback resumption | PR #50 implements Media3 `onPlaybackResumption`, restoring the current playable item or falling back to playable recents / Library while preserving position | **PARTIAL — code + DAO tests; physical relaunch/resume still needs DHU validation** |
 | No custom car UI | Auralis uses the standard Android Auto media surface, not a custom Car App Library template UI | **PASS — architecture** |
 | Physical discovery, browse, playback, controls, artwork and reconnect | Issue #43 documents the DHU procedure, but its result explicitly says no phone + desktop DHU were available | **BLOCKED — device validation** |
 
