@@ -161,9 +161,19 @@ class PlaybackService : MediaLibraryService() {
             startPositionMs: Long,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             return suspendFuture {
-                val resolved = mediaItems.map { resolvePlayable(it) }
+                val searchQuery = mediaItems.firstOrNull()?.requestMetadata?.searchQuery
+                val (resolved, voicePositionMs) = resolveRequestedMediaItems(session, mediaItems)
                 grantArtworkAccess(controller, resolved)
-                MediaSession.MediaItemsWithStartPosition(resolved, startIndex, startPositionMs)
+                val resolvedStartIndex = when {
+                    resolved.isEmpty() -> C.INDEX_UNSET
+                    searchQuery != null -> 0
+                    else -> startIndex
+                }
+                MediaSession.MediaItemsWithStartPosition(
+                    resolved,
+                    resolvedStartIndex,
+                    voicePositionMs ?: startPositionMs,
+                )
             }
         }
 
@@ -173,7 +183,7 @@ class PlaybackService : MediaLibraryService() {
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> {
             return suspendFuture {
-                mediaItems.map { resolvePlayable(it) }.also {
+                resolveRequestedMediaItems(session, mediaItems).first.also {
                     grantArtworkAccess(controller, it)
                 }.toMutableList()
             }
@@ -243,6 +253,49 @@ class PlaybackService : MediaLibraryService() {
             ?: entity.audioUrl?.let { Uri.parse(it) }
             ?: return item
         return entity.toPlayableMediaItem(playUri, packageName)
+    }
+
+    /**
+     * Resolves Media3 requests that originate from legacy playFromSearch /
+     * prepareFromSearch calls (used by Gemini and Google Assistant).
+     * An empty query resumes the current episode, then the most recently played
+     * episode, then the first Library episode. A non-empty query searches only
+     * playable local/remote episodes and never creates Library membership.
+     */
+    private suspend fun resolveRequestedMediaItems(
+        session: MediaSession,
+        mediaItems: List<MediaItem>,
+    ): Pair<List<MediaItem>, Long?> {
+        val searchQuery = mediaItems.firstOrNull()?.requestMetadata?.searchQuery
+            ?: return mediaItems.map { resolvePlayable(it) } to null
+        val normalizedQuery = searchQuery.trim()
+
+        val currentEpisode = if (normalizedQuery.isEmpty()) {
+            session.player.currentMediaItem?.mediaId
+                ?.takeIf { it.startsWith(EPISODE_ID_PREFIX) }
+                ?.removePrefix(EPISODE_ID_PREFIX)
+                ?.let { dao.getById(it) }
+        } else {
+            null
+        }
+
+        val episode = currentEpisode ?: if (normalizedQuery.isEmpty()) {
+            dao.getRecentlyPlayed(limit = 1).firstOrNull()
+                ?: dao.getLibraryEpisodes().firstOrNull()
+        } else {
+            dao.searchForPlayback(normalizedQuery).firstOrNull()
+        }
+
+        val playUri = episode?.localUri?.let(Uri::parse)
+            ?: episode?.audioUrl?.let(Uri::parse)
+        if (episode == null || playUri == null) return emptyList<MediaItem>() to null
+
+        val positionMs = if (currentEpisode != null) {
+            session.player.currentPosition
+        } else {
+            episode.lastPositionMs
+        }
+        return listOf(episode.toPlayableMediaItem(playUri, packageName)) to positionMs.coerceAtLeast(0L)
     }
 
     private fun grantArtworkAccess(
