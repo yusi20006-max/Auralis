@@ -318,10 +318,10 @@ class PrivateDownloadStoreTest {
                         // Consume request headers.
                     }
                     val headers = (
-                        "HTTP/1.1 200 OK\\r\\n" +
-                            "Content-Type: audio/mpeg\\r\\n" +
-                            "Content-Length: ${payload.size}\\r\\n" +
-                            "Connection: close\\r\\n\\r\\n"
+                        "HTTP/1.1 200 OK\r\n" +
+                            "Content-Type: audio/mpeg\r\n" +
+                            "Content-Length: ${payload.size}\r\n" +
+                            "Connection: close\r\n\r\n"
                         ).toByteArray(Charsets.UTF_8)
                     socket.getOutputStream().apply {
                         write(headers)
