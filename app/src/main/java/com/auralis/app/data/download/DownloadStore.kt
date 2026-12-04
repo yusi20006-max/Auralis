@@ -10,6 +10,8 @@ interface DownloadStore {
     fun download(
         identity: DownloadIdentity,
         url: String,
+        expectedSizeBytes: Long? = null,
+        expectedSha256: String? = null,
         onProgress: ((Float) -> Unit)? = null,
     ): Uri
     fun deleteExact(identity: DownloadIdentity): Boolean

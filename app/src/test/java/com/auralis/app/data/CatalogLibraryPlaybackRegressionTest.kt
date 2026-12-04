@@ -392,6 +392,8 @@ class CatalogLibraryPlaybackRegressionTest {
         override fun download(
             identity: DownloadIdentity,
             url: String,
+            expectedSizeBytes: Long?,
+            expectedSha256: String?,
             onProgress: ((Float) -> Unit)?,
         ): Uri {
             if (blockNext) {

@@ -12,6 +12,7 @@ import com.auralis.app.data.download.DownloadCancelledException
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadStore
 import com.auralis.app.data.download.InsufficientSpaceException
+import com.auralis.app.data.download.DownloadIntegrityException
 import com.auralis.app.data.download.PrivateDownloadStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -233,7 +234,12 @@ class LibraryRepository internal constructor(
             _downloadingIdentities.update { it + identity }
             _downloadProgress.update { it + (identity to 0f) }
             try {
-                val fileUri = downloadStore.download(identity, url) { progress ->
+                val fileUri = downloadStore.download(
+                    identity = identity,
+                    url = url,
+                    expectedSizeBytes = catalogEpisode.sizeBytes,
+                    expectedSha256 = catalogEpisode.sha256,
+                ) { progress ->
                     _downloadProgress.update { it + (identity to progress) }
                 }
                 upsertDownloaded(catalogEpisode, podcast, url, fileUri, identity)
@@ -243,6 +249,10 @@ class LibraryRepository internal constructor(
             } catch (_: InsufficientSpaceException) {
                 _downloadErrors.update { it +
                     (identity to "فضای ذخیره‌سازی کافی نیست.") }
+                null
+            } catch (_: DownloadIntegrityException) {
+                _downloadErrors.update { it +
+                    (identity to "صحت فایل دانلودشده تأیید نشد؛ دوباره تلاش کنید.") }
                 null
             } catch (_: Exception) {
                 _downloadErrors.update { it +

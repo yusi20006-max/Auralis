@@ -2,6 +2,8 @@ package com.auralis.app.data.download
 
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -16,6 +18,7 @@ import com.auralis.app.data.download.DownloadIdentity
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.ServerSocket
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
@@ -235,5 +238,113 @@ class PrivateDownloadStoreTest {
             worker.join(2_000)
         }
     }
+
+    @Test
+    fun downloadPromotesOnlyWhenExpectedSizeAndSha256Match() {
+        val payload = ByteArray(256) { index -> (index % 127).toByte() }
+        val expectedSha = sha256(payload)
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val verifiedStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+        val identity = DownloadIdentity("catalog:auralis", "verified-${System.nanoTime()}")
+
+        try {
+            LocalAudioServer(payload).use { server ->
+                val uri = verifiedStore.download(identity, server.url, payload.size.toLong(), expectedSha)
+                val target = verifiedStore.fileForIdentity(identity.sourceId, identity.remoteId)
+                assertNotNull(uri)
+                assertTrue(target.isFile)
+                assertEquals(payload.size.toLong(), target.length())
+                assertEquals(expectedSha, sha256(target.readBytes()))
+            }
+        } finally {
+            verifiedStore.delete(identity.sourceId, identity.remoteId)
+        }
+    }
+
+    @Test
+    fun sha256MismatchDeletesPartialAndPreservesPreviousValidDownload() {
+        val payload = ByteArray(256) { 5 }
+        val previous = ByteArray(256) { 9 }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val verifiedStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+        val identity = DownloadIdentity("catalog:auralis", "bad-hash-${System.nanoTime()}")
+        val target = verifiedStore.fileForIdentity(identity.sourceId, identity.remoteId)
+        val partial = verifiedStore.partialFileForIdentity(identity.sourceId, identity.remoteId)
+        target.parentFile?.mkdirs()
+        target.writeBytes(previous)
+
+        try {
+            LocalAudioServer(payload).use { server ->
+                assertThrows(DownloadIntegrityException::class.java) {
+                    verifiedStore.download(identity, server.url, payload.size.toLong(), "a".repeat(64))
+                }
+                assertFalse(partial.exists())
+                assertArrayEquals(previous, target.readBytes())
+            }
+        } finally {
+            verifiedStore.delete(identity.sourceId, identity.remoteId)
+        }
+    }
+
+    @Test
+    fun contentLengthMismatchIsRejectedBeforePartialPromotion() {
+        val payload = ByteArray(256) { 3 }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val verifiedStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+        val identity = DownloadIdentity("catalog:auralis", "bad-size-${System.nanoTime()}")
+        val target = verifiedStore.fileForIdentity(identity.sourceId, identity.remoteId)
+        val partial = verifiedStore.partialFileForIdentity(identity.sourceId, identity.remoteId)
+
+        try {
+            LocalAudioServer(payload).use { server ->
+                assertThrows(DownloadIntegrityException::class.java) {
+                    verifiedStore.download(identity, server.url, payload.size.toLong() + 1L, sha256(payload))
+                }
+                assertFalse(partial.exists())
+                assertFalse(target.exists())
+            }
+        } finally {
+            verifiedStore.delete(identity.sourceId, identity.remoteId)
+        }
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { byte -> "%02x".format(byte) }
+
+    private class LocalAudioServer(private val payload: ByteArray) : java.io.Closeable {
+        private val server = ServerSocket(0)
+        val url = "http://127.0.0.1:${server.localPort}/episode.mp3"
+        private val worker = thread(isDaemon = true, name = "download-integrity-test-server") {
+            try {
+                server.accept().use { socket ->
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+                    while (reader.readLine()?.isNotEmpty() == true) {
+                        // Consume request headers.
+                    }
+                    val headers = (
+                        "HTTP/1.1 200 OK\r\n" +
+                            "Content-Type: audio/mpeg\r\n" +
+                            "Content-Length: ${payload.size}\r\n" +
+                            "Connection: close\r\n\r\n"
+                        ).toByteArray(Charsets.UTF_8)
+                    socket.getOutputStream().apply {
+                        write(headers)
+                        write(payload)
+                        flush()
+                    }
+                }
+            } catch (_: Exception) {
+                // Socket closure is expected after the response is consumed.
+            }
+        }
+
+        override fun close() {
+            runCatching { server.close() }
+            worker.join(1_000)
+        }
+    }
+
 
 }
