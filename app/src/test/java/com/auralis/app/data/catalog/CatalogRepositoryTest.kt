@@ -387,6 +387,84 @@ class CatalogRepositoryTest {
         }
     }
 
+    @Test
+    fun conditionalIndexAndPodcastDetailRequestsReuseCachedBodiesOnNotModified() = runBlocking {
+        val previousUrl = CatalogConfig.catalogUrl
+        ConditionalHttpServer(versionedDetailJson()).use { detailServer ->
+            ConditionalHttpServer(versionedIndexJson(detailServer.url)).use { indexServer ->
+                try {
+                    CatalogConfig.catalogUrl = indexServer.url
+                    val repository = CatalogRepository(UrlConnectionCatalogHttpClient(1_000, 1_000))
+
+                    assertTrue(repository.refresh() is CatalogLoadState.Success)
+                    assertTrue(repository.refresh() is CatalogLoadState.Success)
+                    assertTrue(indexServer.secondRequestHeaders.contains("If-None-Match: \"catalog-revision-12\""))
+                    assertTrue(indexServer.secondRequestHeaders.contains("If-Modified-Since: Thu, 03 Dec 2026 12:00:00 GMT"))
+
+                    assertTrue(repository.refreshPodcastDetail("p1") is CatalogLoadState.Success)
+                    val cachedEpisodes = repository.observeEpisodes("p1").first()
+                    assertTrue(repository.refreshPodcastDetail("p1") is CatalogLoadState.Success)
+                    assertEquals(cachedEpisodes, repository.observeEpisodes("p1").first())
+                    assertTrue(detailServer.secondRequestHeaders.contains("If-None-Match: \"catalog-revision-12\""))
+                    assertTrue(detailServer.secondRequestHeaders.contains("If-Modified-Since: Thu, 03 Dec 2026 12:00:00 GMT"))
+                } finally {
+                    CatalogConfig.catalogUrl = previousUrl
+                }
+            }
+        }
+    }
+
+    private class ConditionalHttpServer(private val body: String) : Closeable {
+        private val server = ServerSocket(0)
+        val url: String = "http://127.0.0.1:" + server.localPort + "/catalog.json?key=not-a-secret"
+        @Volatile var secondRequestHeaders: String = ""
+            private set
+
+        private val worker = thread(isDaemon = true, name = "catalog-conditional-http-server") {
+            try {
+                repeat(2) { requestIndex ->
+                    server.accept().use { socket ->
+                        val reader = BufferedReader(InputStreamReader(socket.getInputStream(), UTF_8))
+                        reader.readLine()
+                        val headers = StringBuilder()
+                        while (true) {
+                            val line = reader.readLine() ?: break
+                            if (line.isEmpty()) break
+                            headers.append(line).append('\n')
+                        }
+                        if (requestIndex == 1) secondRequestHeaders = headers.toString()
+                        val output = socket.getOutputStream()
+                        if (requestIndex == 0) {
+                            val payload = body.toByteArray(UTF_8)
+                            val response = "HTTP/1.1 200 OK\r\n" +
+                                "Content-Type: application/json; charset=utf-8\r\n" +
+                                "Content-Length: ${payload.size}\r\n" +
+                                "ETag: \"catalog-revision-12\"\r\n" +
+                                "Last-Modified: Thu, 03 Dec 2026 12:00:00 GMT\r\n" +
+                                "Connection: close\r\n\r\n"
+                            output.write(response.toByteArray(UTF_8))
+                            output.write(payload)
+                        } else {
+                            val response = "HTTP/1.1 304 Not Modified\r\n" +
+                                "ETag: \"catalog-revision-12\"\r\n" +
+                                "Last-Modified: Thu, 03 Dec 2026 12:00:00 GMT\r\n" +
+                                "Connection: close\r\n\r\n"
+                            output.write(response.toByteArray(UTF_8))
+                        }
+                        output.flush()
+                    }
+                }
+            } catch (_: Exception) {
+                // Client or test shutdown can close the listener after the expected requests.
+            }
+        }
+
+        override fun close() {
+            runCatching { server.close() }
+            worker.join(1_000)
+        }
+    }
+
     private class LocalHttpServer(
         private val response: ByteArray? = null,
         private val holdOpenMillis: Long = 0,

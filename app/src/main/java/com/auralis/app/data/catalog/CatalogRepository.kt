@@ -10,9 +10,23 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
+data class CatalogHttpResponse(
+    val body: String?,
+    val etag: String? = null,
+    val lastModified: String? = null,
+    val notModified: Boolean = false,
+)
+
 /** Injectable boundary for deterministic CatalogRepository tests. */
 fun interface CatalogHttpClient {
     fun get(url: String): String
+
+    /** Conditional GET; simple test transports remain source-compatible. */
+    fun getResponse(
+        url: String,
+        ifNoneMatch: String?,
+        ifModifiedSince: String?,
+    ): CatalogHttpResponse = CatalogHttpResponse(body = get(url))
 }
 
 /** Production HTTP implementation; timeouts are configurable for local-server tests. */
@@ -26,18 +40,38 @@ class UrlConnectionCatalogHttpClient(
         require(readTimeoutMs > 0)
     }
 
-    override fun get(url: String): String {
+    override fun get(url: String): String =
+        getResponse(url, null, null).body ?: throw CatalogHttpException(304)
+
+    override fun getResponse(
+        url: String,
+        ifNoneMatch: String?,
+        ifModifiedSince: String?,
+    ): CatalogHttpResponse {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = connectTimeoutMs
             readTimeout = readTimeoutMs
             requestMethod = "GET"
             instanceFollowRedirects = true
             setRequestProperty("Accept", "application/json")
+            if (!ifNoneMatch.isNullOrBlank()) setRequestProperty("If-None-Match", ifNoneMatch)
+            if (!ifModifiedSince.isNullOrBlank()) setRequestProperty("If-Modified-Since", ifModifiedSince)
         }
         try {
             val code = connection.responseCode
+            val etag = connection.getHeaderField("ETag")
+            val lastModified = connection.getHeaderField("Last-Modified")
+            if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                return CatalogHttpResponse(
+                    body = null,
+                    etag = etag ?: ifNoneMatch,
+                    lastModified = lastModified ?: ifModifiedSince,
+                    notModified = true,
+                )
+            }
             if (code !in 200..299) throw CatalogHttpException(code)
-            return connection.inputStream.bufferedReader().use { it.readText() }
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            return CatalogHttpResponse(body, etag, lastModified)
         } finally {
             connection.disconnect()
         }
@@ -59,8 +93,31 @@ class CatalogRepository(
 ) {
     private val podcasts = MutableStateFlow(SAMPLE_PODCASTS)
     private val episodes = MutableStateFlow(SAMPLE_EPISODES)
+    private data class CachedResponse(
+        val body: String,
+        val etag: String?,
+        val lastModified: String?,
+    )
+
+    @Volatile
+    private var indexCache: CachedResponse? = null
+    private val detailCaches = mutableMapOf<String, CachedResponse>()
+
     private val _loadState = MutableStateFlow<CatalogLoadState>(CatalogLoadState.Idle)
     val loadState = _loadState.asStateFlow()
+
+    /** Return a cached body for HTTP 304, retrying unconditionally after a cold-cache 304. */
+    private fun fetchCached(url: String, cached: CachedResponse?): CachedResponse {
+        var response = httpClient.getResponse(url, cached?.etag, cached?.lastModified)
+        if (response.notModified && cached == null) {
+            response = httpClient.getResponse(url, null, null)
+        }
+        if (response.notModified) {
+            return cached ?: throw CatalogHttpException(HttpURLConnection.HTTP_NOT_MODIFIED)
+        }
+        val body = response.body ?: throw IllegalStateException("Catalog response body is missing")
+        return CachedResponse(body, response.etag, response.lastModified)
+    }
 
     fun observePodcasts(): Flow<List<CatalogPodcast>> = podcasts.asStateFlow()
 
@@ -88,7 +145,9 @@ class CatalogRepository(
             ?: return@withContext CatalogLoadState.Error("podcast detail unavailable")
         _loadState.value = CatalogLoadState.Loading
         try {
-            val detail = CatalogJsonParser.parsePodcastDetail(httpClient.get(detailUrl))
+            val cached = synchronized(detailCaches) { detailCaches[detailUrl] }
+            val fetched = fetchCached(detailUrl, cached)
+            val detail = CatalogJsonParser.parsePodcastDetail(fetched.body)
             if (detail.sourceId != CatalogConfig.SOURCE_ID || detail.podcast.id != podcastId) {
                 throw IllegalStateException("Catalog detail identity mismatch")
             }
@@ -99,6 +158,7 @@ class CatalogRepository(
             )
             podcasts.value = podcasts.value.map { if (it.id == podcastId) mergedPodcast else it }
             episodes.value = episodes.value.filterNot { it.podcastId == podcastId } + detail.episodes
+            synchronized(detailCaches) { detailCaches[detailUrl] = fetched }
             val state = CatalogLoadState.Success(podcasts.value.size, episodes.value.size)
             _loadState.value = state
             state
@@ -124,7 +184,8 @@ class CatalogRepository(
 
         _loadState.value = CatalogLoadState.Loading
         try {
-            val parsed = CatalogJsonParser.parse(httpClient.get(url))
+            val fetched = fetchCached(url, indexCache)
+            val parsed = CatalogJsonParser.parse(fetched.body)
             if (parsed.podcasts.isEmpty()) {
                 val state = CatalogLoadState.Error("empty catalog")
                 _loadState.value = state
@@ -138,6 +199,7 @@ class CatalogRepository(
             } else {
                 parsed.episodes
             }
+            indexCache = fetched
             val state = CatalogLoadState.Success(parsed.podcasts.size, episodes.value.size)
             _loadState.value = state
             state
