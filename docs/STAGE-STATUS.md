@@ -48,7 +48,7 @@ Last updated 2026-12-04 against PR #56 merge baseline `3292e6434501c6b3bee916b98
   - Adds ETag/Last-Modified conditional requests and cached-body reuse after HTTP 304 for index and detail resources.
   - Merge commit: `3292e6434501c6b3bee916b987e83158bec41599`.
   - PR CI Run #425: Unit Tests + Build APKs **SUCCESS** on head SHA `18f89fef4f632b1728d48638e309716da29fe1a3`.
-  - Post-merge main CI Run #426 was **IN PROGRESS** when this document was updated; its final conclusion must be checked before claiming post-merge verification.
+  - Post-merge main CI Run #426: Unit Tests + Build APKs **SUCCESS** on merge SHA `3292e6434501c6b3bee916b987e83158bec41599`.
 
 ## Offline-first and hosting boundary
 
