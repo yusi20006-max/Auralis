@@ -57,6 +57,9 @@ class PlaybackService : MediaLibraryService() {
             val packageName = controller.packageName
             if (packageName.isNotBlank()) {
                 connectedControllerCounts.computeIfAbsent(packageName) { AtomicInteger() }.incrementAndGet()
+                session.player.currentMediaItem?.let { current ->
+                    grantArtworkAccess(controller, listOf(current))
+                }
             }
         }
 
