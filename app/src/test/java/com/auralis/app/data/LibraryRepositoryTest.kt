@@ -518,7 +518,13 @@ class LibraryRepositoryTest {
             if (completed.contains(identity)) Uri.parse("content://test/" + identity.sourceId + "/" + identity.remoteId) else null
         override fun cancel(identity: DownloadIdentity) { cancelled.add(identity) }
 
-        override fun download(identity: DownloadIdentity, url: String, onProgress: ((Float) -> Unit)?): Uri {
+        override fun download(
+            identity: DownloadIdentity,
+            url: String,
+            expectedSizeBytes: Long?,
+            expectedSha256: String?,
+            onProgress: ((Float) -> Unit)?,
+        ): Uri {
             totalCalls.incrementAndGet()
             calls.computeIfAbsent(identity) { AtomicInteger() }.incrementAndGet()
             onProgress?.invoke(if (identity.sourceId == "catalog:auralis") 0.25f else 0.75f)
