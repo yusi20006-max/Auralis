@@ -200,10 +200,10 @@ class PrivateDownloadStoreTest {
                     }
                     val output = socket.getOutputStream()
                     output.write(
-                        ("HTTP/1.1 200 OK\\r\\n" +
-                            "Content-Type: audio/mpeg\\r\\n" +
-                            "Content-Length: 256\\r\\n" +
-                            "Connection: close\\r\\n\\r\\n").toByteArray(Charsets.UTF_8),
+                        ("HTTP/1.1 200 OK\r\n" +
+                            "Content-Type: audio/mpeg\r\n" +
+                            "Content-Length: 256\r\n" +
+                            "Connection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
                     )
                     output.write(ByteArray(128) { 7 })
                     output.flush()
