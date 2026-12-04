@@ -79,6 +79,8 @@ object CatalogApiV1Parser {
         if (id.isEmpty() || title.isEmpty()) throw JSONException("Podcast id and title are required")
         val artwork = item.optionalString("artworkUrl")
         val detail = item.optionalString("detailUrl")
+        val resolvedArtwork = artwork?.let(CatalogConfig::resolveArtworkUrl)?.takeIf(::isAllowedResourceUrl)
+        val resolvedDetail = detail?.let(CatalogConfig::resolveAudioUrl)?.takeIf(::isAllowedResourceUrl)
         if (requireDetailUrl && detail.isNullOrBlank()) {
             throw JSONException("Podcast detailUrl is required in the Catalog index")
         }
@@ -88,12 +90,11 @@ object CatalogApiV1Parser {
             id = id,
             title = title,
             description = item.optionalString("description") ?: "",
-            coverUrl = artwork?.let(CatalogConfig::resolveArtworkUrl),
+            coverUrl = resolvedArtwork,
             isAiGenerated = item.optionalBoolean("isAiGenerated") ?: false,
             episodeCount = episodeCount,
             category = item.optionalString("category")?.ifBlank { "همه" } ?: "همه",
-            detailUrl = detail?.let(CatalogConfig::resolveAudioUrl)?.takeIf { it.isNotBlank() }
-                ?: detail?.takeIf { it.startsWith("https://") },
+            detailUrl = resolvedDetail,
         ).also {
             if (artwork != null && it.coverUrl == null) {
                 // Invalid optional artwork is safely treated as absent.
@@ -146,6 +147,16 @@ object CatalogApiV1Parser {
             sizeBytes = sizeBytes,
             sha256 = sha256,
         )
+    }
+
+    private fun isAllowedResourceUrl(value: String): Boolean = try {
+        val uri = java.net.URI(value)
+        uri.host.isNullOrBlank().not() && (
+            uri.scheme == "https" ||
+                (uri.scheme == "http" && uri.host in setOf("127.0.0.1", "localhost", "::1"))
+            )
+    } catch (_: Exception) {
+        false
     }
 
     private fun JSONObject.requiredArray(key: String): JSONArray =
