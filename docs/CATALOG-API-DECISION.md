@@ -1,0 +1,232 @@
+# Auralis — Catalog API v1 and Infrastructure Decision
+
+**Status:** provider-neutral API contract; client implementation in progress; no provider selected, no production service created, no deployment authorized.  
+**Issue:** #14  
+**Revision date:** 2026-12-04
+
+## 1. Decision boundary
+
+Issue #14 defines a provider-neutral API contract and compares infrastructure options. It does not authorize account creation, paid-plan activation, domain purchase, production bucket/database creation, migration of real content, or deployment.
+
+The current app remains offline-first. Local import, Library, playback and private downloads must work without the Catalog. No server credential, signing secret or administrative token may be shipped in the Android APK.
+
+**Provisional architecture recommendation:** keep the public Catalog as versioned, cacheable JSON documents and serve audio as immutable HTTPS objects from object storage. Do not introduce a database, authenticated API or always-on application server until a concrete product requirement proves one is needed. This is a design recommendation, not a provider selection.
+
+## 2. Existing implementation facts
+
+Verified against main after PRs #54, #55 and #56; merge baseline 3292e6434501c6b3bee916b987e83158bec41599:
+
+- `CatalogConfig.SOURCE_ID` is `catalog:auralis`.
+- `CatalogConfig.catalogUrl` currently points to the repository's raw `docs/catalog.json` sample document.
+- The current sample document uses top-level `version`, `sourceId`, `updatedAt`, `podcasts[]` and `episodes[]`.
+- Podcast fields currently include `id`, `title`, `description`, `coverUrl`, `isAiGenerated`, `episodeCount` and `category`.
+- Episode fields currently include `id`, `podcastId`, `title`, `description`, `audioUrl`, `durationMs`, `publishedAtEpochMs` and `isAiGenerated`.
+- Legacy sample JSON remains supported for the repository's built-in sample endpoint. API v1 documents use a separate strict parser that rejects unknown schema versions, wrong source identity, malformed timestamps, duplicate IDs and invalid media metadata.
+- CatalogRepository fetches the versioned index and podcast details as separate resources, retains last-known-good in-memory content on failure, uses 12-second connect/read timeouts by default, and supports conditional requests with ETag/Last-Modified and HTTP 304. The cache is currently in-memory, not persisted across process restarts.
+- The app's durable remote identity is `(sourceId, remoteId)`; the current Catalog source is `catalog:auralis`. Audio URLs are locations, not identity.
+- Current sample audio URLs are external test/demo media. They are not approved production content and must not be treated as production assets.
+
+The v1 contract below is the implementation baseline. The Android client now parses the index and detail resources, passes media size and SHA-256 to the private download store, and validates bytes before promoting a partial file. Server deployment and provider selection remain deferred.
+
+## 3. API contract
+
+### 3.1 Versioning and identity
+
+- API major version is in the path: `/v1/`.
+- The JSON document carries `schemaVersion: 1` and a monotonically increasing `catalogRevision`.
+- `sourceId` is the immutable value `catalog:auralis`.
+- Podcast `id` and episode `id` are stable, opaque strings. IDs are never recycled or reassigned to different content.
+- Episode remote identity remains `(sourceId, episode.id)`. Never derive identity from title, audio URL, filename or artwork URL.
+- Additive optional fields are allowed within v1. Changing meaning, removing/renaming required fields, or changing identity semantics requires `/v2/`.
+- Unknown optional fields must be ignored by clients. Unknown `schemaVersion` or an incompatible major version must fail closed while preserving the last known-good Catalog.
+
+### 3.2 Read-only endpoints
+
+| Method and path | Purpose | Response |
+|---|---|---|
+| `GET /v1/catalog.json` | Catalog index and podcast summaries | `CatalogIndex` JSON |
+| `GET /v1/podcasts/{podcastId}.json` | One podcast and its published episodes | `PodcastDetail` JSON |
+| `GET {media.url}` | Stream or download one immutable audio object | Audio bytes; HTTP Range support is a publication requirement and remains to be implemented/verified |
+
+The index is the initial required endpoint. Podcast detail is a separate resource to avoid forcing clients to download every episode description as the catalog grows. A small initial catalog may be delivered as a single static JSON file; the logical resource contract remains the same.
+
+No search endpoint, user account, write API, analytics API, payment endpoint or admin API is required for v1. Search can be local over the downloaded index until measured catalog size or UX latency justifies server-side search.
+
+### 3.3 Catalog index example
+
+```json
+{
+  "schemaVersion": 1,
+  "sourceId": "catalog:auralis",
+  "catalogRevision": 12,
+  "generatedAt": "2026-11-02T08:00:00Z",
+  "podcasts": [
+    {
+      "id": "ai-philosophy",
+      "title": "فلسفه با هوش مصنوعی",
+      "description": "گفت‌وگوهایی درباره معنا، اخلاق و آگاهی.",
+      "artworkUrl": null,
+      "category": "فلسفه",
+      "isAiGenerated": true,
+      "episodeCount": 2,
+      "detailUrl": "https://catalog.example.invalid/v1/podcasts/ai-philosophy.json"
+    }
+  ]
+}
+```
+
+### 3.4 Podcast detail example
+
+```json
+{
+  "schemaVersion": 1,
+  "sourceId": "catalog:auralis",
+  "catalogRevision": 12,
+  "podcast": {
+    "id": "ai-philosophy",
+    "title": "فلسفه با هوش مصنوعی",
+    "description": "گفت‌وگوهایی درباره معنا، اخلاق و آگاهی.",
+    "artworkUrl": null,
+    "category": "فلسفه",
+    "isAiGenerated": true
+  },
+  "episodes": [
+    {
+      "id": "ep-philo-1",
+      "podcastId": "ai-philosophy",
+      "title": "آیا ماشین می‌تواند بفهمد؟",
+      "description": "اپیزود نمونه.",
+      "publishedAt": "2026-11-01T10:00:00Z",
+      "durationMs": 1800000,
+      "isAiGenerated": true,
+      "media": {
+        "url": "https://media.example.invalid/audio/ep-philo-1/sha256-<digest>.mp3",
+        "mimeType": "audio/mpeg",
+        "sizeBytes": 14400000,
+        "sha256": "<64-character-lowercase-hex-digest>"
+      }
+    }
+  ]
+}
+```
+
+The `.invalid` hostnames and digest above are placeholders, not real service URLs or deployed endpoints.
+
+### 3.5 Field rules
+
+| Field | Rule |
+|---|---|
+| `schemaVersion` | Required positive integer; v1 value is 1. |
+| `sourceId` | Required; must equal `catalog:auralis`. |
+| `catalogRevision` | Required non-negative integer; strictly increases on each published catalog change. |
+| `generatedAt` | Required RFC 3339 UTC timestamp. |
+| Podcast `id` | Required, non-empty, stable and unique within the source. |
+| Podcast `title` | Required, non-empty plain text. |
+| `artworkUrl` | Optional nullable HTTPS URL; invalid or absent artwork uses a client placeholder. |
+| Episode `id` | Required, non-empty and unique within the source. |
+| `podcastId` | Required and must reference a podcast in the index/detail relationship. |
+| `publishedAt` | Required RFC 3339 UTC timestamp for published episodes. |
+| `durationMs` | Required positive integer when known; never infer it from a URL or filename. |
+| `media.url` | Required HTTPS URL to an immutable media object. |
+| `media.mimeType` | Required supported audio MIME type, e.g. `audio/mpeg` or `audio/mp4`. |
+| `media.sizeBytes` | Required positive integer for complete downloadable media. |
+| `media.sha256` | Required lowercase SHA-256 hex digest for integrity verification. |
+
+The index's `episodeCount` is a convenience summary and must equal the number of published episodes returned by the detail resource. It is not the source of truth for playback or download state.
+
+### 3.6 HTTP and cache behavior
+
+- All API and media URLs use HTTPS. HTTP URLs, credentials embedded in URLs and unsupported schemes are rejected.
+- Successful JSON responses use `Content-Type: application/json; charset=utf-8`.
+- Catalog responses provide a strong `ETag` and `Last-Modified`; clients send `If-None-Match` first and accept `304 Not Modified`.
+- Initial cache proposal: `Cache-Control: public, max-age=300, stale-if-error=86400`. Revisit after measuring update frequency and freshness needs.
+- JSON should be gzip/Brotli compressed where supported.
+- Media objects use stable, content-addressed or revisioned paths. Never overwrite bytes behind an already published URL.
+- The Android client currently verifies declared byte length and SHA-256 before promoting a complete download; range/resume behavior is not yet implemented.
+- Media responses must provide correct Content-Type, Content-Length, ETag, Last-Modified and byte-range support (Accept-Ranges: bytes, 206 Partial Content, valid Content-Range) for seeking and resumable transfer. Range behavior is a server/client follow-up, not a completed capability.
+- Redirects must remain HTTPS and resolve to an approved media host. The client must not forward credentials to redirected hosts. Strict redirect-host enforcement remains an outstanding client hardening item.
+- 429 responses should include Retry-After. The current client reports HTTP failures and preserves last-known-good data; dedicated Retry-After scheduling remains outstanding.
+- A malformed or incompatible response must not replace a valid cached Catalog.
+
+### 3.7 Error model
+
+For an API error, return a stable machine-readable code and a safe human-readable message. Do not expose stack traces, storage keys, internal paths, signed credentials or provider error bodies.
+
+| HTTP status | Meaning | Client behavior |
+|---|---|---|
+| 400 | Invalid request/path | Do not retry automatically. |
+| 404 | Unknown podcast/resource | Show unavailable state; retain local media/library. |
+| 410 | Resource intentionally withdrawn | Stop offering remote stream; do not silently delete local/downloaded media. |
+| 429 | Rate limited | Respect `Retry-After`; keep cached data. |
+| 5xx / timeout / offline | Temporary service failure | Keep last-known-good data and local playback; offer retry. |
+| 304 | Catalog unchanged | Keep cached representation. |
+
+### 3.8 Removal and publication semantics
+
+- Only published podcasts/episodes appear in the public index/detail responses.
+- Unpublishing removes an item from the current public Catalog. A future optional tombstone list may communicate removals to clients that have been offline for a long time.
+- Catalog removal never implicitly deletes a Room row, Library membership or private downloaded file.
+- Deleting a downloaded file remains an explicit user action under the existing local ownership rules.
+- Audio object deletion follows a separate retention/recovery policy; do not immediately hard-delete an object when merely unpublishing it.
+
+## 4. Security, privacy and operational controls
+
+- V1 is a public, read-only Catalog. No authentication is proposed because no private content or per-user entitlement requirement is currently established.
+- No secret is required by the Android client. Object storage write credentials and publishing credentials remain server-side/CI-side with least privilege.
+- Separate public read access from upload/delete permissions. The mobile app receives no write key, admin token or bucket credential.
+- Validate IDs, JSON size, text lengths, MIME type, audio size, checksums and HTTPS host allowlists during publication and client parsing.
+- Reject arbitrary URL schemes and unexpected media hosts. Never accept a server-provided local file URI.
+- Do not log user listening history or stable user identifiers in the public Catalog service. Keep operational logs minimal and define retention before production.
+- Use immutable object keys and verify SHA-256 before accepting a completed download. Range downloads must validate the final complete file before promotion from partial storage.
+- Prefer no account system, no personal data collection and no analytics in this phase.
+
+## 5. Backup, retention and recovery proposal
+
+- Git remains the reviewable source of truth for Catalog metadata and schema changes.
+- Published audio objects use immutable/versioned keys; never mutate a published object in place.
+- Keep at least the last three published Catalog revisions readily recoverable.
+- Keep an independent copy of source audio and published metadata outside the primary object bucket before public release.
+- Proposed unpublish recovery window: 30 days before permanent deletion, unless rights/privacy removal requires immediate purge.
+- Define backup frequency, restore owner, recovery-point objective (RPO) and recovery-time objective (RTO) before production. These are operational decisions, not assumed provider guarantees.
+- Test restore and republish in a non-production environment before Issue #16 is considered complete.
+
+## 6. Hosting and cost decision — deferred
+
+The owner has explicitly chosen to complete and test the product before selecting a hosting provider or incurring hosting costs.
+
+- Do not create an account, bucket, database, domain, paid plan, DNS record or production deployment during the current implementation phase.
+- Do not establish a monthly budget ceiling or choose a provider now.
+- The current raw GitHub JSON and external demo audio URLs remain sample/test content, not a production origin.
+- At publication readiness, estimate actual stored audio volume, average bitrate/duration, monthly listening minutes, download-to-stream ratio, geographic egress, backup copies and retention. Compare current provider pricing at that time rather than relying on stale estimates in this document.
+- The default architecture remains provider-neutral: public, versioned JSON metadata plus immutable HTTPS audio objects. A database, authenticated API or always-on server is not required unless a measured product requirement justifies it.
+
+## 7. Current implementation status
+
+Implemented in the Android client and covered by CI:
+- Strict parsing of Catalog API v1 index and podcast detail documents.
+- Stable sourceId and remote episode identity mapping.
+- Separate detail-resource loading from the catalog index.
+- ETag and Last-Modified conditional GET, including reuse of cached bodies after HTTP 304.
+- Last-known-good in-memory catalog/detail content retained after request or parse failures.
+- Media metadata validation for MIME type, positive byte size and SHA-256 syntax.
+- Download size and SHA-256 verification before a partial file is promoted; failed integrity checks remove the partial and preserve a previously valid file.
+- Local HTTP server tests for index/detail, conditional 200 → 304, cancellation during transfer, wrong size and wrong digest.
+
+Not yet complete or not verified:
+- Persistent Catalog cache across process restarts.
+- Strict redirect allowlisting and credential/user-info rejection on every media redirect.
+- HTTP Range/resumable download support.
+- Dedicated handling of Retry-After.
+- Server-side cache headers, compression, immutable object publication and production media hosting.
+- Physical-device weak-network/background playback and download validation.
+
+## 8. Publication-stage decisions
+
+Only after the product's feature set and device testing are complete:
+1. Measure actual audio size, storage growth, streaming and download traffic.
+2. Compare providers and regions against current public pricing and target-audience network performance.
+3. Choose whether a custom domain, CDN, object storage or additional API/database is genuinely needed.
+4. Agree on backup, retention, restore ownership, alerting and rollback.
+5. Obtain explicit owner approval before creating accounts, activating paid services or deploying production content.
+
+Until then, no provider or production infrastructure is selected or authorized.

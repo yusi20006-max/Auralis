@@ -2,49 +2,61 @@
 
 ## Current baseline
 
-- App version 0.2.1, versionCode 3.
-- Room schema version 3; migrations 1→2 and 2→3 are implemented.
-- Latest main baseline before Issue #31: 0c29ccd48f43a2373c7035280a74f2bcae62253b.
-- Post-merge Android CI run [#41382934207](https://github.com/yusi20006-max/Auralis/actions/runs/41382934207) succeeded on the Issue #30 merge SHA; GitHub Pages run [#41382933290](https://github.com/yusi20006-max/Auralis/actions/runs/41382933290) also succeeded.
-- The Android CI workflow explicitly builds the Release APK with a debug-keystore fallback; CI labels this step accordingly. This artifact is not production-signed.
-- Emulator and physical-device E2E playback: **NOT RUN**.
+- App version **0.2.2**, versionCode **4**.
+- Room schema version **3**; migrations 1→2 and 2→3 are implemented.
+- Current main merge baseline: `3292e6434501c6b3bee916b987e83158bec41599` (PR #56).
+- PR-head CI for PR #56, Run #425: Unit Tests and Build APKs **SUCCESS** on head SHA `18f89fef4f632b1728d48638e309716da29fe1a3`.
+- Post-merge Android CI Run #426: Unit Tests + Build APKs **SUCCESS** on merge SHA `3292e6434501c6b3bee916b987e83158bec41599`.
+- CI Release APKs use the debug-keystore fallback unless owner signing configuration is supplied; they are not production-signed.
+- Physical-device playback, Android Auto DHU and weak-network/background validation remain owner-run and are not inferred from CI.
 
 ## Completed implementation phases
 
 1. **#26 — Offline file ownership:** merged in PR #32. Library membership removal is separate from explicit downloaded-file deletion.
 2. **#27 — Source-aware download concurrency:** merged in PR #33. State, progress, errors, cancellation and mutexes use source identity.
-3. **#28 — Catalog parser and HTTP behavior:** merged in PR #34. Parser and repository tests cover valid/invalid JSON, local HTTP responses and failure behavior.
+3. **#28 — Catalog parser and HTTP behavior:** merged in PR #34. Legacy parser and repository tests cover valid/invalid JSON, local HTTP responses and failure behavior.
 4. **#29 — Catalog UI and explicit Library action:** merged in PR #35. Play, Add to Library and Download have independent semantics; Room schema v3 records membership.
-5. **#30 — Integrated Catalog/Library/Download/Playback regression:** merged in PR #30. Seven cross-layer tests cover browse/Play/Add/reopen, download failure/retry/delete, cancellation/retry with the production download store and local HTTP, truncated transfer cleanup, low-storage guard, source collision and local import. Robolectric/Room tests do not claim Media3 device E2E.
+5. **#30 — Integrated Catalog/Library/Download/Playback regression:** merged in PR #30. Cross-layer tests cover browse/Play/Add/reopen, download failure/retry/delete, cancellation, partial transfer cleanup, low-storage guard, source collision and local import.
+6. **#31 — Documentation, versioning and release readiness:** merged in PR #36. Release signing and device-test limitations remain explicit.
 
 ## Current phase
 
-6. **#31 — Documentation, versioning and Release readiness (P2): IN PROGRESS**
-   - Align README, architecture, roadmap, stage status, test plan and release guide with current code.
-   - Record app metadata and Room schema/migrations.
-   - Distinguish CI Debug/Release APK signing from production signing.
-   - Audit project and third-party asset/license provenance; flag unknown permissions.
-   - Document install, upgrade, rollback and known limitations.
-   - Require CI green on the final PR SHA and after merge.
+7. **#14 — Provider-neutral Catalog API v1 contract: IMPLEMENTATION BASELINE ESTABLISHED; production hosting deferred.**
+   - Versioned JSON index and podcast-detail resources.
+   - Stable source/episode identity and immutable HTTPS media metadata.
+   - ETag/Last-Modified conditional cache behavior.
+   - Hosting provider, account, domain, bucket, database, paid plan and deployment remain deferred until product completion and publication readiness.
+   - See [Catalog API v1 and hosting decision](CATALOG-API-DECISION.md).
 
-## Later phases — not authorized by this documentation issue
+8. **#15 — Hosted Catalog client, streaming and offline download: IN PROGRESS.**
+   - PR #54 merged: strict API v1 index/detail parsing and local HTTP detail fetching.
+   - PR #55 merged: expected byte length and SHA-256 validation before download promotion; failed/cancelled partial files are removed.
+   - PR #56 merged: ETag/Last-Modified conditional GET and cached-body reuse after HTTP 304.
+   - Remaining work: persistent cache policy, strict redirect-host enforcement, HTTP Range/resumable download support, end-to-end error/retry tests and owner-run device/network verification.
+   - All implementation and tests must remain independent of a paid or production hosting service.
 
-7. **#14 — Hosted Catalog API and infrastructure decision.** Define versioned API, metadata, cache/error semantics and hosting trade-offs. Provider selection and cost require explicit owner approval.
-8. **#15 — Hosted Catalog, streaming and offline download.** Depends on #14 and approved infrastructure.
-9. **#16 — Publishing workflow and content operations.** Requires a secure server-side publishing path, backup/restore and rollback.
+9. **#16 — Publishing workflow and content operations: NOT STARTED.**
+   - Build and test the publishing workflow with local files, fixtures and mock/local services.
+   - Real provider selection, production credentials, upload destination and publication remain deferred until #15 and device testing are complete.
+
+## Product and hosting boundary
+
+- Local imports, Library, playback history and downloaded files must remain usable without network or Catalog availability.
+- Online Catalog is an additional source; it must not create implicit Library membership or delete local files when content is unpublished.
+- Development and CI use fixtures, fake repositories and localhost HTTP servers.
+- No hosting provider, account, storage bucket, database, domain, paid service, production deployment or publishing credential is authorized in the current phase.
+- Hosting cost estimates and provider comparisons will be refreshed only when real content volume and usage are known, immediately before publication planning.
 
 ## Project completion vs production release
 
-“Release readiness” for the current offline-first milestone means phases #26–#31 have implementation, test and CI evidence on the final main SHA, with unresolved device and asset-rights limitations clearly recorded.
-
-It does **not** mean production signing, public release, Play Store publication, production hosting, or approval of paid infrastructure. Those require separate owner decisions.
+Completing #15 and #16 means the product workflow is implemented and tested against local/mock infrastructure. It does **not** imply production signing, public release, Play Store publication, production hosting or approval of paid infrastructure. Those require separate owner decisions.
 
 ## Execution rules
 
 - Follow: Inspect → Implement → Test → Commit → Push → PR → CI → Review → Merge → Final Verify.
 - Re-check main SHA, issue scope, PRs and CI before changes.
 - A PASS applies only to the exact SHA tested.
-- Keep PR draft until acceptance criteria and CI evidence are ready.
+- Merge only after all required PR checks are green.
 - Do not infer physical-device results from CI or Robolectric.
 - Do not create, expose or commit keystores/secrets.
 - Do not enable paid services or publish publicly without explicit approval.
