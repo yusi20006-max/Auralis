@@ -31,6 +31,32 @@ interface EpisodeDao {
     )
     suspend fun getRecentlyPlayed(limit: Int = 50): List<EpisodeEntity>
 
+    /**
+     * Finds playable local or remote episodes for Android Auto / assistant voice search.
+     * Exact and prefix title matches are preferred, followed by recently played matches.
+     */
+    @Query(
+        """
+        SELECT * FROM episodes
+        WHERE (
+            title LIKE '%' || :query || '%' COLLATE NOCASE
+            OR podcastName LIKE '%' || :query || '%' COLLATE NOCASE
+            OR description LIKE '%' || :query || '%' COLLATE NOCASE
+        )
+        AND (localUri IS NOT NULL OR audioUrl IS NOT NULL)
+        ORDER BY
+            CASE
+                WHEN title = :query COLLATE NOCASE THEN 0
+                WHEN title LIKE :query || '%' COLLATE NOCASE THEN 1
+                ELSE 2
+            END,
+            COALESCE(lastPlayedAt, 0) DESC,
+            title COLLATE NOCASE ASC
+        LIMIT :limit
+        """,
+    )
+    suspend fun searchForPlayback(query: String, limit: Int = 50): List<EpisodeEntity>
+
     @Query("SELECT * FROM episodes WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): EpisodeEntity?
 

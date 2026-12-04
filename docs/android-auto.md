@@ -38,6 +38,17 @@ Play resolves `localUri` first, then `audioUrl`. Metadata includes title, artist
 
 Browse/play does **not** create Library membership (architecture #24).
 
+## Voice actions (Gemini / Google Assistant)
+
+- Media3 voice-search requests carry their query in `MediaItem.requestMetadata.searchQuery`.
+- `PlaybackService` resolves that request in `onSetMediaItems` and `onAddMediaItems`.
+- Non-empty queries search playable episode title, podcast name and description. Exact and prefix title matches are preferred.
+- Empty queries resume the current episode when possible, then fall back to the most recently played episode or the first Library episode.
+- Search results require an existing playable local URI or audio URL and do not create Library membership.
+- Room DAO tests cover exact/prefix ranking, podcast-name matching, unplayable-row exclusion, result limits and no-match behavior.
+
+**Validation boundary:** code and DAO unit tests are present; an actual Gemini / Google Assistant voice request must still be exercised on a phone + DHU before the voice-action criterion is marked fully passed.
+
 ## DHU / developer test checklist (#43)
 
 Code-side support is on `main`. **Physical Auto / DHU validation is owner-run** and must not be inferred from CI.
@@ -118,19 +129,9 @@ A BLOCKED record is not a substitute for a successful DHU run. Device/vehicle va
 
 ## Play Console readiness (#44)
 
-Pre-submit checklist (no production publish without explicit owner approval):
+The detailed, evidence-based readiness audit and submission checklist now lives in
+[PLAY-CONSOLE-ANDROID-AUTO.md](PLAY-CONSOLE-ANDROID-AUTO.md).
 
-- [x] Media category declared via `automotive_app_desc`
-- [x] MediaLibraryService browse + play path in code
-- [ ] DHU/device checklist passed on a physical test setup
-- [ ] No driver-distraction custom car UI (we use standard media only)
-- [ ] Privacy / data safety forms reflect offline-first + optional network catalog
-- [ ] Known limitation documented: full online Catalog browse inside Auto is not in v1 tree
-- [ ] Owner approval before any Play track that advertises Android Auto
+**Current result: NOT READY TO SUBMIT.** The code-side Media declaration and MediaLibraryService path are present, but physical DHU validation remains BLOCKED under Issue #43. The current Google Media quality checklist also requires Gemini and Google Assistant voice-command support; this has not yet been demonstrated for Auralis. Play Console setup, upload-key signing, testing-track upload and any public rollout remain owner-controlled actions requiring explicit approval.
 
-No keystore, paid service, or public production release is implied by this document.
-
-## Official testing references
-
-- [Test using the Desktop Head Unit (Android Developers)](https://developer.android.com/training/cars/testing/dhu)
-- [Android for Cars testing overview](https://developer.android.com/training/cars/testing)
+No keystore, paid service, or public production release is implied by this documentation.
