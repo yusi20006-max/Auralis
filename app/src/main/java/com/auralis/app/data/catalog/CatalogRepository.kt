@@ -77,6 +77,42 @@ class CatalogRepository(
     fun getPodcast(id: String): CatalogPodcast? = podcasts.value.find { it.id == id }
     fun getEpisode(id: String): CatalogEpisode? = episodes.value.find { it.id == id }
 
+    /**
+     * Fetch one podcast detail resource without making the catalog index depend on
+     * network availability. Existing cached episodes remain visible on failure.
+     */
+    suspend fun refreshPodcastDetail(podcastId: String): CatalogLoadState = withContext(Dispatchers.IO) {
+        val podcast = getPodcast(podcastId)
+            ?: return@withContext CatalogLoadState.Error("podcast not found")
+        val detailUrl = podcast.detailUrl
+            ?: return@withContext CatalogLoadState.Error("podcast detail unavailable")
+        _loadState.value = CatalogLoadState.Loading
+        try {
+            val detail = CatalogJsonParser.parsePodcastDetail(httpClient.get(detailUrl))
+            if (detail.sourceId != CatalogConfig.SOURCE_ID || detail.podcast.id != podcastId) {
+                throw IllegalStateException("Catalog detail identity mismatch")
+            }
+            if (detail.catalogRevision < 0L) throw IllegalStateException("Invalid Catalog revision")
+            val mergedPodcast = detail.podcast.copy(
+                detailUrl = detailUrl,
+                episodeCount = detail.episodes.size,
+            )
+            podcasts.value = podcasts.value.map { if (it.id == podcastId) mergedPodcast else it }
+            episodes.value = episodes.value.filterNot { it.podcastId == podcastId } + detail.episodes
+            val state = CatalogLoadState.Success(podcasts.value.size, episodes.value.size)
+            _loadState.value = state
+            state
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            val detail = (failure as? CatalogHttpException)?.message
+                ?: "Catalog detail request or parsing failed (" + failure.javaClass.simpleName + ")"
+            val state = CatalogLoadState.Error(detail)
+            _loadState.value = state
+            state
+        }
+    }
+
     /** Fetch, parse, and atomically replace the in-memory catalog only on success. */
     suspend fun refresh(): CatalogLoadState = withContext(Dispatchers.IO) {
         val url = CatalogConfig.catalogUrl.trim()
@@ -96,8 +132,13 @@ class CatalogRepository(
             }
 
             podcasts.value = parsed.podcasts
-            episodes.value = parsed.episodes
-            val state = CatalogLoadState.Success(parsed.podcasts.size, parsed.episodes.size)
+            episodes.value = if (parsed.schemaVersion == 1) {
+                val validPodcastIds = parsed.podcasts.map { it.id }.toSet()
+                episodes.value.filter { it.podcastId in validPodcastIds } + parsed.episodes
+            } else {
+                parsed.episodes
+            }
+            val state = CatalogLoadState.Success(parsed.podcasts.size, episodes.value.size)
             _loadState.value = state
             state
         } catch (failure: CancellationException) {
