@@ -173,9 +173,6 @@ class PrivateDownloadStore(
         expectedSha256: String?,
         onProgress: ((Float) -> Unit)?,
     ): Uri {
-        require(isAllowedDownloadUrl(url)) {
-            "Downloads require HTTPS; HTTP is allowed only for loopback tests"
-        }
         require((expectedSizeBytes == null) == (expectedSha256 == null)) {
             "Expected media size and SHA-256 must be supplied together"
         }
@@ -203,12 +200,7 @@ class PrivateDownloadStore(
         if (partial.exists()) partial.delete()
 
         val connection = try {
-            (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 30_000
-                readTimeout = 60_000
-                instanceFollowRedirects = true
-                requestMethod = "GET"
-            }
+            openSafeDownloadConnection(url)
         } catch (error: Exception) {
             cancelFlags.remove(identity, flag)
             throw error
@@ -290,15 +282,65 @@ class PrivateDownloadStore(
         }
     }
 
-    private fun isAllowedDownloadUrl(value: String): Boolean = try {
-        val uri = java.net.URI(value)
-        !uri.host.isNullOrBlank() && (
+    private fun openSafeDownloadConnection(url: String): HttpURLConnection {
+        val initial = URL(url)
+        require(isAllowedDownloadUrl(initial)) {
+            "Downloads require HTTPS; HTTP is allowed only for loopback tests"
+        }
+        var current = initial
+        repeat(MAX_REDIRECTS + 1) {
+            val candidate = (current.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 30_000
+                readTimeout = 60_000
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+            }
+            val code = try {
+                candidate.responseCode
+            } catch (failure: Exception) {
+                candidate.disconnect()
+                throw failure
+            }
+            if (code !in REDIRECT_CODES) return candidate
+
+            val location = candidate.getHeaderField("Location")
+            if (location.isNullOrBlank()) {
+                candidate.disconnect()
+                throw DownloadIntegrityException("Media redirect is missing Location")
+            }
+            val next = try {
+                URL(current, location)
+            } catch (failure: Exception) {
+                candidate.disconnect()
+                throw DownloadIntegrityException("Media redirect URL is invalid")
+            }
+            if (!isAllowedDownloadUrl(next) || !sameOrigin(initial, next)) {
+                candidate.disconnect()
+                throw DownloadIntegrityException("Media redirect must remain on the original HTTPS origin")
+            }
+            candidate.disconnect()
+            current = next
+        }
+        throw DownloadIntegrityException("Too many media redirects")
+    }
+
+    private fun isAllowedDownloadUrl(url: URL): Boolean = try {
+        val uri = url.toURI()
+        uri.userInfo == null && !uri.host.isNullOrBlank() && (
             uri.scheme == "https" ||
                 (uri.scheme == "http" && uri.host in LOOPBACK_HOSTS)
             )
     } catch (_: Exception) {
         false
     }
+
+    private fun sameOrigin(first: URL, second: URL): Boolean =
+        first.protocol.equals(second.protocol, ignoreCase = true) &&
+            first.host.equals(second.host, ignoreCase = true) &&
+            effectivePort(first) == effectivePort(second)
+
+    private fun effectivePort(url: URL): Int =
+        if (url.port >= 0) url.port else url.defaultPort
 
     private fun fileForKey(key: String): File =
         File(root, opaqueName(key))
@@ -328,6 +370,14 @@ class PrivateDownloadStore(
         private const val MIN_FREE_BYTES = 5L * 1024L * 1024L
         private val LOOPBACK_HOSTS = setOf("127.0.0.1", "localhost", "::1")
         private val SHA256_PATTERN = Regex("^[0-9a-f]{64}$")
+        private const val MAX_REDIRECTS = 5
+        private val REDIRECT_CODES = setOf(
+            HttpURLConnection.HTTP_MOVED_PERM,
+            HttpURLConnection.HTTP_MOVED_TEMP,
+            HttpURLConnection.HTTP_SEE_OTHER,
+            307,
+            308,
+        )
 
         private fun opaqueName(key: String): String {
             val digest = MessageDigest.getInstance("SHA-256")

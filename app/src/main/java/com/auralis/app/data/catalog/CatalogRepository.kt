@@ -48,15 +48,7 @@ class UrlConnectionCatalogHttpClient(
         ifNoneMatch: String?,
         ifModifiedSince: String?,
     ): CatalogHttpResponse {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = connectTimeoutMs
-            readTimeout = readTimeoutMs
-            requestMethod = "GET"
-            instanceFollowRedirects = true
-            setRequestProperty("Accept", "application/json")
-            if (!ifNoneMatch.isNullOrBlank()) setRequestProperty("If-None-Match", ifNoneMatch)
-            if (!ifModifiedSince.isNullOrBlank()) setRequestProperty("If-Modified-Since", ifModifiedSince)
-        }
+        val connection = openSafeConnection(url, ifNoneMatch, ifModifiedSince)
         try {
             val code = connection.responseCode
             val etag = connection.getHeaderField("ETag")
@@ -77,8 +69,82 @@ class UrlConnectionCatalogHttpClient(
         }
     }
 
+    private fun openSafeConnection(
+        url: String,
+        ifNoneMatch: String?,
+        ifModifiedSince: String?,
+    ): HttpURLConnection {
+        val initial = URL(url)
+        require(isAllowedCatalogUrl(initial)) { "Catalog URLs must be HTTPS; HTTP is allowed only for loopback tests" }
+        var current = initial
+        repeat(MAX_REDIRECTS + 1) {
+            val candidate = (current.openConnection() as HttpURLConnection).apply {
+                connectTimeout = connectTimeoutMs
+                readTimeout = readTimeoutMs
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                setRequestProperty("Accept", "application/json")
+                if (!ifNoneMatch.isNullOrBlank()) setRequestProperty("If-None-Match", ifNoneMatch)
+                if (!ifModifiedSince.isNullOrBlank()) setRequestProperty("If-Modified-Since", ifModifiedSince)
+            }
+            val code = try {
+                candidate.responseCode
+            } catch (failure: Exception) {
+                candidate.disconnect()
+                throw failure
+            }
+            if (code !in REDIRECT_CODES) return candidate
+
+            val location = candidate.getHeaderField("Location")
+            if (location.isNullOrBlank()) {
+                candidate.disconnect()
+                throw IllegalStateException("Catalog redirect is missing Location")
+            }
+            val next = try {
+                URL(current, location)
+            } catch (failure: Exception) {
+                candidate.disconnect()
+                throw IllegalStateException("Catalog redirect URL is invalid", failure)
+            }
+            if (!isAllowedCatalogUrl(next) || !sameOrigin(initial, next)) {
+                candidate.disconnect()
+                throw IllegalStateException("Catalog redirect must remain on the same HTTPS origin")
+            }
+            candidate.disconnect()
+            current = next
+        }
+        throw IllegalStateException("Too many Catalog redirects")
+    }
+
+    private fun isAllowedCatalogUrl(url: URL): Boolean = try {
+        val uri = url.toURI()
+        uri.userInfo == null && !uri.host.isNullOrBlank() && (
+            uri.scheme == "https" ||
+                (uri.scheme == "http" && uri.host in LOOPBACK_HOSTS)
+            )
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun sameOrigin(first: URL, second: URL): Boolean =
+        first.protocol.equals(second.protocol, ignoreCase = true) &&
+            first.host.equals(second.host, ignoreCase = true) &&
+            effectivePort(first) == effectivePort(second)
+
+    private fun effectivePort(url: URL): Int =
+        if (url.port >= 0) url.port else url.defaultPort
+
     companion object {
         private const val DEFAULT_TIMEOUT_MS = 12_000
+        private const val MAX_REDIRECTS = 5
+        private val REDIRECT_CODES = setOf(
+            HttpURLConnection.HTTP_MOVED_PERM,
+            HttpURLConnection.HTTP_MOVED_TEMP,
+            HttpURLConnection.HTTP_SEE_OTHER,
+            307,
+            308,
+        )
+        private val LOOPBACK_HOSTS = setOf("127.0.0.1", "localhost", "::1")
     }
 }
 
