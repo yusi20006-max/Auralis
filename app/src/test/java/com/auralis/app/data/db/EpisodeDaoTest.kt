@@ -46,11 +46,17 @@ class EpisodeDaoTest {
         localUri: String? = null,
         lastPlayedAt: Long? = null,
         sourceId: String? = null,
+        podcastName: String = "Auralis",
+        description: String = "",
+        audioUrl: String? = null,
     ) = EpisodeEntity(
         id = id,
         title = title,
+        podcastName = podcastName,
+        description = description,
         remoteId = remoteId,
         localUri = localUri,
+        audioUrl = audioUrl,
         lastPlayedAt = lastPlayedAt,
         sourceId = sourceId,
     )
@@ -213,6 +219,40 @@ class EpisodeDaoTest {
             listOf("newest", "middle"),
             dao.getRecentlyPlayed(limit = 2).map { it.id },
         )
+    }
+
+    @Test
+    fun voiceSearchPrefersExactAndPrefixTitleMatches() = runBlocking {
+        dao.upsert(entity("contains", title = "The AI Future", localUri = "content://local/contains"))
+        dao.upsert(entity("prefix", title = "AI for Everyone", audioUrl = "https://cdn.example.test/prefix.mp3"))
+        dao.upsert(entity("exact", title = "AI", localUri = "content://local/exact"))
+
+        val results = dao.searchForPlayback("ai")
+        assertEquals(listOf("exact", "prefix", "contains"), results.map { it.id })
+    }
+
+    @Test
+    fun voiceSearchMatchesPodcastNameAndExcludesUnplayableRows() = runBlocking {
+        dao.upsert(
+            entity(
+                "podcast-match",
+                title = "Episode 12",
+                podcastName = "Auralis Technology",
+                localUri = "content://local/episode-12",
+            ),
+        )
+        dao.upsert(entity("unplayable", title = "Technology trends", podcastName = "Other"))
+
+        assertEquals(listOf("podcast-match"), dao.searchForPlayback("technology").map { it.id })
+    }
+
+    @Test
+    fun voiceSearchHonorsLimitAndReturnsNoRowsForUnknownQuery() = runBlocking {
+        dao.upsert(entity("one", title = "History One", localUri = "content://local/1"))
+        dao.upsert(entity("two", title = "History Two", localUri = "content://local/2"))
+
+        assertEquals(listOf("one"), dao.searchForPlayback("History", limit = 1).map { it.id })
+        assertEquals(emptyList<EpisodeEntity>(), dao.searchForPlayback("missing"))
     }
 
     @Test
