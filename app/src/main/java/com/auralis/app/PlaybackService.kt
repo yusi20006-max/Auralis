@@ -8,6 +8,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
@@ -177,6 +178,32 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
+        @OptIn(UnstableApi::class)
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            return suspendFuture {
+                val resumption = findEpisodeToResume(mediaSession)
+                if (resumption == null) {
+                    MediaSession.MediaItemsWithStartPosition(
+                        emptyList(),
+                        C.INDEX_UNSET,
+                        C.TIME_UNSET,
+                    )
+                } else {
+                    val (episode, positionMs) = resumption
+                    val item = episode.toPlayableMediaItem(
+                        requireNotNull(episode.playbackUriOrNull()),
+                        packageName,
+                    )
+                    grantArtworkAccess(controller, listOf(item))
+                    MediaSession.MediaItemsWithStartPosition(listOf(item), 0, positionMs)
+                }
+            }
+        }
+
         override fun onAddMediaItems(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -270,33 +297,38 @@ class PlaybackService : MediaLibraryService() {
             ?: return mediaItems.map { resolvePlayable(it) } to null
         val normalizedQuery = searchQuery.trim()
 
-        val currentEpisode = if (normalizedQuery.isEmpty()) {
-            session.player.currentMediaItem?.mediaId
-                ?.takeIf { it.startsWith(EPISODE_ID_PREFIX) }
-                ?.removePrefix(EPISODE_ID_PREFIX)
-                ?.let { dao.getById(it) }
-        } else {
-            null
+        if (normalizedQuery.isEmpty()) {
+            val (episode, positionMs) = findEpisodeToResume(session)
+                ?: return emptyList<MediaItem>() to null
+            val playUri = requireNotNull(episode.playbackUriOrNull())
+            return listOf(episode.toPlayableMediaItem(playUri, packageName)) to positionMs
         }
 
-        val episode = currentEpisode ?: if (normalizedQuery.isEmpty()) {
-            dao.getRecentlyPlayed(limit = 1).firstOrNull()
-                ?: dao.getLibraryEpisodes().firstOrNull()
-        } else {
-            dao.searchForPlayback(normalizedQuery).firstOrNull()
-        }
-
-        val playUri = episode?.localUri?.let(Uri::parse)
-            ?: episode?.audioUrl?.let(Uri::parse)
-        if (episode == null || playUri == null) return emptyList<MediaItem>() to null
-
-        val positionMs = if (currentEpisode != null) {
-            session.player.currentPosition
-        } else {
-            episode.lastPositionMs
-        }
-        return listOf(episode.toPlayableMediaItem(playUri, packageName)) to positionMs.coerceAtLeast(0L)
+        val episode = dao.searchForPlayback(normalizedQuery).firstOrNull()
+            ?: return emptyList<MediaItem>() to null
+        val playUri = requireNotNull(episode.playbackUriOrNull())
+        return listOf(episode.toPlayableMediaItem(playUri, packageName)) to
+            episode.lastPositionMs.coerceAtLeast(0L)
     }
+
+    private suspend fun findEpisodeToResume(session: MediaSession): Pair<EpisodeEntity, Long>? {
+        val currentEpisode = session.player.currentMediaItem?.mediaId
+            ?.takeIf { it.startsWith(EPISODE_ID_PREFIX) }
+            ?.removePrefix(EPISODE_ID_PREFIX)
+            ?.let { dao.getById(it) }
+
+        if (currentEpisode?.playbackUriOrNull() != null) {
+            return currentEpisode to session.player.currentPosition.coerceAtLeast(0L)
+        }
+
+        val episode = dao.getMostRecentlyPlayedPlayable()
+            ?: dao.getFirstPlayableLibraryEpisode()
+            ?: return null
+        return episode to episode.lastPositionMs.coerceAtLeast(0L)
+    }
+
+    private fun EpisodeEntity.playbackUriOrNull(): Uri? =
+        localUri?.let(Uri::parse) ?: audioUrl?.let(Uri::parse)
 
     private fun grantArtworkAccess(
         controller: MediaSession.ControllerInfo,
