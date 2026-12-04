@@ -247,13 +247,15 @@ class PrivateDownloadStoreTest {
         val verifiedStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
         val identity = DownloadIdentity("catalog:auralis", "verified-${System.nanoTime()}")
 
-        LocalAudioServer(payload).use { server ->
-            val uri = verifiedStore.download(identity, server.url, payload.size.toLong(), expectedSha)
-            val target = verifiedStore.fileForIdentity(identity.sourceId, identity.remoteId)
-            assertNotNull(uri)
-            assertTrue(target.isFile)
-            assertEquals(payload.size.toLong(), target.length())
-            assertEquals(expectedSha, sha256(target.readBytes()))
+        try {
+            LocalAudioServer(payload).use { server ->
+                val uri = verifiedStore.download(identity, server.url, payload.size.toLong(), expectedSha)
+                val target = verifiedStore.fileForIdentity(identity.sourceId, identity.remoteId)
+                assertNotNull(uri)
+                assertTrue(target.isFile)
+                assertEquals(payload.size.toLong(), target.length())
+                assertEquals(expectedSha, sha256(target.readBytes()))
+            }
         } finally {
             verifiedStore.delete(identity.sourceId, identity.remoteId)
         }
@@ -271,12 +273,14 @@ class PrivateDownloadStoreTest {
         target.parentFile?.mkdirs()
         target.writeBytes(previous)
 
-        LocalAudioServer(payload).use { server ->
-            assertThrows(DownloadIntegrityException::class.java) {
-                verifiedStore.download(identity, server.url, payload.size.toLong(), "a".repeat(64))
+        try {
+            LocalAudioServer(payload).use { server ->
+                assertThrows(DownloadIntegrityException::class.java) {
+                    verifiedStore.download(identity, server.url, payload.size.toLong(), "a".repeat(64))
+                }
+                assertFalse(partial.exists())
+                assertArrayEquals(previous, target.readBytes())
             }
-            assertFalse(partial.exists())
-            assertArrayEquals(previous, target.readBytes())
         } finally {
             verifiedStore.delete(identity.sourceId, identity.remoteId)
         }
@@ -291,12 +295,14 @@ class PrivateDownloadStoreTest {
         val target = verifiedStore.fileForIdentity(identity.sourceId, identity.remoteId)
         val partial = verifiedStore.partialFileForIdentity(identity.sourceId, identity.remoteId)
 
-        LocalAudioServer(payload).use { server ->
-            assertThrows(DownloadIntegrityException::class.java) {
-                verifiedStore.download(identity, server.url, payload.size.toLong() + 1L, sha256(payload))
+        try {
+            LocalAudioServer(payload).use { server ->
+                assertThrows(DownloadIntegrityException::class.java) {
+                    verifiedStore.download(identity, server.url, payload.size.toLong() + 1L, sha256(payload))
+                }
+                assertFalse(partial.exists())
+                assertFalse(target.exists())
             }
-            assertFalse(partial.exists())
-            assertFalse(target.exists())
         } finally {
             verifiedStore.delete(identity.sourceId, identity.remoteId)
         }
