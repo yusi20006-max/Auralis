@@ -38,6 +38,17 @@ Play resolves `localUri` first, then `audioUrl`. Metadata includes title, artist
 
 Browse/play does **not** create Library membership (architecture #24).
 
+## Voice actions (Gemini / Google Assistant)
+
+- Media3 voice-search requests carry their query in `MediaItem.requestMetadata.searchQuery`.
+- `PlaybackService` resolves that request in `onSetMediaItems` and `onAddMediaItems`.
+- Non-empty queries search playable episode title, podcast name and description. Exact and prefix title matches are preferred.
+- Empty queries resume the current episode when possible, then fall back to the most recently played episode or the first Library episode.
+- Search results require an existing playable local URI or audio URL and do not create Library membership.
+- Room DAO tests cover exact/prefix ranking, podcast-name matching, unplayable-row exclusion, result limits and no-match behavior.
+
+**Validation boundary:** code and DAO unit tests are present; an actual Gemini / Google Assistant voice request must still be exercised on a phone + DHU before the voice-action criterion is marked fully passed.
+
 ## DHU / developer test checklist (#43)
 
 Code-side support is on `main`. **Physical Auto / DHU validation is owner-run** and must not be inferred from CI.
