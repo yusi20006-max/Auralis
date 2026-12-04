@@ -22,11 +22,19 @@ Tracker: [#38](https://github.com/yusi20006-max/Auralis/issues/38)
 |---------|------|--------|
 | `auralis_root` | browsable | Root |
 | `auralis_library` | browsable | «کتابخانه» — `isInLibrary = 1` |
-| `auralis_downloads` | browsable | «دانلودها» — `localUri IS NOT NULL` |
-| `auralis_recent` | browsable | «اخیراً پخش‌شده» — by `lastPlayedAt` |
+| `auralis_downloads` | browsable | «دانلودها» — rows with a persisted final `localUri` |
+| `auralis_recent` | browsable | «اخیراً پخش‌شده» — non-null `lastPlayedAt`, newest first, capped at 50 |
 | `episode:{id}` | playable | Episode leaf |
 
-Play resolves `localUri` first, then `audioUrl`. Metadata includes title, artist (`podcastName`), duration, and `artworkUri` when present.
+Play resolves `localUri` first, then `audioUrl`. Metadata includes title, artist (`podcastName`), duration, and externally readable artwork when present. Download browsing is backed by the final persisted `localUri`; incomplete `.part` files are not inserted into Room and are not listed. Recent browsing excludes rows without `lastPlayedAt` and orders newest first.
+
+### Artwork access boundary
+
+- HTTPS artwork URLs are passed through as public remote resources.
+- App-private artwork is exposed only through `${applicationId}.fileprovider` (`content://`) and only when its authority matches the app's FileProvider.
+- The service grants read access to the connected media controller for returned artwork URIs, tracks grants per controller package, and revokes them when the final controller disconnects or the service is destroyed.
+- `file://` and arbitrary third-party `content://` artwork URIs are omitted from Auto metadata. Local artwork import must not fall back to `Uri.fromFile`; missing artwork is safer than an unusable or private path.
+- The same filtered metadata is used for browsed items and the playable now-playing item.
 
 Browse/play does **not** create Library membership (architecture #24).
 
@@ -99,6 +107,14 @@ Notes:
 - **Evidence boundary:** No PASS/FAIL claim is made for app discovery, browse, playback, transport controls, artwork, or reconnect behavior. Execute the scenarios above on a real phone + desktop DHU and replace this record with the observed device/software versions and result.
 
 A BLOCKED record is not a substitute for a successful DHU run. Device/vehicle validation remains pending.
+
+## Issue #42 implementation notes
+
+- The three browse folders are backed by Room queries: explicit Library membership, a persisted local URI, and a non-null `lastPlayedAt` timestamp.
+- The local URI in a download row is written only after the download store validates and finalizes the completed file. Temporary `.part` files are not represented in the database.
+- DAO regression tests cover Library exclusion, downloaded-row filtering, recent ordering, and the recent-result limit.
+- URI-policy tests cover HTTPS, the app's FileProvider authority, and rejection of `file://`, HTTP, and unrelated content providers.
+- Android Auto/DHU visual verification remains a separate physical-device check; CI cannot prove that the car display actually renders artwork.
 
 ## Play Console readiness (#44)
 
