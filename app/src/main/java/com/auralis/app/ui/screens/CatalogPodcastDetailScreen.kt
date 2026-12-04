@@ -19,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,18 @@ fun CatalogPodcastDetailScreen(
 ) {
     val episodes by catalogRepository.observeEpisodes(podcast.id).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    LaunchedEffect(podcast.id, podcast.detailUrl) {
+        if (podcast.detailUrl != null && episodes.isEmpty()) {
+            catalogRepository.refreshPodcastDetail(podcast.id)
+        }
+    }
+    val retryCatalog: () -> Unit = {
+        if (podcast.detailUrl != null) {
+            scope.launch { catalogRepository.refreshPodcastDetail(podcast.id) }
+        } else {
+            onRetryCatalog()
+        }
+    }
     var pendingLibraryActions by remember { mutableStateOf(emptySet<DownloadIdentity>()) }
     var libraryActionErrors by remember { mutableStateOf(emptyMap<DownloadIdentity, String>()) }
 
@@ -145,7 +158,7 @@ fun CatalogPodcastDetailScreen(
             fontSize = AuralisTypeScale.Caption,
         )
         Spacer(modifier = Modifier.height(AuralisSpacing.X3))
-        CatalogLoadStatus(loadState = loadState, onRetry = onRetryCatalog)
+        CatalogLoadStatus(loadState = loadState, onRetry = retryCatalog)
         Spacer(modifier = Modifier.height(AuralisSpacing.X2))
         Text(
             text = "اپیزودها",
