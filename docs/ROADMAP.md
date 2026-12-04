@@ -4,9 +4,11 @@
 
 - App version **0.2.2**, versionCode **4**.
 - Room schema version **3**; migrations 1→2 and 2→3 are implemented.
-- Current main merge baseline: `3292e6434501c6b3bee916b987e83158bec41599` (PR #56).
+- Current main merge baseline: `4dba40f5311692fe05528f9f8b10a612e0c2092f` (PR #59).
 - PR-head CI for PR #56, Run #425: Unit Tests and Build APKs **SUCCESS** on head SHA `18f89fef4f632b1728d48638e309716da29fe1a3`.
 - Post-merge Android CI Run #426: Unit Tests + Build APKs **SUCCESS** on merge SHA `3292e6434501c6b3bee916b987e83158bec41599`.
+- PR #58 head CI Run #440: Unit Tests + Build APKs **SUCCESS**; post-merge main CI Run #441: **SUCCESS** on merge SHA `6aeb9eb04d08f30c5278f0526d13059a42812cc8`.
+- PR #59 head CI Run #445: Unit Tests + Build APKs **SUCCESS** on head SHA `4faa5fc05dfbde016cb2e499c7080ee48f769719`; post-merge main CI Run #446: Unit Tests + Build APKs **SUCCESS** on merge SHA `4dba40f5311692fe05528f9f8b10a612e0c2092f`.
 - CI Release APKs use the debug-keystore fallback unless owner signing configuration is supplied; they are not production-signed.
 - Physical-device playback, Android Auto DHU and weak-network/background validation remain owner-run and are not inferred from CI.
 
@@ -32,7 +34,7 @@
    - PR #54 merged: strict API v1 index/detail parsing and local HTTP detail fetching.
    - PR #55 merged: expected byte length and SHA-256 validation before download promotion; failed/cancelled partial files are removed.
    - PR #56 merged: ETag/Last-Modified conditional GET and cached-body reuse after HTTP 304.
-   - Remaining work: persistent cache policy, strict redirect-host enforcement, HTTP Range/resumable download support, end-to-end error/retry tests and owner-run device/network verification.
+   - Remaining work: persistent cache policy, HTTP Range/resumable download support, dedicated Retry-After handling, end-to-end error/retry tests and owner-run device/network verification. Same-origin redirect enforcement and Catalog revision consistency are implemented.
    - All implementation and tests must remain independent of a paid or production hosting service.
 
 9. **#16 — Publishing workflow and content operations: NOT STARTED.**

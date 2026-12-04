@@ -142,9 +142,10 @@ The index's `episodeCount` is a convenience summary and must equal the number of
 - Initial cache proposal: `Cache-Control: public, max-age=300, stale-if-error=86400`. Revisit after measuring update frequency and freshness needs.
 - JSON should be gzip/Brotli compressed where supported.
 - Media objects use stable, content-addressed or revisioned paths. Never overwrite bytes behind an already published URL.
-- The Android client currently verifies declared byte length and SHA-256 before promoting a complete download; range/resume behavior is not yet implemented.
+- The Android client verifies declared byte length and SHA-256 before promoting a complete download; range/resume behavior is not yet implemented.
+- The client rejects index revision rollback, requires each podcast detail revision to match the current index, verifies episodeCount and rejects episode-ID collisions within the Catalog source.
 - Media responses must provide correct Content-Type, Content-Length, ETag, Last-Modified and byte-range support (Accept-Ranges: bytes, 206 Partial Content, valid Content-Range) for seeking and resumable transfer. Range behavior is a server/client follow-up, not a completed capability.
-- Redirects must remain HTTPS and resolve to an approved media host. The client must not forward credentials to redirected hosts. Strict redirect-host enforcement remains an outstanding client hardening item.
+- Redirects are bounded to five hops and must remain on the original scheme, host and effective port. Cross-origin redirects, scheme changes and embedded URL credentials are rejected by both the Catalog HTTP client and private download path. This same-origin policy is implemented; a future multi-host CDN would require an explicit, reviewed host allowlist.
 - 429 responses should include Retry-After. The current client reports HTTP failures and preserves last-known-good data; dedicated Retry-After scheduling remains outstanding.
 - A malformed or incompatible response must not replace a valid cached Catalog.
 
@@ -204,9 +205,11 @@ The owner has explicitly chosen to complete and test the product before selectin
 
 Implemented in the Android client and covered by CI:
 - Strict parsing of Catalog API v1 index and podcast detail documents.
+- Monotonic index revision, matching detail revision, index/detail episode-count consistency and source-wide episode-ID uniqueness.
 - Stable sourceId and remote episode identity mapping.
 - Separate detail-resource loading from the catalog index.
 - ETag and Last-Modified conditional GET, including reuse of cached bodies after HTTP 304.
+- Bounded same-origin redirect handling for Catalog and media requests; cross-origin redirects and embedded URL credentials are rejected.
 - Last-known-good in-memory catalog/detail content retained after request or parse failures.
 - Media metadata validation for MIME type, positive byte size and SHA-256 syntax.
 - Download size and SHA-256 verification before a partial file is promoted; failed integrity checks remove the partial and preserve a previously valid file.
@@ -214,7 +217,6 @@ Implemented in the Android client and covered by CI:
 
 Not yet complete or not verified:
 - Persistent Catalog cache across process restarts.
-- Strict redirect allowlisting and credential/user-info rejection on every media redirect.
 - HTTP Range/resumable download support.
 - Dedicated handling of Retry-After.
 - Server-side cache headers, compression, immutable object publication and production media hosting.

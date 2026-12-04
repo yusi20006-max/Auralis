@@ -1,6 +1,6 @@
 # Auralis stage status — evidence based
 
-Last updated 2026-12-04 against PR #56 merge baseline `3292e6434501c6b3bee916b987e83158bec41599`.
+Last updated 2026-12-04 against PR #59 merge baseline `4dba40f5311692fe05528f9f8b10a612e0c2092f`.
 
 ## Current build metadata
 
@@ -14,7 +14,7 @@ Last updated 2026-12-04 against PR #56 merge baseline `3292e6434501c6b3bee916b98
 | Room schema | 3 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3 |
-| Latest main SHA | 3292e6434501c6b3bee916b987e83158bec41599 |
+| Latest main SHA | 4dba40f5311692fe05528f9f8b10a612e0c2092f |
 
 ## Phase status
 
@@ -27,7 +27,7 @@ Last updated 2026-12-04 against PR #56 merge baseline `3292e6434501c6b3bee916b98
 | #30 | Integrated Catalog/Library/Download/Playback regression | **MERGED** — PR #30 |
 | #31 | Documentation and release readiness | **MERGED** — PR #36 |
 | #14 | Provider-neutral Catalog API v1 contract | **IMPLEMENTATION BASELINE ESTABLISHED**; provider/hosting decision deferred |
-| #15 | Catalog v1 client, streaming and offline download | **IN PROGRESS** — PRs #54, #55 and #56 merged |
+| #15 | Catalog v1 client, streaming and offline download | **IN PROGRESS** — PRs #54, #55, #56, #58 and #59 merged |
 | #16 | Publishing workflow and content operations | **NOT STARTED**; local/mock workflow follows #15 |
 
 ## Issue #15 merge and CI evidence
@@ -50,6 +50,18 @@ Last updated 2026-12-04 against PR #56 merge baseline `3292e6434501c6b3bee916b98
   - PR CI Run #425: Unit Tests + Build APKs **SUCCESS** on head SHA `18f89fef4f632b1728d48638e309716da29fe1a3`.
   - Post-merge main CI Run #426: Unit Tests + Build APKs **SUCCESS** on merge SHA `3292e6434501c6b3bee916b987e83158bec41599`.
 
+- PR #58: https://github.com/yusi20006-max/Auralis/pull/58
+  - Enforces bounded same-origin redirects for Catalog and media requests; rejects cross-origin redirects, scheme changes and URL credentials.
+  - Merge commit: `6aeb9eb04d08f30c5278f0526d13059a42812cc8`.
+  - PR CI Run #440: Unit Tests + Build APKs **SUCCESS**.
+  - Post-merge main CI Run #441: Unit Tests + Build APKs **SUCCESS** on merge SHA `6aeb9eb04d08f30c5278f0526d13059a42812cc8`.
+
+- PR #59: https://github.com/yusi20006-max/Auralis/pull/59
+  - Enforces non-regressing Catalog index revisions, matching detail revisions, episodeCount consistency and source-wide episode-ID uniqueness.
+  - Merge commit: `4dba40f5311692fe05528f9f8b10a612e0c2092f`.
+  - PR CI Run #445: Unit Tests + Build APKs **SUCCESS** on head SHA `4faa5fc05dfbde016cb2e499c7080ee48f769719`.
+  - Post-merge main CI Run #446: Unit Tests + Build APKs **SUCCESS** on merge SHA `4dba40f5311692fe05528f9f8b10a612e0c2092f`.
+
 ## Offline-first and hosting boundary
 
 - Local import, Library membership, playback history and private downloaded files remain independent of Catalog/network availability.
@@ -62,9 +74,8 @@ Last updated 2026-12-04 against PR #56 merge baseline `3292e6434501c6b3bee916b98
 ## Remaining work in Issue #15
 
 - Persist Catalog cache across process restarts if product requirements justify it.
-- Enforce strict HTTPS redirect-host allowlists and reject URL credentials at every redirect.
 - Implement or explicitly rule out HTTP Range/resumable downloads after confirming Media3 seeking requirements.
-- Complete tests for stale detail revisions, cold-cache 304 behavior, Retry-After and cache failure paths.
+- Complete tests for cold-cache 304 behavior, Retry-After and cache failure paths.
 - Perform owner-run physical-device tests for weak networks, background downloads, cancellation, retries, local playback and offline recovery.
 
 ## Device and release verification boundary
