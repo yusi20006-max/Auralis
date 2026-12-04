@@ -8,6 +8,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
+import org.json.JSONException
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -304,6 +306,87 @@ class CatalogRepositoryTest {
         }
     }
 
+    @Test
+    fun versionedCatalogIndexValidatesEnvelopeAndMapsV1Fields() {
+        val parsed = CatalogJsonParser.parse(versionedIndexJson("https://catalog.example/v1/podcasts/p1.json"))
+        assertEquals(1, parsed.schemaVersion)
+        assertEquals(CatalogConfig.SOURCE_ID, parsed.sourceId)
+        assertEquals(12L, parsed.catalogRevision)
+        assertEquals("p1", parsed.podcasts.single().id)
+        assertEquals("https://catalog.example/v1/podcasts/p1.json", parsed.podcasts.single().detailUrl)
+        assertTrue(parsed.episodes.isEmpty())
+
+        assertThrows(JSONException::class.java) {
+            CatalogJsonParser.parse(versionedIndexJson("https://catalog.example/v1/podcasts/p1.json")
+                .replace(CatalogConfig.SOURCE_ID, "catalog:unexpected"))
+        }
+        assertThrows(JSONException::class.java) {
+            CatalogJsonParser.parse(versionedIndexJson("https://catalog.example/v1/podcasts/p1.json")
+                .replace("\"schemaVersion\": 1", "\"schemaVersion\": 2"))
+        }
+    }
+
+    @Test
+    fun versionedPodcastDetailLoadsThroughLocalHttpAndPreservesRemoteIdentity() = runBlocking {
+        val previousUrl = CatalogConfig.catalogUrl
+        LocalHttpServer(response = httpResponse(200, versionedDetailJson())).use { detailServer ->
+            LocalHttpServer(
+                response = httpResponse(
+                    200,
+                    versionedIndexJson(detailServer.url),
+                ),
+            ).use { indexServer ->
+                try {
+                    CatalogConfig.catalogUrl = indexServer.url
+                    val repository = CatalogRepository(UrlConnectionCatalogHttpClient(1_000, 1_000))
+
+                    val indexResult = repository.refresh()
+                    assertEquals(CatalogLoadState.Success(1, 0), indexResult)
+                    assertEquals("p1", repository.getPodcast("p1")?.id)
+                    assertTrue(repository.observeEpisodes("p1").first().isEmpty())
+
+                    val detailResult = repository.refreshPodcastDetail("p1")
+
+                    assertEquals(CatalogLoadState.Success(1, 1), detailResult)
+                    val episode = repository.getEpisode("e1")
+                    assertNotNull(episode)
+                    assertEquals("e1", episode?.id)
+                    assertEquals("p1", episode?.podcastId)
+                    assertEquals("https://media.example.invalid/audio/e1.mp3", episode?.audioUrl)
+                    assertEquals("audio/mpeg", episode?.mimeType)
+                    assertEquals(1024L, episode?.sizeBytes)
+                    assertEquals("a".repeat(64), episode?.sha256)
+                    assertTrue(detailServer.requestLine.startsWith("GET /catalog.json"))
+                } finally {
+                    CatalogConfig.catalogUrl = previousUrl
+                }
+            }
+        }
+    }
+
+    @Test
+    fun invalidVersionedDetailDoesNotReplaceCachedEpisodes() = runBlocking {
+        val previousUrl = CatalogConfig.catalogUrl
+        LocalHttpServer(response = httpResponse(200, versionedDetailJson()
+            .replace("\"sourceId\": \"${CatalogConfig.SOURCE_ID}\"", "\"sourceId\": \"catalog:wrong\""))).use { detailServer ->
+            LocalHttpServer(response = httpResponse(200, versionedIndexJson(detailServer.url))).use { indexServer ->
+                try {
+                    CatalogConfig.catalogUrl = indexServer.url
+                    val repository = CatalogRepository(UrlConnectionCatalogHttpClient(1_000, 1_000))
+                    assertTrue(repository.refresh() is CatalogLoadState.Success)
+                    val before = repository.observeEpisodes("p1").first()
+
+                    val result = repository.refreshPodcastDetail("p1")
+
+                    assertTrue(result is CatalogLoadState.Error)
+                    assertEquals(before, repository.observeEpisodes("p1").first())
+                } finally {
+                    CatalogConfig.catalogUrl = previousUrl
+                }
+            }
+        }
+    }
+
     private class LocalHttpServer(
         private val response: ByteArray? = null,
         private val holdOpenMillis: Long = 0,
@@ -353,6 +436,59 @@ class CatalogRepositoryTest {
     }
 
     companion object {
+        private fun versionedIndexJson(detailUrl: String): String =
+            """
+            {
+              "schemaVersion": 1,
+              "sourceId": "${CatalogConfig.SOURCE_ID}",
+              "catalogRevision": 12,
+              "generatedAt": "2026-12-04T00:00:00Z",
+              "podcasts": [{
+                "id": "p1",
+                "title": "Versioned podcast",
+                "description": "Catalog v1 fixture",
+                "artworkUrl": null,
+                "category": "علم",
+                "isAiGenerated": false,
+                "episodeCount": 1,
+                "detailUrl": "$detailUrl"
+              }]
+            }
+            """.trimIndent()
+
+        private fun versionedDetailJson(): String =
+            """
+            {
+              "schemaVersion": 1,
+              "sourceId": "${CatalogConfig.SOURCE_ID}",
+              "catalogRevision": 12,
+              "generatedAt": "2026-12-04T00:00:00Z",
+              "podcast": {
+                "id": "p1",
+                "title": "Versioned podcast",
+                "description": "Catalog v1 detail",
+                "artworkUrl": null,
+                "category": "علم",
+                "isAiGenerated": false
+              },
+              "episodes": [{
+                "id": "e1",
+                "podcastId": "p1",
+                "title": "Versioned episode",
+                "description": "Immutable media fixture",
+                "publishedAt": "2026-12-03T12:00:00Z",
+                "durationMs": 90000,
+                "isAiGenerated": false,
+                "media": {
+                  "url": "https://media.example.invalid/audio/e1.mp3",
+                  "mimeType": "audio/mpeg",
+                  "sizeBytes": 1024,
+                  "sha256": "${"a".repeat(64)}"
+                }
+              }]
+            }
+            """.trimIndent()
+
         private fun validCatalogJson(): String =
             """
             {
