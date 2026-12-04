@@ -43,11 +43,14 @@ Browse/play does **not** create Library membership (architecture #24).
 - Media3 voice-search requests carry their query in `MediaItem.requestMetadata.searchQuery`.
 - `PlaybackService` resolves that request in `onSetMediaItems` and `onAddMediaItems`.
 - Non-empty queries search playable episode title, podcast name and description. Exact and prefix title matches are preferred.
-- Empty queries resume the current episode when possible, then fall back to the most recently played episode or the first Library episode.
+- Media3 1.8.0 routes legacy `prepareFromSearch` / `playFromSearch` requests through the overridden `onSetMediaItems` callback; the service resolves the supplied `requestMetadata.searchQuery`.
+- Empty queries resume the current playable episode when possible, then fall back to the newest playable recent episode or the first playable Library episode.
 - Search results require an existing playable local URI or audio URL and do not create Library membership.
-- Room DAO tests cover exact/prefix ranking, podcast-name matching, unplayable-row exclusion, result limits and no-match behavior.
+- Media3 `onPlaybackResumption` restores the last playable episode and saved position when a controller requests playback without a current item.
+- Resumption skips newer recent rows that do not have a playable local URI or remote audio URL; Library fallback preserves explicit Library membership.
+- Room DAO tests cover exact/prefix ranking, podcast-name matching, unplayable-row exclusion, result limits, newest-playable selection and Library-only fallback.
 
-**Validation boundary:** code and DAO unit tests are present; an actual Gemini / Google Assistant voice request must still be exercised on a phone + DHU before the voice-action criterion is marked fully passed.
+**Validation boundary:** code and DAO unit tests are present; actual Gemini / Google Assistant invocation and playback resumption must still be exercised on a phone + DHU before VC-1 / EP-2 are marked fully passed.
 
 ## DHU / developer test checklist (#43)
 
