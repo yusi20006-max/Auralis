@@ -141,22 +141,49 @@ class PrivateDownloadStore(
         remoteId: String,
         url: String,
         onProgress: ((Float) -> Unit)? = null,
-    ): Uri = download(sourceId = null, remoteId = remoteId, url = url, onProgress = onProgress)
+    ): Uri = downloadVerified(null, remoteId, url, null, null, onProgress)
 
     override fun download(
         identity: DownloadIdentity,
         url: String,
+        expectedSizeBytes: Long?,
+        expectedSha256: String?,
         onProgress: ((Float) -> Unit)?,
-    ): Uri = download(identity.sourceId, identity.remoteId, url, onProgress)
+    ): Uri = downloadVerified(
+        identity.sourceId,
+        identity.remoteId,
+        url,
+        expectedSizeBytes,
+        expectedSha256,
+        onProgress,
+    )
 
     fun download(
         sourceId: String?,
         remoteId: String,
         url: String,
         onProgress: ((Float) -> Unit)? = null,
+    ): Uri = downloadVerified(sourceId, remoteId, url, null, null, onProgress)
+
+    private fun downloadVerified(
+        sourceId: String?,
+        remoteId: String,
+        url: String,
+        expectedSizeBytes: Long?,
+        expectedSha256: String?,
+        onProgress: ((Float) -> Unit)?,
     ): Uri {
-        require(url.startsWith("https://") || url.startsWith("http://")) {
-            "Only http(s) URLs are supported"
+        require(isAllowedDownloadUrl(url)) {
+            "Downloads require HTTPS; HTTP is allowed only for loopback tests"
+        }
+        require((expectedSizeBytes == null) == (expectedSha256 == null)) {
+            "Expected media size and SHA-256 must be supplied together"
+        }
+        if (expectedSizeBytes != null) {
+            require(expectedSizeBytes > MIN_VALID_BYTES) { "Expected media size is too small" }
+            require(SHA256_PATTERN.matches(expectedSha256.orEmpty())) {
+                "Expected SHA-256 must be lowercase hexadecimal"
+            }
         }
 
         val identity = DownloadIdentity(sourceId, remoteId)
@@ -190,28 +217,31 @@ class PrivateDownloadStore(
             if (flag.get()) throw DownloadCancelledException(remoteId)
             connection.connect()
             val code = connection.responseCode
-            if (code !in 200..299) {
-                throw IllegalStateException("HTTP $code")
-            }
+            if (code !in 200..299) throw IllegalStateException("HTTP $code")
             val total = connection.contentLengthLong.coerceAtLeast(-1L)
-            if (total > 0 && free < total + MIN_FREE_BYTES) {
+            if (expectedSizeBytes != null && total > 0L && total != expectedSizeBytes) {
+                throw DownloadIntegrityException("Content-Length does not match Catalog metadata")
+            }
+            val requiredBytes = expectedSizeBytes ?: total.takeIf { it > 0L }
+            if (requiredBytes != null && free < requiredBytes + MIN_FREE_BYTES) {
                 throw InsufficientSpaceException(free)
             }
 
             var written = 0L
+            val digest = MessageDigest.getInstance("SHA-256")
             connection.inputStream.use { input ->
                 FileOutputStream(partial).use { output ->
                     val buffer = ByteArray(16 * 1024)
                     while (true) {
-                        if (flag.get()) {
-                            throw DownloadCancelledException(remoteId)
-                        }
+                        if (flag.get()) throw DownloadCancelledException(remoteId)
                         val read = input.read(buffer)
                         if (read <= 0) break
                         output.write(buffer, 0, read)
+                        digest.update(buffer, 0, read)
                         written += read
-                        if (total > 0 && onProgress != null) {
-                            onProgress((written.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+                        val progressTotal = expectedSizeBytes ?: total
+                        if (progressTotal > 0L && onProgress != null) {
+                            onProgress((written.toFloat() / progressTotal.toFloat()).coerceIn(0f, 1f))
                         }
                     }
                     output.flush()
@@ -219,25 +249,33 @@ class PrivateDownloadStore(
             }
 
             if (flag.get()) throw DownloadCancelledException(remoteId)
-
             if (written <= MIN_VALID_BYTES) {
-                partial.delete()
-                throw IllegalStateException("Downloaded file too small")
+                throw DownloadIntegrityException("Downloaded media is too small")
             }
-            if (total > 0 && written < total) {
-                partial.delete()
-                throw IllegalStateException("Incomplete download: $written / $total")
+            if (total > 0L && written != total) {
+                throw DownloadIntegrityException("Downloaded bytes do not match Content-Length")
+            }
+            if (expectedSizeBytes != null && written != expectedSizeBytes) {
+                throw DownloadIntegrityException("Downloaded bytes do not match Catalog metadata")
+            }
+            val actualSha256 = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+            if (expectedSha256 != null && actualSha256 != expectedSha256) {
+                throw DownloadIntegrityException("Downloaded SHA-256 does not match Catalog metadata")
             }
 
             onProgress?.invoke(1f)
-            if (target.exists()) target.delete()
+            if (target.exists() && !target.delete()) {
+                throw IllegalStateException("Unable to replace previous download")
+            }
             if (!partial.renameTo(target)) {
-                partial.copyTo(target, overwrite = true)
+                partial.copyTo(target, overwrite = false)
                 partial.delete()
             }
-            if (!target.isFile || target.length() <= MIN_VALID_BYTES) {
+            if (!target.isFile || target.length() <= MIN_VALID_BYTES ||
+                (expectedSizeBytes != null && target.length() != expectedSizeBytes)
+            ) {
                 target.delete()
-                throw IllegalStateException("Final file validation failed")
+                throw DownloadIntegrityException("Final file validation failed")
             }
             return contentUri(target)
         } catch (e: DownloadCancelledException) {
@@ -250,6 +288,16 @@ class PrivateDownloadStore(
             connection.disconnect()
             cancelFlags.remove(identity, flag)
         }
+    }
+
+    private fun isAllowedDownloadUrl(value: String): Boolean = try {
+        val uri = java.net.URI(value)
+        !uri.host.isNullOrBlank() && (
+            uri.scheme == "https" ||
+                (uri.scheme == "http" && uri.host in LOOPBACK_HOSTS)
+            )
+    } catch (_: Exception) {
+        false
     }
 
     private fun fileForKey(key: String): File =
@@ -278,6 +326,8 @@ class PrivateDownloadStore(
         private const val DIR_NAME = "auralis_private"
         private const val MIN_VALID_BYTES = 64L
         private const val MIN_FREE_BYTES = 5L * 1024L * 1024L
+        private val LOOPBACK_HOSTS = setOf("127.0.0.1", "localhost", "::1")
+        private val SHA256_PATTERN = Regex("^[0-9a-f]{64}$")
 
         private fun opaqueName(key: String): String {
             val digest = MessageDigest.getInstance("SHA-256")
@@ -293,3 +343,5 @@ class DownloadCancelledException(val remoteId: String) :
 
 class InsufficientSpaceException(val availableBytes: Long) :
     Exception("Insufficient space: $availableBytes")
+
+class DownloadIntegrityException(message: String) : Exception(message)
