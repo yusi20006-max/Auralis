@@ -41,7 +41,7 @@ The following are relevant Media checks from Google's current car-quality guidan
 | AD-1 / NA-1 — Ads | No in-car advertising or notification advertising may be introduced | **PENDING — final product/configuration audit** |
 | IU-1 — Image usage | In-car imagery is limited to permitted content context such as static episode artwork and system navigation icons | **PENDING — visual DHU review** |
 | ST-1 — Scrolling text | Verify metadata and labels do not create automatically scrolling text in the car UI | **PENDING — DHU review** |
-| VC-1 — Voice commands | Current Google guidance requires Gemini and Google Assistant voice-command support for Media apps. The current implementation has not been demonstrated to satisfy this criterion | **BLOCKER — implementation and validation evidence required** |
+| VC-1 — Voice commands | `PlaybackService.onSetMediaItems` / `onAddMediaItems` now resolve Media3 `requestMetadata.searchQuery` against playable episode titles, podcast names and descriptions. Empty queries resume the current item or fall back to recently played / Library content. Room DAO tests cover exact/prefix ranking, podcast-name matching, unplayable-row exclusion and result limits | **PARTIAL — code + unit tests; Gemini/Assistant end-to-end invocation still requires DHU validation** |
 | DR-1 — Button response | App-specific actions must respond within two seconds; measure on a representative device/head-unit session | **PENDING — timed test** |
 | DR-2 — Launch time | App must launch within ten seconds | **PENDING — timed test** |
 | DR-3 — Content load | Media content must load within ten seconds | **PENDING — timed test** |
@@ -52,7 +52,9 @@ The following are relevant Media checks from Google's current car-quality guidan
 
 ### Voice-command gate
 
-The current Google quality guidance lists `VC-1` for Media: support Gemini and Google Assistant voice commands. The existing browse tree and transport controls do not by themselves prove voice-search or voice-selection compliance. Before submission, inspect the Media3 session callbacks and implement/test the supported voice actions required by the current Android media guidance. Do not mark this criterion complete based only on the presence of a MediaSession.
+The current Google quality guidance lists `VC-1` for Media: support Gemini and Google Assistant voice commands. Auralis now resolves Media3 search requests through `MediaItem.requestMetadata.searchQuery` in the session's media-item resolution callbacks. Non-empty queries match playable episode title, podcast name or description; exact and prefix title matches are ranked first. Empty queries resume the current episode where possible, then fall back to the most recently played episode or the first Library episode. The search path does not create Library membership.
+
+DAO tests cover matching, ranking, playability filtering and result limits. The remaining evidence is an end-to-end Gemini / Google Assistant invocation on a real phone + DHU session. Do not mark `VC-1` fully passed until that interaction is observed.
 
 ## Play Console preparation checklist
 
@@ -92,4 +94,6 @@ The Play Console form-factor flow above is for **Android Auto**. Do not opt in t
 - [Car app quality guidelines — filter to Media](https://developer.android.com/develop/adaptive-apps/quality-guidelines/car-app-quality)
 - [Distribute to cars — Play Console form factors and testing tracks](https://developer.android.com/training/cars/distribute)
 - [Extend your media app to Android for Cars — MediaLibraryService and Android Auto declaration](https://developer.android.com/media/implement/surfaces/cars)
+- [Support voice actions for media apps](https://developer.android.com/training/cars/media/voice-actions)
+- [Media3 MediaSession.Callback — legacy playFromSearch interoperability](https://developer.android.com/reference/androidx/media3/session/MediaSession.Callback)
 - [Test using the Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu)
