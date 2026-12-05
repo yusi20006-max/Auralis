@@ -67,7 +67,7 @@ class PrivateDownloadStoreTest {
         val metadataTemporary = File(metadata.parentFile, metadata.name + ".tmp")
         partial.parentFile?.mkdirs()
         partial.writeBytes(ByteArray(128) { 3 })
-        metadata.writeText("etag=\\"v1\\"")
+        metadata.writeText("etag=v1")
         metadataTemporary.writeText("temporary")
 
         assertTrue(store.deleteExact(sourceId, remoteId))
