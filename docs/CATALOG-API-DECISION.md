@@ -237,7 +237,7 @@ Implemented in the Android client and covered by CI:
 
 Not yet complete or not verified:
 - Persistent Catalog cache across process restarts.
-- Production-origin HTTP Range behavior and physical-device streaming seek/background network behavior.
+- Production-origin HTTP Range behavior and physical-device streaming seek/background network behavior remain unverified. A loopback-only Media Origin and debug-only Catalog override are available for owner-run device validation (see `LOCAL-MEDIA-ORIGIN.md`).
 - Server-side cache headers, compression, immutable object publication and production media hosting.
 - Physical-device weak-network/background playback and download validation.
 
