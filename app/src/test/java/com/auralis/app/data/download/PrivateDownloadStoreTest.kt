@@ -509,6 +509,35 @@ class PrivateDownloadStoreTest {
         }
     }
 
+    @Test
+    fun rangeNotSatisfiableRejectsPartialAndCleansResumeMetadata() {
+        val payload = ByteArray(256) { index -> (index % 83).toByte() }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val resumableStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+        val identity = DownloadIdentity("catalog:auralis", "range-416-${System.nanoTime()}")
+        val partial = resumableStore.partialFileForIdentity(identity.sourceId, identity.remoteId)
+        val metadata = resumableStore.resumeMetadataFileForIdentity(identity.sourceId, identity.remoteId)
+        val target = resumableStore.fileForIdentity(identity.sourceId, identity.remoteId)
+
+        try {
+            RangeAudioServer(payload, secondMode = "range-416").use { server ->
+                assertThrows(Exception::class.java) {
+                    resumableStore.download(identity, server.url, payload.size.toLong(), sha256(payload))
+                }
+                assertThrows(DownloadIntegrityException::class.java) {
+                    resumableStore.download(identity, server.url, payload.size.toLong(), sha256(payload))
+                }
+                assertEquals("bytes=128-", server.secondRangeHeader)
+                assertFalse(partial.exists())
+                assertFalse(metadata.exists())
+                assertFalse(target.exists())
+            }
+        } finally {
+            resumableStore.delete(identity.sourceId, identity.remoteId)
+            metadata.delete()
+        }
+    }
+
     private class RangeAudioServer(
         private val payload: ByteArray,
         private val secondMode: String,
@@ -568,6 +597,11 @@ class PrivateDownloadStoreTest {
                             contentRange = "bytes 0-127/${payload.size}"
                             body = payload.copyOfRange(0, 128)
                         }
+                        "range-416" -> {
+                            status = 416
+                            contentRange = "bytes */${payload.size}"
+                            body = ByteArray(0)
+                        }
                         else -> {
                             status = 200
                             contentRange = null
@@ -576,7 +610,12 @@ class PrivateDownloadStoreTest {
                     }
                     val output = socket.getOutputStream()
                     val response = buildString {
-                        append("HTTP/1.1 $status ${if (status == 206) "Partial Content" else "OK"}\r\n")
+                        val reason = when (status) {
+                            206 -> "Partial Content"
+                            416 -> "Range Not Satisfiable"
+                            else -> "OK"
+                        }
+                        append("HTTP/1.1 $status $reason\r\n")
                         append("Content-Type: audio/mpeg\r\n")
                         append("ETag: \"v1\"\r\n")
                         if (contentRange != null) append("Content-Range: $contentRange\r\n")
