@@ -238,7 +238,17 @@ class LibraryRepository internal constructor(
             if (downloadStore.hasLocalCopy(identity)) {
                 val uri = downloadStore.uriForIdentity(identity)
                     ?: return@withLock null
-                return@withLock upsertDownloaded(catalogEpisode, podcast, url, uri, identity)
+                val downloaded = upsertDownloaded(catalogEpisode, podcast, url, uri, identity)
+                val existingTask = downloadTaskDao?.getByIdentity(identity.sourceId!!, identity.remoteId)
+                if (existingTask != null) {
+                    val completedBytes = downloadStore.completedBytes(identity)
+                    downloadTaskDao.updateState(
+                        identity.sourceId, identity.remoteId, DownloadTaskStatus.COMPLETED,
+                        completedBytes, catalogEpisode.sizeBytes ?: completedBytes, null, null,
+                        System.currentTimeMillis(),
+                    )
+                }
+                return@withLock downloaded
             }
 
             val taskDao = downloadTaskDao
