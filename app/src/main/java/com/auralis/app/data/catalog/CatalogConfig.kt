@@ -1,5 +1,7 @@
 package com.auralis.app.data.catalog
 
+import com.auralis.app.BuildConfig
+
 import java.net.URI
 
 /**
@@ -15,8 +17,7 @@ object CatalogConfig {
 
     /** HTTP endpoint for the catalog JSON. */
     @Volatile
-    var catalogUrl: String =
-        "https://raw.githubusercontent.com/yusi20006-max/Auralis/main/docs/catalog.json"
+    var catalogUrl: String = BuildConfig.CATALOG_URL
 
     /** Optional HTTP(S) base for relative audio and artwork paths. */
     @Volatile
