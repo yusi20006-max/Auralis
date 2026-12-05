@@ -4,7 +4,7 @@
 
 - App version **0.2.2**, versionCode **4**.
 - Room schema version **3**; migrations 1→2 and 2→3 are implemented.
-- Current main merge baseline: `7acce221a50e1766e2f4247b706a3c9d1bdd0435` (PR #63).
+- Current implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a` (PR #64).
 - PR-head CI for PR #56, Run #425: Unit Tests and Build APKs **SUCCESS** on head SHA `18f89fef4f632b1728d48638e309716da29fe1a3`.
 - Post-merge Android CI Run #426: Unit Tests + Build APKs **SUCCESS** on merge SHA `3292e6434501c6b3bee916b987e83158bec41599`.
 - PR #58 head CI Run #440: Unit Tests + Build APKs **SUCCESS**; post-merge main CI Run #441: **SUCCESS** on merge SHA `6aeb9eb04d08f30c5278f0526d13059a42812cc8`.
@@ -40,10 +40,10 @@
    - Remaining: optional persistent Catalog cache across process restarts and owner-run physical-device/network/background verification. Same-origin redirect enforcement and Catalog revision consistency are implemented.
    - All implementation and tests must remain independent of a paid or production hosting service.
 
-9. **#16 — Publishing workflow and content operations: IN PROGRESS (LOCAL ONLY).**
-   - Local-only CLI supports draft, validate, separate review approval, publish/unpublish, monotonic rollback, backup/restore and media integrity checks.
-   - CI runs the Python standard-library tests alongside Android unit tests.
-   - No network server, provider, production credential, upload destination, paid resource or real publication is created.
+9. **#16 — Publishing workflow and content operations: COMPLETE (LOCAL ONLY).**
+   - PR #64 merged: local-only CLI supports draft, validate, separate review approval, publish/unpublish, monotonic rollback, backup/restore and media integrity checks.
+   - Ten Python standard-library tests run alongside Android unit tests in CI; PR and post-merge CI passed.
+   - No network server, provider, production credential, upload destination, paid resource or real publication was created.
 
 ## Product and hosting boundary
 
