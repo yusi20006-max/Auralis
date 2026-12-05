@@ -9,6 +9,7 @@ import com.auralis.app.data.catalog.CatalogEpisode
 import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.EpisodeEntity
+import com.auralis.app.data.db.DownloadTaskStatus
 import com.auralis.app.data.download.DownloadCancelledException
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadStore
@@ -279,6 +280,31 @@ class LibraryRepositoryTest {
         assertEquals(false, row?.isInLibrary)
         assertTrue(testRepository.libraryEpisodes.first().isEmpty())
         assertEquals(1, database.episodeDao().observeAll().first().size)
+    }
+
+    @Test
+    fun completedDownloadLifecycleIsPersistedWithoutAddingLibraryMembership() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+
+        val downloaded = testRepository.downloadEpisodeOffline(sampleEpisode, samplePodcast)
+
+        assertNotNull(downloaded)
+        val task = taskDao.getByIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id)
+        assertNotNull(task)
+        assertEquals(DownloadTaskStatus.COMPLETED, task?.status)
+        assertEquals(sampleEpisode.title, task?.title)
+        assertEquals(samplePodcast.title, task?.podcastName)
+        assertEquals(sampleEpisode.audioUrl, task?.audioUrl)
+        assertEquals(false, database.episodeDao()
+            .getBySourceAndRemoteId(CatalogConfig.SOURCE_ID, sampleEpisode.id)?.isInLibrary)
+        assertTrue(testRepository.libraryEpisodes.first().isEmpty())
     }
 
     @Test
