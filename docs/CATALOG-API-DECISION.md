@@ -14,7 +14,7 @@ The current app remains offline-first. Local import, Library, playback and priva
 
 ## 2. Existing implementation facts
 
-Verified against main after PRs #54, #55 and #56; merge baseline 3292e6434501c6b3bee916b987e83158bec41599:
+Verified against main after PRs #54, #55, #56, #62 and #63; merge baseline 7acce221a50e1766e2f4247b706a3c9d1bdd0435:
 
 - `CatalogConfig.SOURCE_ID` is `catalog:auralis`.
 - `CatalogConfig.catalogUrl` currently points to the repository's raw `docs/catalog.json` sample document.
@@ -142,9 +142,9 @@ The index's `episodeCount` is a convenience summary and must equal the number of
 - Initial cache proposal: `Cache-Control: public, max-age=300, stale-if-error=86400`. Revisit after measuring update frequency and freshness needs.
 - JSON should be gzip/Brotli compressed where supported.
 - Media objects use stable, content-addressed or revisioned paths. Never overwrite bytes behind an already published URL.
-- The Android client verifies declared byte length and SHA-256 before promoting a complete download. HTTP Range/Resume client support is being implemented against the strict policy below.
+- The Android client verifies declared byte length and SHA-256 before promoting a complete download. HTTP Range/Resume is implemented in the private download store against the strict policy below.
 - The client rejects index revision rollback, requires each podcast detail revision to match the current index, verifies episodeCount and rejects episode-ID collisions within the Catalog source.
-- Media responses must provide correct Content-Type, Content-Length, ETag, Last-Modified and byte-range support (Accept-Ranges: bytes, 206 Partial Content, valid Content-Range) for seeking and resumable transfer.
+- Media responses must provide correct Content-Type, Content-Length, ETag, Last-Modified and byte-range support (Accept-Ranges: bytes, 206 Partial Content, valid Content-Range) for seeking and resumable transfer. Client-side download resume is implemented in PR #63 and covered by localhost tests; a production media origin is not selected or verified.
 
 #### HTTP Range and resume decision — 2026-12-05
 
@@ -161,7 +161,7 @@ The downloader uses this fail-closed policy:
 7. Without a strong ETag, an interrupted transfer is not persisted for resume. Cancellation always removes the partial and sidecar.
 8. Resume metadata stores only a SHA-256 hash of the URL, expected content identity and ETag. Query strings or signed URL values are not persisted in the sidecar.
 
-This keeps the final artifact immutable and prevents bytes from different media revisions from being combined. A media origin that does not implement correct byte ranges can still serve a fresh full download, but it does not meet the v1 seeking/resume publication contract.
+This keeps the final artifact immutable and prevents bytes from different media revisions from being combined. A media origin that does not implement correct byte ranges can still serve a fresh full download, but it does not meet the v1 seeking/resume publication contract. The client implementation and localhost regression coverage were merged in PR #63; real-origin Range behavior and physical-device streaming seek remain unverified.
 - Redirects are bounded to five hops and must remain on the original scheme, host and effective port. Cross-origin redirects, scheme changes and embedded URL credentials are rejected by both the Catalog HTTP client and private download path. This same-origin policy is implemented; a future multi-host CDN would require an explicit, reviewed host allowlist.
 - 429 responses should include Retry-After. The client parses delta-seconds and RFC 1123 HTTP-date values for HTTP download failures and shows a localized wait message. Retry remains an explicit user action; no automatic retry loop is used.
 - A malformed or incompatible response must not replace a valid cached Catalog.
@@ -235,9 +235,27 @@ Implemented in the Android client and covered by CI:
 
 Not yet complete or not verified:
 - Persistent Catalog cache across process restarts.
-- HTTP Range/resumable download support (implementation and localhost tests are in progress on `feat/issue-15-http-range-resume`).
+- Production-origin HTTP Range behavior and physical-device streaming seek/background network behavior.
 - Server-side cache headers, compression, immutable object publication and production media hosting.
 - Physical-device weak-network/background playback and download validation.
+
+## 9. Local publishing workflow — Issue #16
+
+A local-only Python standard-library CLI is the implementation/test tool for the draft-to-publication lifecycle. It writes files to a workspace and makes no network requests.
+
+- Draft metadata and source media live under `drafts/<episode-id>/`.
+- Validation checks stable IDs, RFC 3339 timestamps, supported audio/artwork extensions and file signatures, size limits, and SHA-256.
+- Approval requires a separate reviewer identity; the declared author cannot approve their own draft. Publish is blocked until the draft is approved.
+- Publish emits Catalog API v1 index/detail JSON and immutable content-addressed objects under the local `published/` directory.
+- Default origins are `https://catalog.example.invalid` and `https://media.example.invalid`. These are reserved placeholders and are not real endpoints.
+- Unpublish removes an episode from active index/detail metadata but retains its immutable object for recovery/retention.
+- Rollback restores a prior metadata snapshot as a new monotonically increasing Catalog revision.
+- Backup includes drafts, published metadata, revision snapshots, media objects and the local operation log. Restore rejects path traversal/links and verifies restored media hashes.
+- The operation log is local evidence only. Monitoring, alerts, cloud retention and cost controls are production-stage decisions.
+- The tool is single-operator and relies on OS filesystem permissions. The reviewer field is an auditable workflow gate, not secure multi-user authentication. Any future private/remote publishing requires separately approved server-side auth and least-privilege credentials.
+- The sample MP3/PNG generated by `init --sample` is synthetic test data, not playable/production content.
+
+See [PUBLISHING-WORKFLOW.md](PUBLISHING-WORKFLOW.md). No admin UI, provider, server, account, domain, bucket, database, paid plan or production deployment is created by this workflow.
 
 ## 8. Publication-stage decisions
 
