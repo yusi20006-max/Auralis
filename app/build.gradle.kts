@@ -1,5 +1,13 @@
 import java.util.Properties
 
+val localCatalogUrlOverride = providers.gradleProperty("auralisCatalogUrl").orNull?.trim()?.takeIf { it.isNotEmpty() }
+if (localCatalogUrlOverride != null) {
+    require(Regex("""^http://(127\.0\.0\.1|localhost):[0-9]{1,5}(/.*)?$""").matches(localCatalogUrlOverride)) {
+        "auralisCatalogUrl must be an HTTP loopback URL (127.0.0.1 or localhost)"
+    }
+}
+val quotedLocalCatalogUrl = localCatalogUrlOverride?.let { "\"$it\"" }
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -27,6 +35,11 @@ android {
         versionCode = 4
         versionName = "0.2.2"
         vectorDrawables.useSupportLibrary = true
+        buildConfigField(
+            "String",
+            "CATALOG_URL",
+            "\"https://raw.githubusercontent.com/yusi20006-max/Auralis/main/docs/catalog.json\"",
+        )
     }
     signingConfigs {
         create("release") {
@@ -50,6 +63,9 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            if (quotedLocalCatalogUrl != null) {
+                buildConfigField("String", "CATALOG_URL", quotedLocalCatalogUrl)
+            }
         }
     }
     buildFeatures {
