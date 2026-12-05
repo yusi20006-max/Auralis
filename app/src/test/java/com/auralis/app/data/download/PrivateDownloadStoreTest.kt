@@ -259,10 +259,10 @@ class PrivateDownloadStoreTest {
                     }
                     socket.getOutputStream().apply {
                         write(
-                            ("HTTP/1.1 503 Service Unavailable\\r\\n" +
-                                "Retry-After: 120\\r\\n" +
-                                "Content-Length: 0\\r\\n" +
-                                "Connection: close\\r\\n\\r\\n").toByteArray(Charsets.UTF_8),
+                            ("HTTP/1.1 503 Service Unavailable\r\n" +
+                                "Retry-After: 120\r\n" +
+                                "Content-Length: 0\r\n" +
+                                "Connection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
                         )
                         flush()
                     }
