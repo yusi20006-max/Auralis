@@ -123,13 +123,8 @@ object CatalogApiV1Parser {
         val media = item.optJSONObject("media")
             ?: throw JSONException("media must be an object")
         val mediaUrl = media.requiredString("url")
-        val mediaUri = try {
-            java.net.URI(mediaUrl)
-        } catch (_: Exception) {
-            throw JSONException("Media URL is invalid")
-        }
-        if (mediaUri.scheme != "https" || mediaUri.host.isNullOrBlank() || mediaUri.userInfo != null) {
-            throw JSONException("Media URL must be an HTTPS URL without embedded credentials")
+        if (!isAllowedResourceUrl(mediaUrl)) {
+            throw JSONException("Media URL must be HTTPS or loopback HTTP without embedded credentials")
         }
         val mimeType = media.requiredString("mimeType")
         if (mimeType !in SUPPORTED_AUDIO_MIME_TYPES) {
