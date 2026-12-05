@@ -9,7 +9,9 @@ import com.auralis.app.data.catalog.CatalogEpisode
 import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.EpisodeEntity
+import com.auralis.app.data.db.DownloadTaskStatus
 import com.auralis.app.data.download.DownloadCancelledException
+import com.auralis.app.data.download.DownloadPausedException
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadStore
 import com.auralis.app.data.download.PrivateDownloadStore
@@ -279,6 +281,86 @@ class LibraryRepositoryTest {
         assertEquals(false, row?.isInLibrary)
         assertTrue(testRepository.libraryEpisodes.first().isEmpty())
         assertEquals(1, database.episodeDao().observeAll().first().size)
+    }
+
+    @Test
+    fun completedDownloadLifecycleIsPersistedWithoutAddingLibraryMembership() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+
+        val downloaded = testRepository.downloadEpisodeOffline(sampleEpisode, samplePodcast)
+
+        assertNotNull(downloaded)
+        val task = taskDao.getByIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id)
+        assertNotNull(task)
+        assertEquals(DownloadTaskStatus.COMPLETED, task?.status)
+        assertEquals(sampleEpisode.title, task?.title)
+        assertEquals(samplePodcast.title, task?.podcastName)
+        assertEquals(sampleEpisode.audioUrl, task?.audioUrl)
+        assertEquals(false, database.episodeDao()
+            .getBySourceAndRemoteId(CatalogConfig.SOURCE_ID, sampleEpisode.id)?.isInLibrary)
+        assertTrue(testRepository.libraryEpisodes.first().isEmpty())
+    }
+
+    @Test
+    fun pausePersistsPausedTaskAndRetainedPartialByteCount() = runBlocking {
+        val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id)
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val paused = java.util.concurrent.atomic.AtomicBoolean(false)
+        val store = object : DownloadStore {
+            override fun hasLocalCopy(identity: DownloadIdentity): Boolean = false
+            override fun uriForIdentity(identity: DownloadIdentity): Uri? = null
+            override fun cancel(identity: DownloadIdentity) { paused.set(true) }
+            override fun pause(identity: DownloadIdentity) { paused.set(true) }
+            override fun partialBytes(identity: DownloadIdentity): Long = 128L
+            override fun hasResumablePartial(
+                identity: DownloadIdentity,
+                url: String,
+                expectedSizeBytes: Long?,
+                expectedSha256: String?,
+            ): Boolean = true
+            override fun download(
+                identity: DownloadIdentity,
+                url: String,
+                expectedSizeBytes: Long?,
+                expectedSha256: String?,
+                onProgress: ((Float) -> Unit)?,
+            ): Uri {
+                started.countDown()
+                if (!release.await(5, TimeUnit.SECONDS)) throw IOException("pause test timed out")
+                if (paused.get()) throw DownloadPausedException(identity.remoteId)
+                throw IOException("test expected pause")
+            }
+            override fun deleteExact(identity: DownloadIdentity): Boolean = true
+        }
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val work = async(Dispatchers.IO) {
+            testRepository.downloadEpisodeOffline(identity, sampleEpisode, samplePodcast)
+        }
+
+        assertTrue(started.await(5, TimeUnit.SECONDS))
+        testRepository.pauseDownload(identity)
+        release.countDown()
+        assertNull(work.await())
+
+        val task = taskDao.getByIdentity(identity.sourceId!!, identity.remoteId)
+        assertNotNull(task)
+        assertEquals(DownloadTaskStatus.PAUSED, task?.status)
+        assertEquals(128L, task?.bytesDownloaded)
+        assertNull(database.episodeDao().getBySourceAndRemoteId(identity.sourceId, identity.remoteId))
     }
 
     @Test
