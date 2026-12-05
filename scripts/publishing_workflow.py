@@ -626,6 +626,8 @@ def validate_published_workspace(workspace: Path) -> None:
         detail_url = urlsplit(row.get("detailUrl", ""))
         if detail_url.scheme != "https" or not detail_url.hostname or detail_url.username or detail_url.password:
             raise WorkflowError("Podcast detailUrl must be HTTPS without credentials")
+        if not detail_url.path.endswith("/podcasts/" + podcast_id + ".json"):
+            raise WorkflowError("Podcast detailUrl does not match its stable ID")
         detail = load_json(v1 / "podcasts" / (podcast_id + ".json"))
         podcast_doc = detail.get("podcast")
         if detail.get("catalogRevision") != revision or detail.get("sourceId") != SOURCE_ID:
@@ -646,6 +648,9 @@ def validate_published_workspace(workspace: Path) -> None:
             artwork_type = ARTWORK_TYPES.get(Path(artwork_name).suffix.lower())
             if not artwork_path.is_file() or artwork_type is None:
                 raise WorkflowError("Published artwork object is missing or unsupported")
+            artwork_sha, _ = sha256_file(artwork_path)
+            if not artwork_name.startswith(artwork_sha):
+                raise WorkflowError("Published artwork object failed its content-address check")
             validate_file_signature(artwork_path, artwork_type)
 
         for episode in episodes:
