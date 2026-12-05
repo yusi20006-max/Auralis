@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.StatFs
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -43,6 +44,9 @@ class PrivateDownloadStore(
 
     fun partialFileForIdentity(sourceId: String?, remoteId: String): File =
         File(root, opaqueName(storageKey(sourceId, remoteId)) + ".part")
+
+    fun resumeMetadataFileForIdentity(sourceId: String?, remoteId: String): File =
+        File(root, opaqueName(storageKey(sourceId, remoteId)) + ".part.meta")
 
     fun hasLocalCopy(remoteId: String): Boolean =
         hasLocalCopy(sourceId = null, remoteId = remoteId)
@@ -197,18 +201,41 @@ class PrivateDownloadStore(
 
         val target = fileForKey(key)
         val partial = File(root, opaqueName(key) + ".part")
-        if (partial.exists()) partial.delete()
+        val metadataFile = File(root, opaqueName(key) + ".part.meta")
+        val resumeMetadata = loadResumeMetadata(
+            metadataFile,
+            partial,
+            url,
+            expectedSizeBytes,
+            expectedSha256,
+        )
+        val offset = if (resumeMetadata != null) partial.length() else 0L
+        if (offset == 0L) {
+            partial.delete()
+            metadataFile.delete()
+        }
 
         val connection = try {
-            openSafeDownloadConnection(url)
+            openSafeDownloadConnection(
+                url = url,
+                rangeStart = offset.takeIf { it > 0L },
+                ifRange = resumeMetadata?.etag,
+            )
         } catch (error: Exception) {
+            if (!canResume(partial, metadataFile, url, expectedSizeBytes, expectedSha256)) {
+                partial.delete()
+                metadataFile.delete()
+            }
             cancelFlags.remove(identity, flag)
             throw error
         }
+
         try {
             if (flag.get()) throw DownloadCancelledException(remoteId)
-            connection.connect()
             val code = connection.responseCode
+            if (code == 416 && offset > 0L) {
+                throw DownloadIntegrityException("Server rejected the stored byte range")
+            }
             if (code !in 200..299) {
                 throw DownloadHttpException(
                     statusCode = code,
@@ -217,19 +244,79 @@ class PrivateDownloadStore(
                     ),
                 )
             }
-            val total = connection.contentLengthLong.coerceAtLeast(-1L)
+
+            val responseLength = connection.contentLengthLong
+            val append = if (offset > 0L && code == 206) {
+                val range = parseContentRange(connection.getHeaderField("Content-Range"))
+                    ?: throw DownloadIntegrityException("Invalid Content-Range response")
+                if (range.start != offset || range.end < range.start || range.total <= range.end) {
+                    throw DownloadIntegrityException("Content-Range does not match the requested offset")
+                }
+                if (expectedSizeBytes != null && range.total != expectedSizeBytes) {
+                    throw DownloadIntegrityException("Resumed media size does not match Catalog metadata")
+                }
+                val responseEtag = connection.getHeaderField("ETag")
+                if (responseEtag != resumeMetadata?.etag) {
+                    throw DownloadIntegrityException("Media ETag changed during resume")
+                }
+                val rangeLength = range.end - range.start + 1L
+                if (responseLength >= 0L && responseLength != rangeLength) {
+                    throw DownloadIntegrityException("Content-Length does not match Content-Range")
+                }
+                true
+            } else {
+                if (code == 206) {
+                    throw DownloadIntegrityException("Unexpected partial response without a resume request")
+                }
+                // A 200 response means the server ignored Range or If-Range no longer matched.
+                // Restart from byte zero instead of appending bytes from a different representation.
+                partial.delete()
+                metadataFile.delete()
+                val etag = connection.getHeaderField("ETag")?.trim()
+                    ?.takeIf { it.isNotEmpty() && !it.startsWith("W/", ignoreCase = true) }
+                if (etag != null) {
+                    saveResumeMetadata(
+                        metadataFile,
+                        url,
+                        expectedSizeBytes,
+                        expectedSha256,
+                        etag,
+                    )
+                }
+                false
+            }
+
+            val contentRange = if (append) {
+                parseContentRange(connection.getHeaderField("Content-Range"))
+                    ?: throw DownloadIntegrityException("Invalid Content-Range response")
+            } else {
+                null
+            }
+            val total = contentRange?.total ?: responseLength.coerceAtLeast(-1L)
             if (expectedSizeBytes != null && total > 0L && total != expectedSizeBytes) {
                 throw DownloadIntegrityException("Content-Length does not match Catalog metadata")
             }
-            val requiredBytes = expectedSizeBytes ?: total.takeIf { it > 0L }
-            if (requiredBytes != null && free < requiredBytes + MIN_FREE_BYTES) {
+            val remainingBytes = if (total > 0L) (total - if (append) offset else 0L).coerceAtLeast(0L) else -1L
+            if (remainingBytes > 0L && free < remainingBytes + MIN_FREE_BYTES) {
                 throw InsufficientSpaceException(free)
             }
 
-            var written = 0L
             val digest = MessageDigest.getInstance("SHA-256")
+            var written = if (append) offset else 0L
+            if (append) {
+                FileInputStream(partial).use { existing ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = existing.read(buffer)
+                        if (read <= 0) break
+                        digest.update(buffer, 0, read)
+                    }
+                }
+            }
+
+            var receivedThisResponse = 0L
             connection.inputStream.use { input ->
-                FileOutputStream(partial).use { output ->
+                FileOutputStream(partial, append).use { output ->
                     val buffer = ByteArray(16 * 1024)
                     while (true) {
                         if (flag.get()) throw DownloadCancelledException(remoteId)
@@ -238,6 +325,7 @@ class PrivateDownloadStore(
                         output.write(buffer, 0, read)
                         digest.update(buffer, 0, read)
                         written += read
+                        receivedThisResponse += read
                         val progressTotal = expectedSizeBytes ?: total
                         if (progressTotal > 0L && onProgress != null) {
                             onProgress((written.toFloat() / progressTotal.toFloat()).coerceIn(0f, 1f))
@@ -251,11 +339,17 @@ class PrivateDownloadStore(
             if (written <= MIN_VALID_BYTES) {
                 throw DownloadIntegrityException("Downloaded media is too small")
             }
+            if (responseLength > 0L && receivedThisResponse != responseLength) {
+                throw IncompleteDownloadException("The media response ended before Content-Length bytes arrived")
+            }
             if (total > 0L && written != total) {
-                throw DownloadIntegrityException("Downloaded bytes do not match Content-Length")
+                throw IncompleteDownloadException("The media transfer is incomplete")
             }
             if (expectedSizeBytes != null && written != expectedSizeBytes) {
-                throw DownloadIntegrityException("Downloaded bytes do not match Catalog metadata")
+                if (written < expectedSizeBytes) {
+                    throw IncompleteDownloadException("Downloaded bytes are fewer than Catalog metadata")
+                }
+                throw DownloadIntegrityException("Downloaded bytes exceed Catalog metadata")
             }
             val actualSha256 = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
             if (expectedSha256 != null && actualSha256 != expectedSha256) {
@@ -270,6 +364,7 @@ class PrivateDownloadStore(
                 partial.copyTo(target, overwrite = false)
                 partial.delete()
             }
+            metadataFile.delete()
             if (!target.isFile || target.length() <= MIN_VALID_BYTES ||
                 (expectedSizeBytes != null && target.length() != expectedSizeBytes)
             ) {
@@ -279,9 +374,19 @@ class PrivateDownloadStore(
             return contentUri(target)
         } catch (e: DownloadCancelledException) {
             partial.delete()
+            metadataFile.delete()
+            throw e
+        } catch (e: DownloadIntegrityException) {
+            partial.delete()
+            metadataFile.delete()
             throw e
         } catch (e: Exception) {
-            partial.delete()
+            // Keep only a partial whose URL, expected content identity and strong ETag
+            // are recorded. All other failures clean up rather than risk unsafe append.
+            if (!canResume(partial, metadataFile, url, expectedSizeBytes, expectedSha256)) {
+                partial.delete()
+                metadataFile.delete()
+            }
             throw e
         } finally {
             connection.disconnect()
@@ -289,7 +394,93 @@ class PrivateDownloadStore(
         }
     }
 
-    private fun openSafeDownloadConnection(url: String): HttpURLConnection {
+    private data class ByteRange(val start: Long, val end: Long, val total: Long)
+
+    private data class ResumeMetadata(val etag: String)
+
+    private fun parseContentRange(value: String?): ByteRange? {
+        val match = Regex("^bytes (\\d+)-(\\d+)/(\\d+)$")
+            .matchEntire(value?.trim().orEmpty()) ?: return null
+        val start = match.groupValues[1].toLongOrNull() ?: return null
+        val end = match.groupValues[2].toLongOrNull() ?: return null
+        val total = match.groupValues[3].toLongOrNull() ?: return null
+        return ByteRange(start, end, total)
+    }
+
+    private fun loadResumeMetadata(
+        metadataFile: File,
+        partial: File,
+        url: String,
+        expectedSizeBytes: Long?,
+        expectedSha256: String?,
+    ): ResumeMetadata? {
+        if (!partial.isFile || partial.length() <= 0L || !metadataFile.isFile) return null
+        return runCatching {
+            val properties = java.util.Properties()
+            metadataFile.inputStream().use { properties.load(it) }
+            val matches = properties.getProperty("urlHash") == urlHash(url) &&
+                properties.getProperty("expectedSize") == (expectedSizeBytes?.toString() ?: "-") &&
+                properties.getProperty("expectedSha256") == (expectedSha256 ?: "-")
+            val etag = properties.getProperty("etag")?.trim().orEmpty()
+            if (!matches || etag.isEmpty() || etag.startsWith("W/", ignoreCase = true)) {
+                null
+            } else if (expectedSizeBytes != null && partial.length() >= expectedSizeBytes) {
+                null
+            } else {
+                ResumeMetadata(etag)
+            }
+        }.getOrNull()
+    }
+
+    private fun canResume(
+        partial: File,
+        metadataFile: File,
+        url: String,
+        expectedSizeBytes: Long?,
+        expectedSha256: String?,
+    ): Boolean = loadResumeMetadata(
+        metadataFile,
+        partial,
+        url,
+        expectedSizeBytes,
+        expectedSha256,
+    ) != null
+
+    private fun saveResumeMetadata(
+        metadataFile: File,
+        url: String,
+        expectedSizeBytes: Long?,
+        expectedSha256: String?,
+        etag: String,
+    ) {
+        val temporary = File(metadataFile.parentFile, metadataFile.name + ".tmp")
+        val properties = java.util.Properties().apply {
+            setProperty("urlHash", urlHash(url))
+            setProperty("expectedSize", expectedSizeBytes?.toString() ?: "-")
+            setProperty("expectedSha256", expectedSha256 ?: "-")
+            setProperty("etag", etag)
+        }
+        temporary.outputStream().use { properties.store(it, "Auralis resumable download metadata") }
+        if (metadataFile.exists() && !metadataFile.delete()) {
+            temporary.delete()
+            throw IllegalStateException("Unable to replace resume metadata")
+        }
+        if (!temporary.renameTo(metadataFile)) {
+            temporary.copyTo(metadataFile, overwrite = true)
+            temporary.delete()
+        }
+    }
+
+    private fun urlHash(url: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(url.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+
+    private fun openSafeDownloadConnection(
+        url: String,
+        rangeStart: Long? = null,
+        ifRange: String? = null,
+    ): HttpURLConnection {
         val initial = URL(url)
         require(isAllowedDownloadUrl(initial)) {
             "Downloads require HTTPS; HTTP is allowed only for loopback tests"
@@ -301,6 +492,10 @@ class PrivateDownloadStore(
                 readTimeout = 60_000
                 instanceFollowRedirects = false
                 requestMethod = "GET"
+                if (rangeStart != null && rangeStart > 0L && !ifRange.isNullOrBlank()) {
+                    setRequestProperty("Range", "bytes=$rangeStart-")
+                    setRequestProperty("If-Range", ifRange)
+                }
             }
             val code = try {
                 candidate.responseCode
@@ -402,6 +597,8 @@ class InsufficientSpaceException(val availableBytes: Long) :
     Exception("Insufficient space: $availableBytes")
 
 class DownloadIntegrityException(message: String) : Exception(message)
+
+class IncompleteDownloadException(message: String) : Exception(message)
 
 
 class DownloadHttpException(
