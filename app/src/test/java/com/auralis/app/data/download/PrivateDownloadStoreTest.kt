@@ -405,6 +405,179 @@ class PrivateDownloadStoreTest {
         }
     }
 
+    @Test
+    fun interruptedDownloadResumesUsingRangeAndStrongEtag() {
+        val payload = ByteArray(256) { index -> (index % 127).toByte() }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val resumableStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+        val identity = DownloadIdentity("catalog:auralis", "resume-${System.nanoTime()}")
+        val partial = resumableStore.partialFileForIdentity(identity.sourceId, identity.remoteId)
+        val metadata = resumableStore.resumeMetadataFileForIdentity(identity.sourceId, identity.remoteId)
+        val target = resumableStore.fileForIdentity(identity.sourceId, identity.remoteId)
+
+        try {
+            RangeAudioServer(payload, secondMode = "range").use { server ->
+                assertThrows(IncompleteDownloadException::class.java) {
+                    resumableStore.download(identity, server.url, payload.size.toLong(), sha256(payload))
+                }
+                assertEquals(128L, partial.length())
+                assertTrue(metadata.isFile)
+
+                val uri = resumableStore.download(identity, server.url, payload.size.toLong(), sha256(payload))
+
+                assertNotNull(uri)
+                assertEquals("bytes=128-", server.secondRangeHeader)
+                assertEquals("\"v1\"", server.secondIfRangeHeader)
+                assertArrayEquals(payload, target.readBytes())
+                assertFalse(partial.exists())
+                assertFalse(metadata.exists())
+            }
+        } finally {
+            resumableStore.delete(identity.sourceId, identity.remoteId)
+            metadata.delete()
+        }
+    }
+
+    @Test
+    fun serverIgnoringRangeRestartsFromZeroInsteadOfAppending() {
+        val payload = ByteArray(256) { index -> (index % 97).toByte() }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val resumableStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+        val identity = DownloadIdentity("catalog:auralis", "range-ignored-${System.nanoTime()}")
+        val target = resumableStore.fileForIdentity(identity.sourceId, identity.remoteId)
+
+        try {
+            RangeAudioServer(payload, secondMode = "full").use { server ->
+                assertThrows(IncompleteDownloadException::class.java) {
+                    resumableStore.download(identity, server.url, payload.size.toLong(), sha256(payload))
+                }
+                val uri = resumableStore.download(identity, server.url, payload.size.toLong(), sha256(payload))
+                assertNotNull(uri)
+                assertEquals("bytes=128-", server.secondRangeHeader)
+                assertArrayEquals(payload, target.readBytes())
+            }
+        } finally {
+            resumableStore.delete(identity.sourceId, identity.remoteId)
+        }
+    }
+
+    @Test
+    fun invalidContentRangeIsRejectedAndPartialMetadataAreRemoved() {
+        val payload = ByteArray(256) { index -> (index % 89).toByte() }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val resumableStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+        val identity = DownloadIdentity("catalog:auralis", "range-invalid-${System.nanoTime()}")
+        val partial = resumableStore.partialFileForIdentity(identity.sourceId, identity.remoteId)
+        val metadata = resumableStore.resumeMetadataFileForIdentity(identity.sourceId, identity.remoteId)
+        val target = resumableStore.fileForIdentity(identity.sourceId, identity.remoteId)
+
+        try {
+            RangeAudioServer(payload, secondMode = "bad-range").use { server ->
+                assertThrows(IncompleteDownloadException::class.java) {
+                    resumableStore.download(identity, server.url, payload.size.toLong(), sha256(payload))
+                }
+                assertThrows(DownloadIntegrityException::class.java) {
+                    resumableStore.download(identity, server.url, payload.size.toLong(), sha256(payload))
+                }
+                assertFalse(partial.exists())
+                assertFalse(metadata.exists())
+                assertFalse(target.exists())
+            }
+        } finally {
+            resumableStore.delete(identity.sourceId, identity.remoteId)
+            metadata.delete()
+        }
+    }
+
+    private class RangeAudioServer(
+        private val payload: ByteArray,
+        private val secondMode: String,
+    ) : java.io.Closeable {
+        private val server = ServerSocket(0)
+        val url = "http://127.0.0.1:${server.localPort}/episode.mp3"
+        @Volatile var secondRangeHeader: String? = null
+            private set
+        @Volatile var secondIfRangeHeader: String? = null
+            private set
+        private val worker = thread(isDaemon = true, name = "download-range-test-server") {
+            try {
+                server.accept().use { socket ->
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+                    while (reader.readLine()?.isNotEmpty() == true) {
+                        // Consume initial request headers.
+                    }
+                    val output = socket.getOutputStream()
+                    output.write(
+                        ("HTTP/1.1 200 OK\r\n" +
+                            "Content-Type: audio/mpeg\r\n" +
+                            "ETag: \"v1\"\r\n" +
+                            "Content-Length: ${payload.size}\r\n" +
+                            "Connection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
+                    )
+                    output.write(payload, 0, 128)
+                    output.flush()
+                }
+
+                server.accept().use { socket ->
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+                    reader.readLine()
+                    val headers = linkedMapOf<String, String>()
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                        val separator = line.indexOf(':')
+                        if (separator > 0) {
+                            headers[line.substring(0, separator).trim().lowercase()] =
+                                line.substring(separator + 1).trim()
+                        }
+                    }
+                    secondRangeHeader = headers["range"]
+                    secondIfRangeHeader = headers["if-range"]
+
+                    val status: Int
+                    val contentRange: String?
+                    val body: ByteArray
+                    when (secondMode) {
+                        "range" -> {
+                            status = 206
+                            contentRange = "bytes 128-${payload.lastIndex}/${payload.size}"
+                            body = payload.copyOfRange(128, payload.size)
+                        }
+                        "bad-range" -> {
+                            status = 206
+                            contentRange = "bytes 0-127/${payload.size}"
+                            body = payload.copyOfRange(0, 128)
+                        }
+                        else -> {
+                            status = 200
+                            contentRange = null
+                            body = payload
+                        }
+                    }
+                    val output = socket.getOutputStream()
+                    val response = buildString {
+                        append("HTTP/1.1 $status ${if (status == 206) "Partial Content" else "OK"}\r\n")
+                        append("Content-Type: audio/mpeg\r\n")
+                        append("ETag: \"v1\"\r\n")
+                        if (contentRange != null) append("Content-Range: $contentRange\r\n")
+                        append("Content-Length: ${body.size}\r\n")
+                        append("Connection: close\r\n\r\n")
+                    }
+                    output.write(response.toByteArray(Charsets.UTF_8))
+                    output.write(body)
+                    output.flush()
+                }
+            } catch (_: Exception) {
+                // Closing the listener after the expected request sequence is normal.
+            }
+        }
+
+        override fun close() {
+            runCatching { server.close() }
+            worker.join(2_000)
+        }
+    }
+
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256")
             .digest(bytes)
