@@ -240,6 +240,62 @@ class PrivateDownloadStoreTest {
     }
 
     @Test
+    fun serverRetryAfterIsPreservedForTemporaryDownloadFailure() {
+        val remoteId = "retry-after-${System.nanoTime()}"
+        val sourceId = "catalog:auralis"
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val downloadStore = PrivateDownloadStore(context) {
+            16L * 1024L * 1024L
+        }
+        val partial = downloadStore.partialFileForIdentity(sourceId, remoteId)
+        val target = downloadStore.fileForIdentity(sourceId, remoteId)
+        val server = ServerSocket(0)
+        val worker = thread(isDaemon = true, name = "download-retry-after-test-server") {
+            try {
+                server.accept().use { socket ->
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+                    while (reader.readLine()?.isNotEmpty() == true) {
+                        // Consume request headers before returning the retry instruction.
+                    }
+                    socket.getOutputStream().apply {
+                        write(
+                            ("HTTP/1.1 503 Service Unavailable\\r\\n" +
+                                "Retry-After: 120\\r\\n" +
+                                "Content-Length: 0\\r\\n" +
+                                "Connection: close\\r\\n\\r\\n").toByteArray(Charsets.UTF_8),
+                        )
+                        flush()
+                    }
+                }
+            } catch (_: Exception) {
+                // Client disconnect during cleanup is harmless.
+            }
+        }
+
+        val before = System.currentTimeMillis()
+        try {
+            val failure = assertThrows(DownloadHttpException::class.java) {
+                downloadStore.download(
+                    sourceId,
+                    remoteId,
+                    "http://127.0.0.1:${server.localPort}/episode.mp3",
+                )
+            }
+            val after = System.currentTimeMillis()
+
+            assertEquals(503, failure.statusCode)
+            assertTrue(failure.retryAfterEpochMillis != null)
+            assertTrue(failure.retryAfterEpochMillis!! >= before + 119_000L)
+            assertTrue(failure.retryAfterEpochMillis!! <= after + 121_000L)
+            assertFalse("failed response must not leave a partial file", partial.exists())
+            assertFalse("failed response must not create a completed file", target.exists())
+        } finally {
+            server.close()
+            worker.join(2_000)
+        }
+    }
+
+    @Test
     fun downloadPromotesOnlyWhenExpectedSizeAndSha256Match() {
         val payload = ByteArray(256) { index -> (index % 127).toByte() }
         val expectedSha = sha256(payload)
