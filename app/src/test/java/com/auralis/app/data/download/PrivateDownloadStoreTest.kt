@@ -59,6 +59,25 @@ class PrivateDownloadStoreTest {
     }
 
     @Test
+    fun exactDeleteRemovesPartialAndResumeMetadata() {
+        val sourceId = "catalog:auralis"
+        val remoteId = "resume-cleanup-${System.nanoTime()}"
+        val partial = store.partialFileForIdentity(sourceId, remoteId)
+        val metadata = store.resumeMetadataFileForIdentity(sourceId, remoteId)
+        val metadataTemporary = File(metadata.parentFile, metadata.name + ".tmp")
+        partial.parentFile?.mkdirs()
+        partial.writeBytes(ByteArray(128) { 3 })
+        metadata.writeText("etag=\\"v1\\"")
+        metadataTemporary.writeText("temporary")
+
+        assertTrue(store.deleteExact(sourceId, remoteId))
+
+        assertFalse(partial.exists())
+        assertFalse(metadata.exists())
+        assertFalse(metadataTemporary.exists())
+    }
+
+    @Test
     fun sourceSpecificDeleteDoesNotRemoveAmbiguousLegacyFile() {
         val remoteId = "ambiguous-legacy-${System.nanoTime()}"
         val sourceFile = store.fileForIdentity("catalog:auralis", remoteId)

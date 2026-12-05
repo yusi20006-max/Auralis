@@ -84,6 +84,8 @@ class PrivateDownloadStore(
         cancel(identity)
         fileForKey(key).delete()
         File(root, opaqueName(key) + ".part").delete()
+        File(root, opaqueName(key) + ".part.meta").delete()
+        File(root, opaqueName(key) + ".part.meta.tmp").delete()
         cancelFlags.remove(identity)
         // A source-aware delete must never remove a remoteId-only legacy file:
         // its source ownership is unknown and it may belong to another source.
@@ -105,14 +107,19 @@ class PrivateDownloadStore(
         val key = storageKey(sourceId, remoteId)
         // LibraryRepository serializes this operation with the identity's download mutex.
         // Do not leave a cancellation flag behind when deleting an already-idle identity.
-        val partial = File(root, opaqueName(key) + ".part")
+        val stem = opaqueName(key)
+        val partial = File(root, "$stem.part")
+        val metadata = File(root, "$stem.part.meta")
+        val metadataTemporary = File(root, "$stem.part.meta.tmp")
         if (partial.exists() && !partial.delete()) return false
 
         val target = fileForKey(key)
         if (target.exists() && !target.delete()) return false
+        if (metadata.exists() && !metadata.delete()) return false
+        if (metadataTemporary.exists() && !metadataTemporary.delete()) return false
 
         cancelFlags.remove(identity)
-        return !target.exists() && !partial.exists()
+        return !target.exists() && !partial.exists() && !metadata.exists() && !metadataTemporary.exists()
     }
 
     fun cancel(remoteId: String) =
