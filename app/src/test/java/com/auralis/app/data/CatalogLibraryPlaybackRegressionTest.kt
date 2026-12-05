@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.auralis.app.data.catalog.CatalogConfig
+import com.auralis.app.data.catalog.CatalogHttpClient
+import com.auralis.app.data.catalog.CatalogLoadState
 import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.download.DownloadCancelledException
@@ -135,6 +137,29 @@ class CatalogLibraryPlaybackRegressionTest {
             firstScope.cancel()
             context.deleteDatabase(databaseName)
         }
+    }
+
+    @Test
+    fun localDownloadedCopyRemainsResolvableWhenCatalogRefreshIsOffline() = runBlocking {
+        val podcast = requireNotNull(catalog.getPodcast("ai-philosophy"))
+        val catalogEpisode = requireNotNull(catalog.getEpisode("ep-philo-1"))
+        val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, catalogEpisode.id)
+        val downloaded = requireNotNull(library.downloadEpisodeOffline(identity, catalogEpisode, podcast))
+        val privateUri = requireNotNull(library.privateDownloadUri(downloaded))
+
+        val offlineCatalog = CatalogRepository(CatalogHttpClient { throw IOException("simulated offline") })
+        val refreshState = offlineCatalog.refresh()
+
+        assertTrue(refreshState is CatalogLoadState.Error)
+        assertTrue(library.isDownloaded(identity))
+        assertEquals(
+            privateUri,
+            LocalUriAccess.resolvePlayableUri(
+                context,
+                downloaded,
+                privateDownloadUri = privateUri,
+            ),
+        )
     }
 
     @Test
