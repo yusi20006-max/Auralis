@@ -111,12 +111,13 @@ class PrivateDownloadStore(
         val partial = File(root, "$stem.part")
         val metadata = File(root, "$stem.part.meta")
         val metadataTemporary = File(root, "$stem.part.meta.tmp")
+        // Remove resume state first. If metadata cleanup fails, preserve the valid target file.
+        if (metadata.exists() && !metadata.delete()) return false
+        if (metadataTemporary.exists() && !metadataTemporary.delete()) return false
         if (partial.exists() && !partial.delete()) return false
 
         val target = fileForKey(key)
         if (target.exists() && !target.delete()) return false
-        if (metadata.exists() && !metadata.delete()) return false
-        if (metadataTemporary.exists() && !metadataTemporary.delete()) return false
 
         cancelFlags.remove(identity)
         return !target.exists() && !partial.exists() && !metadata.exists() && !metadataTemporary.exists()
