@@ -10,6 +10,7 @@ import com.auralis.app.data.db.EpisodeDao
 import com.auralis.app.data.db.EpisodeEntity
 import com.auralis.app.data.download.DownloadCancelledException
 import com.auralis.app.data.download.DownloadIdentity
+import com.auralis.app.data.download.DownloadHttpException
 import com.auralis.app.data.download.DownloadStore
 import com.auralis.app.data.download.InsufficientSpaceException
 import com.auralis.app.data.download.DownloadIntegrityException
@@ -253,6 +254,16 @@ class LibraryRepository internal constructor(
             } catch (_: DownloadIntegrityException) {
                 _downloadErrors.update { it +
                     (identity to "صحت فایل دانلودشده تأیید نشد؛ دوباره تلاش کنید.") }
+                null
+            } catch (failure: DownloadHttpException) {
+                val retryAt = failure.retryAfterEpochMillis
+                val message = if (retryAt == null) {
+                    "سرور دانلود را موقتاً نپذیرفت (HTTP ${failure.statusCode})؛ کمی بعد دوباره تلاش کنید."
+                } else {
+                    val seconds = ((retryAt - System.currentTimeMillis()).coerceAtLeast(0L) + 999L) / 1_000L
+                    "سرور دانلود را موقتاً نپذیرفت؛ حدود ${seconds.coerceAtLeast(1L)} ثانیه دیگر دوباره تلاش کنید."
+                }
+                _downloadErrors.update { it + (identity to message) }
                 null
             } catch (_: Exception) {
                 _downloadErrors.update { it +
