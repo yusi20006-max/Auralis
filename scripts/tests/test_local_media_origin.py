@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-from local_media_origin import LocalMediaOriginServer
+from local_media_origin import LocalMediaOriginServer, generate_sample
 
 
 class LocalMediaOriginTests(unittest.TestCase):
@@ -105,13 +105,29 @@ class LocalMediaOriginTests(unittest.TestCase):
                 status, _, _ = self.request(path=path)
                 self.assertEqual(404, status)
 
+    def test_generate_sample_creates_v1_catalog_and_mp3_media(self):
+        import json
+        sample_dir = self.root / "sample"
+        media = generate_sample(sample_dir, "http://127.0.0.1:8766")
+        self.assertTrue(media.is_file())
+        self.assertEqual(bytes.fromhex("fffb9064"), media.read_bytes()[:4])
+        index = json.loads((sample_dir / "catalog.json").read_text(encoding="utf-8"))
+        detail = json.loads((sample_dir / "podcasts/range-resume-test.json").read_text(encoding="utf-8"))
+        self.assertEqual(1, index["schemaVersion"])
+        self.assertEqual("catalog:auralis", index["sourceId"])
+        self.assertEqual(1, detail["catalogRevision"])
+        self.assertEqual(media.stat().st_size, detail["episodes"][0]["media"]["sizeBytes"])
+
     def test_first_response_can_be_interrupted_then_resumed(self):
         self.server.interrupt_first_response_after_bytes = 512
         connection = http.client.HTTPConnection(self.host, self.port, timeout=3)
         connection.request("GET", "/episode.mp3")
         first = connection.getresponse()
         first_etag = first.getheader("ETag")
-        partial = first.read()
+        try:
+            partial = first.read()
+        except http.client.IncompleteRead as failure:
+            partial = failure.partial
         self.assertEqual(200, first.status)
         self.assertEqual(512, len(partial))
         connection.close()
