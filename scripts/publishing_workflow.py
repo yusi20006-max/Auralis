@@ -139,9 +139,9 @@ def validate_file_signature(path: Path, mime_type: str) -> None:
     elif mime_type == "audio/ogg":
         valid = header.startswith(b"OggS")
     elif mime_type == "image/png":
-        valid = header.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+        valid = header.startswith(b"\x89PNG\r\n\x1a\n")
     elif mime_type == "image/jpeg":
-        valid = header.startswith(b"\\xff\\xd8\\xff")
+        valid = header.startswith(b"\xff\xd8\xff")
     elif mime_type == "image/webp":
         valid = len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP"
     if not valid:
@@ -561,6 +561,7 @@ def rollback_revision(workspace: Path, target_revision: int, reason: str) -> int
         raise WorkflowError("A positive target revision and rollback reason are required")
     v1 = workspace / "published" / "v1"
     current = current_catalog(v1)
+    validate_published_workspace(workspace)
     snapshot = v1 / "revisions" / str(target_revision)
     previous = load_json(snapshot / "catalog.json")
     if previous.get("schemaVersion") != 1 or previous.get("sourceId") != SOURCE_ID:
@@ -641,6 +642,8 @@ def validate_published_workspace(workspace: Path) -> None:
             if digest != expected_sha or size != expected_size:
                 raise WorkflowError("Published media object failed integrity verification")
 def backup_workspace(workspace: Path, output: Path) -> None:
+    if output.exists():
+        raise WorkflowError("Backup output already exists; refusing to overwrite it")
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="auralis-backup-") as temporary_dir:
         manifest_path = Path(temporary_dir) / "backup-manifest.json"
