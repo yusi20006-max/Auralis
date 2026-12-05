@@ -80,6 +80,15 @@ android {
     kotlinOptions { jvmTarget = "17" }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Robolectric fetches instrumented Android SDK jars at test runtime.
+            // Google's Maven Central mirror avoids intermittent Central 429 rate limits.
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2/",
+            )
+            it.systemProperty("robolectric.dependency.repo.id", "mavenCentralGoogleMirror")
+        }
     }
 }
 
