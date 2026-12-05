@@ -1,6 +1,6 @@
 # Auralis stage status — evidence based
 
-Last updated 2026-12-04 against PR #60 merge baseline `8b1fac7d0d366e76447af6e85dcf1e452b5c0db1`.
+Last updated 2026-12-05 against PR #62 merge baseline `31f2b2d6b608a454400399e4bbe09b043c459359`.
 
 ## Current build metadata
 
@@ -14,7 +14,7 @@ Last updated 2026-12-04 against PR #60 merge baseline `8b1fac7d0d366e76447af6e85
 | Room schema | 3 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3 |
-| Latest main SHA | 8b1fac7d0d366e76447af6e85dcf1e452b5c0db1 |
+| Latest main SHA | 31f2b2d6b608a454400399e4bbe09b043c459359 |
 
 ## Phase status
 
@@ -27,7 +27,7 @@ Last updated 2026-12-04 against PR #60 merge baseline `8b1fac7d0d366e76447af6e85
 | #30 | Integrated Catalog/Library/Download/Playback regression | **MERGED** — PR #30 |
 | #31 | Documentation and release readiness | **MERGED** — PR #36 |
 | #14 | Provider-neutral Catalog API v1 contract | **IMPLEMENTATION BASELINE ESTABLISHED**; provider/hosting decision deferred |
-| #15 | Catalog v1 client, streaming and offline download | **IN PROGRESS** — PRs #54, #55, #56, #58 and #59 merged |
+| #15 | Catalog v1 client, streaming and offline download | **IN PROGRESS** — PRs #54, #55, #56, #58, #59 and #62 merged; Range/Resume follow-up in progress |
 | #16 | Publishing workflow and content operations | **NOT STARTED**; local/mock workflow follows #15 |
 
 ## Issue #15 merge and CI evidence
@@ -68,6 +68,13 @@ Last updated 2026-12-04 against PR #60 merge baseline `8b1fac7d0d366e76447af6e85
   - Merge commit: `8b1fac7d0d366e76447af6e85dcf1e452b5c0db1`.
   - Post-merge main CI Run #450: Unit Tests + Build APKs **SUCCESS** on merge SHA `8b1fac7d0d366e76447af6e85dcf1e452b5c0db1`.
 
+- PR #62: https://github.com/yusi20006-max/Auralis/pull/62
+  - Parses Retry-After delta-seconds and RFC 1123 HTTP-date values, preserves HTTP status/deadline, and surfaces a localized wait message.
+  - Adds parser tests and a localhost HTTP 503 integration test that verifies failed responses do not leave partial or completed files.
+  - Merge commit: `31f2b2d6b608a454400399e4bbe09b043c459359`.
+  - PR CI Run #462: Unit Tests + Build APKs **SUCCESS** on head SHA `b1f4473f3e1048edfb1c4f693ba24339c0e9cc24`.
+  - Post-merge main CI Run #463: Unit Tests + Build APKs **SUCCESS** on merge SHA `31f2b2d6b608a454400399e4bbe09b043c459359`.
+
 ## Offline-first and hosting boundary
 
 - Local import, Library membership, playback history and private downloaded files remain independent of Catalog/network availability.
@@ -80,8 +87,8 @@ Last updated 2026-12-04 against PR #60 merge baseline `8b1fac7d0d366e76447af6e85
 ## Remaining work in Issue #15
 
 - Persist Catalog cache across process restarts if product requirements justify it.
-- Implement or explicitly rule out HTTP Range/resumable downloads after confirming Media3 seeking requirements.
-- Complete tests for cold-cache 304 behavior, Retry-After and cache failure paths.
+- Implement persistent HTTP Range/resumable downloads with strict Content-Range, strong ETag/If-Range and final SHA-256 validation; current PR is in progress.
+- Complete tests for cold-cache 304 behavior and additional offline/network failure paths.
 - Perform owner-run physical-device tests for weak networks, background downloads, cancellation, retries, local playback and offline recovery.
 
 ## Device and release verification boundary

@@ -4,7 +4,7 @@
 
 - App version **0.2.2**, versionCode **4**.
 - Room schema version **3**; migrations 1→2 and 2→3 are implemented.
-- Current main merge baseline: `8b1fac7d0d366e76447af6e85dcf1e452b5c0db1` (PR #60).
+- Current main merge baseline: `31f2b2d6b608a454400399e4bbe09b043c459359` (PR #62).
 - PR-head CI for PR #56, Run #425: Unit Tests and Build APKs **SUCCESS** on head SHA `18f89fef4f632b1728d48638e309716da29fe1a3`.
 - Post-merge Android CI Run #426: Unit Tests + Build APKs **SUCCESS** on merge SHA `3292e6434501c6b3bee916b987e83158bec41599`.
 - PR #58 head CI Run #440: Unit Tests + Build APKs **SUCCESS**; post-merge main CI Run #441: **SUCCESS** on merge SHA `6aeb9eb04d08f30c5278f0526d13059a42812cc8`.
@@ -35,7 +35,9 @@
    - PR #54 merged: strict API v1 index/detail parsing and local HTTP detail fetching.
    - PR #55 merged: expected byte length and SHA-256 validation before download promotion; failed/cancelled partial files are removed.
    - PR #56 merged: ETag/Last-Modified conditional GET and cached-body reuse after HTTP 304.
-   - Remaining work: persistent cache policy, HTTP Range/resumable download support, dedicated Retry-After handling, end-to-end error/retry tests and owner-run device/network verification. Same-origin redirect enforcement and Catalog revision consistency are implemented.
+   - PR #62 merged: Retry-After delta-seconds and HTTP-date parsing, actionable download wait state, and localhost HTTP 503 coverage. PR CI Run #462 and post-merge Run #463 passed.
+   - HTTP Range/Resume is the next implementation: strong ETag + If-Range, exact Content-Range validation, safe restart on 200, fail-closed 416 handling, and final whole-file SHA-256 validation.
+   - Remaining after Range/Resume: persistent Catalog cache policy, offline/network failure regression coverage and owner-run device/network verification. Same-origin redirect enforcement and Catalog revision consistency are implemented.
    - All implementation and tests must remain independent of a paid or production hosting service.
 
 9. **#16 — Publishing workflow and content operations: NOT STARTED.**
