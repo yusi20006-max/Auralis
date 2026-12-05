@@ -137,7 +137,7 @@ class LocalMediaOriginTests(unittest.TestCase):
             "If-Range": first_etag,
         })
         self.assertEqual(206, status)
-        self.assertEqual(f"bytes={len(partial)}-{len(self.payload)-1}/{len(self.payload)}", headers["Content-Range"])
+        self.assertEqual(f"bytes {len(partial)}-{len(self.payload)-1}/{len(self.payload)}", headers["Content-Range"])
         self.assertEqual(self.payload, partial + suffix)
         self.assertEqual("bytes=512-", self.server.request_log[1]["range"])
         self.assertEqual(first_etag, self.server.request_log[1]["if_range"])
