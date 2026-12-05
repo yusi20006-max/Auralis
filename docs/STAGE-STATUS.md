@@ -1,6 +1,6 @@
 # Auralis stage status — evidence based
 
-Last updated 2026-12-05 against PR #62 merge baseline `31f2b2d6b608a454400399e4bbe09b043c459359`.
+Last updated 2026-12-05 against PR #63 merge baseline `7acce221a50e1766e2f4247b706a3c9d1bdd0435`.
 
 ## Current build metadata
 
@@ -14,7 +14,7 @@ Last updated 2026-12-05 against PR #62 merge baseline `31f2b2d6b608a454400399e4b
 | Room schema | 3 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3 |
-| Latest main SHA | 31f2b2d6b608a454400399e4bbe09b043c459359 |
+| Latest main SHA | 7acce221a50e1766e2f4247b706a3c9d1bdd0435 |
 
 ## Phase status
 
@@ -27,8 +27,8 @@ Last updated 2026-12-05 against PR #62 merge baseline `31f2b2d6b608a454400399e4b
 | #30 | Integrated Catalog/Library/Download/Playback regression | **MERGED** — PR #30 |
 | #31 | Documentation and release readiness | **MERGED** — PR #36 |
 | #14 | Provider-neutral Catalog API v1 contract | **IMPLEMENTATION BASELINE ESTABLISHED**; provider/hosting decision deferred |
-| #15 | Catalog v1 client, streaming and offline download | **IN PROGRESS** — PRs #54, #55, #56, #58, #59 and #62 merged; Range/Resume follow-up in progress |
-| #16 | Publishing workflow and content operations | **NOT STARTED**; local/mock workflow follows #15 |
+| #15 | Catalog v1 client, streaming and offline download | **IMPLEMENTATION COMPLETE; OWNER DEVICE VALIDATION PENDING** — PRs #54, #55, #56, #58, #59, #62 and #63 merged |
+| #16 | Publishing workflow and content operations | **IN PROGRESS (LOCAL ONLY)** — CLI, fixtures, lifecycle tests and CI integration in PR #64 |
 
 ## Issue #15 merge and CI evidence
 
@@ -75,6 +75,13 @@ Last updated 2026-12-05 against PR #62 merge baseline `31f2b2d6b608a454400399e4b
   - PR CI Run #462: Unit Tests + Build APKs **SUCCESS** on head SHA `b1f4473f3e1048edfb1c4f693ba24339c0e9cc24`.
   - Post-merge main CI Run #463: Unit Tests + Build APKs **SUCCESS** on merge SHA `31f2b2d6b608a454400399e4bbe09b043c459359`.
 
+- PR #63: https://github.com/yusi20006-max/Auralis/pull/63
+  - Implements safe HTTP Range/Resume using strong ETag + If-Range, exact 206 Content-Range validation, safe restart on 200, rejection of 416/mismatched ranges, whole-file SHA-256 verification and sidecar cleanup.
+  - Adds localhost tests for interrupted resume, server ignoring Range, invalid Content-Range and 416, plus offline local-playback regression and exact-delete metadata cleanup.
+  - Merge commit: `7acce221a50e1766e2f4247b706a3c9d1bdd0435`.
+  - PR CI Run #483: Unit Tests + Build APKs **SUCCESS** on head SHA `51fe6f31cbe260f06da842cff388bfe80b97a451`.
+  - Post-merge main CI Run #484: Unit Tests + Build APKs **SUCCESS** on merge SHA `7acce221a50e1766e2f4247b706a3c9d1bdd0435`.
+
 ## Offline-first and hosting boundary
 
 - Local import, Library membership, playback history and private downloaded files remain independent of Catalog/network availability.
@@ -87,9 +94,16 @@ Last updated 2026-12-05 against PR #62 merge baseline `31f2b2d6b608a454400399e4b
 ## Remaining work in Issue #15
 
 - Persist Catalog cache across process restarts if product requirements justify it.
-- Implement persistent HTTP Range/resumable downloads with strict Content-Range, strong ETag/If-Range and final SHA-256 validation; current PR is in progress.
-- Complete tests for cold-cache 304 behavior and additional offline/network failure paths.
-- Perform owner-run physical-device tests for weak networks, background downloads, cancellation, retries, local playback and offline recovery.
+- Optional persistent Catalog cache across process restarts if product requirements justify it.
+- Perform owner-run physical-device tests for weak networks, background downloads, cancellation, retries, local playback, streaming seek and offline recovery. These are not established by CI.
+
+## Issue #16 local publishing workflow
+
+- Local CLI and workflow tests are implemented in PR #64; no remote endpoint, provider account, bucket, database, domain, paid plan or production credential is used.
+- The local tool generates provider-neutral Catalog API v1 metadata and content-addressed media objects with reserved `.invalid` HTTPS origins.
+- Draft approval requires a separate reviewer identity; publish is blocked before approval. This is a local workflow gate, not production authentication.
+- Unpublish removes active metadata but retains immutable objects; rollback creates a new monotonic revision; backup/restore verifies content hashes and rejects unsafe archive paths.
+- See [Local publishing workflow](PUBLISHING-WORKFLOW.md).
 
 ## Device and release verification boundary
 

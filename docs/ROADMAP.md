@@ -4,7 +4,7 @@
 
 - App version **0.2.2**, versionCode **4**.
 - Room schema version **3**; migrations 1→2 and 2→3 are implemented.
-- Current main merge baseline: `31f2b2d6b608a454400399e4bbe09b043c459359` (PR #62).
+- Current main merge baseline: `7acce221a50e1766e2f4247b706a3c9d1bdd0435` (PR #63).
 - PR-head CI for PR #56, Run #425: Unit Tests and Build APKs **SUCCESS** on head SHA `18f89fef4f632b1728d48638e309716da29fe1a3`.
 - Post-merge Android CI Run #426: Unit Tests + Build APKs **SUCCESS** on merge SHA `3292e6434501c6b3bee916b987e83158bec41599`.
 - PR #58 head CI Run #440: Unit Tests + Build APKs **SUCCESS**; post-merge main CI Run #441: **SUCCESS** on merge SHA `6aeb9eb04d08f30c5278f0526d13059a42812cc8`.
@@ -31,18 +31,19 @@
    - Hosting provider, account, domain, bucket, database, paid plan and deployment remain deferred until product completion and publication readiness.
    - See [Catalog API v1 and hosting decision](CATALOG-API-DECISION.md).
 
-8. **#15 — Hosted Catalog client, streaming and offline download: IN PROGRESS.**
+8. **#15 — Hosted Catalog client, streaming and offline download: IMPLEMENTATION COMPLETE; OWNER DEVICE VALIDATION PENDING.**
    - PR #54 merged: strict API v1 index/detail parsing and local HTTP detail fetching.
    - PR #55 merged: expected byte length and SHA-256 validation before download promotion; failed/cancelled partial files are removed.
    - PR #56 merged: ETag/Last-Modified conditional GET and cached-body reuse after HTTP 304.
    - PR #62 merged: Retry-After delta-seconds and HTTP-date parsing, actionable download wait state, and localhost HTTP 503 coverage. PR CI Run #462 and post-merge Run #463 passed.
-   - HTTP Range/Resume is the next implementation: strong ETag + If-Range, exact Content-Range validation, safe restart on 200, fail-closed 416 handling, and final whole-file SHA-256 validation.
-   - Remaining after Range/Resume: persistent Catalog cache policy, offline/network failure regression coverage and owner-run device/network verification. Same-origin redirect enforcement and Catalog revision consistency are implemented.
+   - PR #63 merged: strong-ETag Range/If-Range resume, exact Content-Range validation, safe restart on 200, fail-closed 416 handling, whole-file SHA-256 validation, metadata cleanup and offline/network regression tests. PR CI Run #483 and post-merge Run #484 passed on merge SHA `7acce221a50e1766e2f4247b706a3c9d1bdd0435`.
+   - Remaining: optional persistent Catalog cache across process restarts and owner-run physical-device/network/background verification. Same-origin redirect enforcement and Catalog revision consistency are implemented.
    - All implementation and tests must remain independent of a paid or production hosting service.
 
-9. **#16 — Publishing workflow and content operations: NOT STARTED.**
-   - Build and test the publishing workflow with local files, fixtures and mock/local services.
-   - Real provider selection, production credentials, upload destination and publication remain deferred until #15 and device testing are complete.
+9. **#16 — Publishing workflow and content operations: IN PROGRESS (LOCAL ONLY).**
+   - Local-only CLI supports draft, validate, separate review approval, publish/unpublish, monotonic rollback, backup/restore and media integrity checks.
+   - CI runs the Python standard-library tests alongside Android unit tests.
+   - No network server, provider, production credential, upload destination, paid resource or real publication is created.
 
 ## Product and hosting boundary
 
