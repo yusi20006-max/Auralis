@@ -69,6 +69,23 @@ class DownloadTaskMigrationTest {
                 put("isInLibrary", 1)
             }
             legacy.insertOrThrow("episodes", null, values)
+            val sourceAwareDownload = ContentValues().apply {
+                put("id", "source-aware-episode")
+                put("title", "Previously downloaded catalog episode")
+                put("podcastName", "Catalog podcast")
+                put("description", "source-aware download backfill")
+                put("durationMs", 120_000L)
+                putNull("artworkUri")
+                put("localUri", "content://auralis/private/source-aware")
+                put("remoteId", "remote-existing")
+                put("audioUrl", "https://example.com/existing.mp3")
+                put("isAiGenerated", 1)
+                put("lastPositionMs", 0L)
+                putNull("lastPlayedAt")
+                put("sourceId", "catalog:auralis")
+                put("isInLibrary", 0)
+            }
+            legacy.insertOrThrow("episodes", null, sourceAwareDownload)
             legacy.version = 3
         } finally {
             legacy.close()
@@ -84,6 +101,12 @@ class DownloadTaskMigrationTest {
             assertEquals("Existing offline episode", episode?.title)
             assertEquals("content://legacy/audio", episode?.localUri)
             assertEquals(true, episode?.isInLibrary)
+
+            val backfilled = migrated.downloadTaskDao()
+                .getByIdentity("catalog:auralis", "remote-existing")
+            assertNotNull(backfilled)
+            assertEquals(DownloadTaskStatus.COMPLETED, backfilled?.status)
+            assertEquals("Previously downloaded catalog episode", backfilled?.title)
 
             val now = System.currentTimeMillis()
             val task = DownloadTaskEntity(
