@@ -8,12 +8,13 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [EpisodeEntity::class],
-    version = 3,
+    entities = [EpisodeEntity::class, DownloadTaskEntity::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class AuralisDatabase : RoomDatabase() {
     abstract fun episodeDao(): EpisodeDao
+    abstract fun downloadTaskDao(): DownloadTaskDao
 
     companion object {
         @Volatile
@@ -38,6 +39,45 @@ abstract class AuralisDatabase : RoomDatabase() {
             }
         }
 
+
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS download_tasks (
+                        sourceId TEXT NOT NULL,
+                        remoteId TEXT NOT NULL,
+                        title TEXT NOT NULL,
+                        podcastName TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        durationMs INTEGER NOT NULL,
+                        artworkUri TEXT,
+                        audioUrl TEXT NOT NULL,
+                        expectedSizeBytes INTEGER,
+                        expectedSha256 TEXT,
+                        status TEXT NOT NULL,
+                        bytesDownloaded INTEGER NOT NULL,
+                        totalBytes INTEGER,
+                        errorMessage TEXT,
+                        retryAfterEpochMillis INTEGER,
+                        priority INTEGER NOT NULL,
+                        createdAtEpochMs INTEGER NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL,
+                        PRIMARY KEY(sourceId, remoteId)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_download_tasks_status_priority_createdAtEpochMs " +
+                        "ON download_tasks (status, priority, createdAtEpochMs)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_download_tasks_updatedAtEpochMs " +
+                        "ON download_tasks (updatedAtEpochMs)",
+                )
+            }
+        }
+
         fun get(context: Context): AuralisDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -45,7 +85,7 @@ abstract class AuralisDatabase : RoomDatabase() {
                     AuralisDatabase::class.java,
                     "auralis.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }
