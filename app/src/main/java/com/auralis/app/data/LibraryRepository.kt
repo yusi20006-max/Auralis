@@ -242,8 +242,8 @@ class LibraryRepository internal constructor(
                 val existingTask = downloadTaskDao?.getByIdentity(identity.sourceId!!, identity.remoteId)
                 if (existingTask != null) {
                     val completedBytes = downloadStore.completedBytes(identity)
-                    downloadTaskDao.updateState(
-                        identity.sourceId, identity.remoteId, DownloadTaskStatus.COMPLETED,
+                    downloadTaskDao?.updateState(
+                        identity.sourceId!!, identity.remoteId, DownloadTaskStatus.COMPLETED,
                         completedBytes, catalogEpisode.sizeBytes ?: completedBytes, null, null,
                         System.currentTimeMillis(),
                     )
