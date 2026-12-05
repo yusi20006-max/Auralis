@@ -240,14 +240,37 @@ class LibraryRepository internal constructor(
                     ?: return@withLock null
                 val downloaded = upsertDownloaded(catalogEpisode, podcast, url, uri, identity)
                 val existingTask = downloadTaskDao?.getByIdentity(identity.sourceId!!, identity.remoteId)
-                if (existingTask != null) {
-                    val completedBytes = downloadStore.completedBytes(identity)
-                    downloadTaskDao?.updateState(
-                        identity.sourceId!!, identity.remoteId, DownloadTaskStatus.COMPLETED,
-                        completedBytes, catalogEpisode.sizeBytes ?: completedBytes, null, null,
-                        System.currentTimeMillis(),
-                    )
-                }
+                val now = System.currentTimeMillis()
+                val completedBytes = downloadStore.completedBytes(identity)
+                downloadTaskDao?.upsert(
+                    existingTask?.copy(
+                        audioUrl = url,
+                        expectedSizeBytes = catalogEpisode.sizeBytes,
+                        expectedSha256 = catalogEpisode.sha256,
+                        status = DownloadTaskStatus.COMPLETED,
+                        bytesDownloaded = completedBytes,
+                        totalBytes = catalogEpisode.sizeBytes ?: completedBytes,
+                        errorMessage = null,
+                        retryAfterEpochMillis = null,
+                        updatedAtEpochMs = now,
+                    ) ?: DownloadTaskEntity(
+                        sourceId = identity.sourceId!!,
+                        remoteId = identity.remoteId,
+                        title = catalogEpisode.title,
+                        podcastName = podcast?.title ?: "Auralis",
+                        description = catalogEpisode.description,
+                        durationMs = catalogEpisode.durationMs,
+                        artworkUri = podcast?.coverUrl,
+                        audioUrl = url,
+                        expectedSizeBytes = catalogEpisode.sizeBytes,
+                        expectedSha256 = catalogEpisode.sha256,
+                        status = DownloadTaskStatus.COMPLETED,
+                        bytesDownloaded = completedBytes,
+                        totalBytes = catalogEpisode.sizeBytes ?: completedBytes,
+                        createdAtEpochMs = now,
+                        updatedAtEpochMs = now,
+                    ),
+                )
                 return@withLock downloaded
             }
 
