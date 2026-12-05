@@ -142,7 +142,7 @@ The index's `episodeCount` is a convenience summary and must equal the number of
 - Initial cache proposal: `Cache-Control: public, max-age=300, stale-if-error=86400`. Revisit after measuring update frequency and freshness needs.
 - JSON should be gzip/Brotli compressed where supported.
 - Media objects use stable, content-addressed or revisioned paths. Never overwrite bytes behind an already published URL.
-- The Android client verifies declared byte length and SHA-256 before promoting a complete download; range/resume behavior is not yet implemented.
+- The Android client verifies declared byte length and SHA-256 before promoting a complete download. HTTP Range/Resume client support is being implemented against the strict policy below.
 - The client rejects index revision rollback, requires each podcast detail revision to match the current index, verifies episodeCount and rejects episode-ID collisions within the Catalog source.
 - Media responses must provide correct Content-Type, Content-Length, ETag, Last-Modified and byte-range support (Accept-Ranges: bytes, 206 Partial Content, valid Content-Range) for seeking and resumable transfer.
 
@@ -163,7 +163,7 @@ The downloader uses this fail-closed policy:
 
 This keeps the final artifact immutable and prevents bytes from different media revisions from being combined. A media origin that does not implement correct byte ranges can still serve a fresh full download, but it does not meet the v1 seeking/resume publication contract.
 - Redirects are bounded to five hops and must remain on the original scheme, host and effective port. Cross-origin redirects, scheme changes and embedded URL credentials are rejected by both the Catalog HTTP client and private download path. This same-origin policy is implemented; a future multi-host CDN would require an explicit, reviewed host allowlist.
-- 429 responses should include Retry-After. The current client reports HTTP failures and preserves last-known-good data; dedicated Retry-After scheduling remains outstanding.
+- 429 responses should include Retry-After. The client parses delta-seconds and RFC 1123 HTTP-date values for HTTP download failures and shows a localized wait message. Retry remains an explicit user action; no automatic retry loop is used.
 - A malformed or incompatible response must not replace a valid cached Catalog.
 
 ### 3.7 Error model
@@ -221,6 +221,7 @@ The owner has explicitly chosen to complete and test the product before selectin
 ## 7. Current implementation status
 
 Implemented in the Android client and covered by CI:
+- Retry-After delta-seconds and RFC 1123 HTTP-date parsing, preserved HTTP status/deadline, localized wait messaging, and a localhost HTTP 503 integration test (PR #62).
 - Strict parsing of Catalog API v1 index and podcast detail documents.
 - Monotonic index revision, matching detail revision, index/detail episode-count consistency and source-wide episode-ID uniqueness.
 - Stable sourceId and remote episode identity mapping.
@@ -234,8 +235,6 @@ Implemented in the Android client and covered by CI:
 
 Not yet complete or not verified:
 - Persistent Catalog cache across process restarts.
-- Persistent Catalog cache across process restarts.
-- Dedicated handling of Retry-After (merged in PR #62; delta-seconds and HTTP-date parsing plus a local HTTP 503 test).
 - HTTP Range/resumable download support (implementation and localhost tests are in progress on `feat/issue-15-http-range-resume`).
 - Server-side cache headers, compression, immutable object publication and production media hosting.
 - Physical-device weak-network/background playback and download validation.
