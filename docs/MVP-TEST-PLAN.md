@@ -26,6 +26,17 @@ The Issue #30 cross-layer suite uses Robolectric, Room, file-backed test storage
 - Low-storage guard through an injected free-space probe (the production default remains filesystem-based).
 - Same remote ID from different sources and local-file import.
 
+## Local Media Origin checks
+
+Use [docs/LOCAL-MEDIA-ORIGIN.md](LOCAL-MEDIA-ORIGIN.md) to generate the local Catalog/media fixture and run the loopback HTTP origin. The debug build can override its Catalog URL with \`-PauralisCatalogUrl=http://127.0.0.1:8766/catalog.json\`; release builds retain the HTTPS default. The debug network policy allows cleartext only to loopback hosts.
+
+- [ ] Verify local Catalog index and podcast detail load from the origin.
+- [ ] Verify the origin returns \`206\` and exact \`Content-Range\` for a byte-range request.
+- [ ] Verify Media3 streaming seek requests Range when the origin is throttled.
+- [ ] Interrupt a download after 32 KiB, retry, and verify \`Range\` + strong \`If-Range\` resume.
+- [ ] Verify the completed download matches Catalog byte length and SHA-256.
+- [ ] Verify downloaded playback works in airplane mode.
+
 ## Required Emulator / physical-device checks
 
 Record device model, Android version, app version, APK SHA-256, date, steps and outcome for each check. If not run, mark **NOT RUN**; do not infer PASS.
