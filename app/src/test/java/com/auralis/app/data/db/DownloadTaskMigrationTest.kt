@@ -107,6 +107,14 @@ class DownloadTaskMigrationTest {
             assertNotNull(backfilled)
             assertEquals(DownloadTaskStatus.COMPLETED, backfilled?.status)
             assertEquals("Previously downloaded catalog episode", backfilled?.title)
+            assertEquals(
+                false,
+                migrated.episodeDao().getById("source-aware-episode")?.isInLibrary,
+            )
+            assertEquals(
+                null,
+                migrated.downloadTaskDao().getByIdentity("catalog:auralis", "legacy-remote"),
+            )
 
             val now = System.currentTimeMillis()
             val task = DownloadTaskEntity(
