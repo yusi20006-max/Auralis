@@ -2,7 +2,7 @@
 
 **Status:** provider-neutral API contract; client implementation in progress; no provider selected, no production service created, no deployment authorized.  
 **Issue:** #14  
-**Revision date:** 2026-12-04
+**Revision date:** 2026-12-05
 
 ## 1. Decision boundary
 
@@ -144,7 +144,24 @@ The index's `episodeCount` is a convenience summary and must equal the number of
 - Media objects use stable, content-addressed or revisioned paths. Never overwrite bytes behind an already published URL.
 - The Android client verifies declared byte length and SHA-256 before promoting a complete download; range/resume behavior is not yet implemented.
 - The client rejects index revision rollback, requires each podcast detail revision to match the current index, verifies episodeCount and rejects episode-ID collisions within the Catalog source.
-- Media responses must provide correct Content-Type, Content-Length, ETag, Last-Modified and byte-range support (Accept-Ranges: bytes, 206 Partial Content, valid Content-Range) for seeking and resumable transfer. Range behavior is a server/client follow-up, not a completed capability.
+- Media responses must provide correct Content-Type, Content-Length, ETag, Last-Modified and byte-range support (Accept-Ranges: bytes, 206 Partial Content, valid Content-Range) for seeking and resumable transfer.
+
+#### HTTP Range and resume decision — 2026-12-05
+
+HTTP byte ranges are required, not optional, for the v1 media origin. They serve two distinct client behaviors: Media3 streaming seeks within a remote episode, while the private downloader resumes an interrupted offline transfer.
+
+The downloader uses this fail-closed policy:
+
+1. A partial file is resumable only when its sidecar metadata matches the requested URL hash, expected byte size and expected SHA-256, and contains a strong ETag.
+2. Resume requests send `Range: bytes={offset}-` and `If-Range: {strong-etag}`.
+3. A `206 Partial Content` response is accepted only when `Content-Range` begins at the exact local offset, its total matches Catalog metadata, the response ETag matches, and Content-Length matches the returned range length.
+4. The existing prefix is re-hashed before appending. The complete file is checked again against the expected byte size and SHA-256 before promotion.
+5. A `200 OK` after a Range request means the server ignored the range or the validator changed. The old partial is discarded and the response is downloaded from byte zero.
+6. A `416 Range Not Satisfiable`, malformed/mismatched `206`, changed ETag, or failed final integrity check is rejected; the partial and sidecar are removed.
+7. Without a strong ETag, an interrupted transfer is not persisted for resume. Cancellation always removes the partial and sidecar.
+8. Resume metadata stores only a SHA-256 hash of the URL, expected content identity and ETag. Query strings or signed URL values are not persisted in the sidecar.
+
+This keeps the final artifact immutable and prevents bytes from different media revisions from being combined. A media origin that does not implement correct byte ranges can still serve a fresh full download, but it does not meet the v1 seeking/resume publication contract.
 - Redirects are bounded to five hops and must remain on the original scheme, host and effective port. Cross-origin redirects, scheme changes and embedded URL credentials are rejected by both the Catalog HTTP client and private download path. This same-origin policy is implemented; a future multi-host CDN would require an explicit, reviewed host allowlist.
 - 429 responses should include Retry-After. The current client reports HTTP failures and preserves last-known-good data; dedicated Retry-After scheduling remains outstanding.
 - A malformed or incompatible response must not replace a valid cached Catalog.
@@ -217,8 +234,9 @@ Implemented in the Android client and covered by CI:
 
 Not yet complete or not verified:
 - Persistent Catalog cache across process restarts.
-- HTTP Range/resumable download support.
-- Dedicated handling of Retry-After.
+- Persistent Catalog cache across process restarts.
+- Dedicated handling of Retry-After (merged in PR #62; delta-seconds and HTTP-date parsing plus a local HTTP 503 test).
+- HTTP Range/resumable download support (implementation and localhost tests are in progress on `feat/issue-15-http-range-resume`).
 - Server-side cache headers, compression, immutable object publication and production media hosting.
 - Physical-device weak-network/background playback and download validation.
 
