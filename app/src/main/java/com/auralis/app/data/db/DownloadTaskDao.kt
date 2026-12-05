@@ -78,6 +78,7 @@ interface DownloadTaskDao {
             totalBytes = :totalBytes,
             updatedAtEpochMs = :updatedAtEpochMs
         WHERE sourceId = :sourceId AND remoteId = :remoteId
+          AND status = 'downloading'
         """,
     )
     suspend fun updateProgress(
