@@ -166,6 +166,7 @@ class PrivateDownloadStore(
         synchronized(cancelFlags) {
             cancelFlags.getOrPut(identity) { AtomicBoolean(false) }.set(true)
         }
+        pauseFlags[identity]?.set(false)
     }
 
     fun clearCancel(remoteId: String) =
@@ -239,6 +240,7 @@ class PrivateDownloadStore(
         val free = availableBytes()
         if (free < MIN_FREE_BYTES) {
             cancelFlags.remove(identity, flag)
+            pauseFlags.remove(identity, pauseFlag)
             throw InsufficientSpaceException(free)
         }
 
@@ -270,6 +272,7 @@ class PrivateDownloadStore(
                 metadataFile.delete()
             }
             cancelFlags.remove(identity, flag)
+            pauseFlags.remove(identity, pauseFlag)
             throw error
         }
 
@@ -364,6 +367,7 @@ class PrivateDownloadStore(
                     val buffer = ByteArray(16 * 1024)
                     while (true) {
                         if (flag.get()) throw DownloadCancelledException(remoteId)
+                        if (pauseFlag.get()) throw DownloadPausedException(remoteId)
                         val read = input.read(buffer)
                         if (read <= 0) break
                         output.write(buffer, 0, read)
@@ -380,6 +384,7 @@ class PrivateDownloadStore(
             }
 
             if (flag.get()) throw DownloadCancelledException(remoteId)
+            if (pauseFlag.get()) throw DownloadPausedException(remoteId)
             if (written <= MIN_VALID_BYTES) {
                 throw DownloadIntegrityException("Downloaded media is too small")
             }
