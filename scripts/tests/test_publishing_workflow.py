@@ -134,8 +134,12 @@ class PublishingWorkflowTests(unittest.TestCase):
 
         self.assertEqual(2, revision)
         self.assertTrue(media_object.is_file())
-        self.assertEqual([], workflow.load_json(v1 / "catalog.json")["podcasts"])
-        self.assertFalse((v1 / "podcasts/sample-podcast.json").exists())
+        catalog = workflow.load_json(v1 / "catalog.json")
+        self.assertEqual(1, len(catalog["podcasts"]))
+        self.assertEqual(0, catalog["podcasts"][0]["episodeCount"])
+        detail = workflow.load_json(v1 / "podcasts/sample-podcast.json")
+        self.assertEqual([], detail["episodes"])
+        workflow.validate_published_workspace(self.workspace)
         self.assertEqual("unpublished", workflow.load_json(
             self.workspace / "drafts/sample-episode-001/draft.json"
         )["status"])

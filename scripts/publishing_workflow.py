@@ -528,14 +528,10 @@ def unpublish_episode(workspace: Path, episode_id: str, reason: str) -> int:
     podcast_id = match["id"]
     episodes = [item for item in detail["episodes"] if item.get("id") != episode_id]
     revision = catalog["catalogRevision"] + 1
-    if episodes:
-        detail["episodes"] = episodes
-        detail["catalogRevision"] = revision
-        atomic_write_json(detail_path, detail)
-        match["episodeCount"] = len(episodes)
-    else:
-        rows.remove(match)
-        detail_path.unlink(missing_ok=True)
+    detail["episodes"] = episodes
+    detail["catalogRevision"] = revision
+    atomic_write_json(detail_path, detail)
+    match["episodeCount"] = len(episodes)
 
     for row in rows:
         other_path = v1 / "podcasts" / (row["id"] + ".json")
@@ -611,7 +607,7 @@ def validate_published_workspace(workspace: Path) -> None:
         raise WorkflowError("Published Catalog schema or source identity is invalid")
     revision = catalog.get("catalogRevision")
     rows = catalog.get("podcasts")
-    if not isinstance(revision, int) or revision < 1 or not isinstance(rows, list):
+    if not isinstance(revision, int) or revision < 1 or not isinstance(rows, list) or not rows:
         raise WorkflowError("Published Catalog revision or podcast list is invalid")
     parse_timestamp(catalog.get("generatedAt"))
     ids = set()
