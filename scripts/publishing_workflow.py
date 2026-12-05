@@ -125,6 +125,29 @@ def validate_origin(value: str, label: str) -> str:
     return value.rstrip("/")
 
 
+def validate_file_signature(path: Path, mime_type: str) -> None:
+    header = path.read_bytes()[:32]
+    valid = False
+    if mime_type == "audio/mpeg":
+        valid = header.startswith(b"ID3") or (
+            len(header) >= 2 and header[0] == 0xFF and (header[1] & 0xE0) == 0xE0
+        )
+    elif mime_type == "audio/mp4":
+        valid = len(header) >= 8 and header[4:8] == b"ftyp"
+    elif mime_type == "audio/aac":
+        valid = len(header) >= 2 and header[0] == 0xFF and header[1] in (0xF1, 0xF9)
+    elif mime_type == "audio/ogg":
+        valid = header.startswith(b"OggS")
+    elif mime_type == "image/png":
+        valid = header.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+    elif mime_type == "image/jpeg":
+        valid = header.startswith(b"\\xff\\xd8\\xff")
+    elif mime_type == "image/webp":
+        valid = len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP"
+    if not valid:
+        raise WorkflowError(f"File signature does not match declared type: {path.name}")
+
+
 def append_operation(workspace: Path, action: str, **fields: object) -> None:
     record = {"at": utc_now(), "action": action, **fields}
     path = workspace / "operations.jsonl"
@@ -227,6 +250,7 @@ def validate_draft(workspace: Path, episode_id: str) -> dict:
     audio_type = AUDIO_TYPES.get(audio_path.suffix.lower())
     if audio_type is None:
         raise WorkflowError("Audio extension is not supported")
+    validate_file_signature(audio_path, audio_type)
     audio_size = audio_path.stat().st_size
     if audio_size <= MIN_AUDIO_BYTES or audio_size > MAX_AUDIO_BYTES:
         raise WorkflowError("Audio file size is outside the permitted range")
@@ -244,6 +268,7 @@ def validate_draft(workspace: Path, episode_id: str) -> dict:
         artwork_type = ARTWORK_TYPES.get(artwork_path.suffix.lower())
         if artwork_type is None:
             raise WorkflowError("Artwork extension is not supported")
+        validate_file_signature(artwork_path, artwork_type)
         artwork_size = artwork_path.stat().st_size
         if artwork_size <= 0 or artwork_size > MAX_ARTWORK_BYTES:
             raise WorkflowError("Artwork file size is outside the permitted range")
@@ -272,8 +297,8 @@ def approve_draft(workspace: Path, episode_id: str, reviewer: str) -> None:
         raise WorkflowError("Reviewer identity is required")
     validated = validate_draft(workspace, episode_id)
     manifest = validated["manifest"]
-    if manifest.get("status") != "draft":
-        raise WorkflowError("Only a draft can be approved")
+    if manifest.get("status") not in ("draft", "unpublished"):
+        raise WorkflowError("Only a draft or unpublished episode can be approved again")
     author = str(manifest.get("createdBy", "")).strip()
     if author and author == reviewer.strip():
         raise WorkflowError("The draft author cannot approve their own episode")
@@ -348,11 +373,20 @@ def publish_draft(
     podcasts_dir = v1 / "podcasts"
     objects_dir = workspace / "published" / "objects"
     catalog = current_catalog(v1)
+    if (v1 / "catalog.json").exists():
+        validate_published_workspace(workspace)
     podcast_id = validated["podcastId"]
     episode_id = validated["episode"]["id"]
     index_rows = catalog["podcasts"]
     if any(row.get("id") == episode_id for row in index_rows):
         raise WorkflowError("Episode ID collides with a published podcast ID")
+
+    for row in index_rows:
+        existing_path = podcasts_dir / (str(row.get("id")) + ".json")
+        if existing_path.exists():
+            existing_detail = load_json(existing_path)
+            if any(item.get("id") == episode_id for item in existing_detail.get("episodes", [])):
+                raise WorkflowError("Episode ID is already used in this Catalog source")
 
     detail_path = podcasts_dir / (podcast_id + ".json")
     if detail_path.exists():
@@ -413,6 +447,13 @@ def publish_draft(
     }
     episodes.append(episode_doc)
     revision = catalog["catalogRevision"] + 1
+    for row in index_rows:
+        other_id = row.get("id")
+        if other_id != podcast_id:
+            other_path = podcasts_dir / (str(other_id) + ".json")
+            other_detail = load_json(other_path)
+            other_detail["catalogRevision"] = revision
+            atomic_write_json(other_path, other_detail)
     detail.update({
         "schemaVersion": 1,
         "sourceId": SOURCE_ID,
@@ -464,20 +505,26 @@ def snapshot_revision(v1: Path, revision: int, catalog: dict) -> None:
 
 
 def unpublish_episode(workspace: Path, episode_id: str, reason: str) -> int:
+    episode_id = require_id(episode_id, "episodeId")
     if not reason.strip():
         raise WorkflowError("An unpublish reason is required")
+    validate_published_workspace(workspace)
     v1 = workspace / "published" / "v1"
     catalog = current_catalog(v1)
     rows = catalog["podcasts"]
-    match = next((row for row in rows if any(
-        episode.get("id") == episode_id
-        for episode in load_json(v1 / "podcasts" / (row["id"] + ".json")).get("episodes", [])
-    )), None)
-    if match is None:
+    match = None
+    detail = None
+    detail_path = None
+    for row in rows:
+        candidate_path = v1 / "podcasts" / (row["id"] + ".json")
+        candidate = load_json(candidate_path)
+        if any(item.get("id") == episode_id for item in candidate.get("episodes", [])):
+            match, detail, detail_path = row, candidate, candidate_path
+            break
+    if match is None or detail is None or detail_path is None:
         raise WorkflowError("Episode is not currently published")
+
     podcast_id = match["id"]
-    detail_path = v1 / "podcasts" / (podcast_id + ".json")
-    detail = load_json(detail_path)
     episodes = [item for item in detail["episodes"] if item.get("id") != episode_id]
     revision = catalog["catalogRevision"] + 1
     if episodes:
@@ -488,10 +535,24 @@ def unpublish_episode(workspace: Path, episode_id: str, reason: str) -> int:
     else:
         rows.remove(match)
         detail_path.unlink(missing_ok=True)
+
+    for row in rows:
+        other_path = v1 / "podcasts" / (row["id"] + ".json")
+        other_detail = load_json(other_path)
+        other_detail["catalogRevision"] = revision
+        atomic_write_json(other_path, other_detail)
+
     catalog.update({"catalogRevision": revision, "generatedAt": utc_now(), "podcasts": rows})
     atomic_write_json(v1 / "catalog.json", catalog)
     snapshot_revision(v1, revision, catalog)
-    append_operation(workspace, "episode_unpublished", episodeId=episode_id, reason=reason.strip(), revision=revision)
+
+    draft_path = workspace / "drafts" / episode_id / "draft.json"
+    if draft_path.exists():
+        draft = load_json(draft_path)
+        draft["status"] = "unpublished"
+        draft["unpublishedRevision"] = revision
+        atomic_write_json(draft_path, draft)
+    append_operation(workspace, "episode_unpublished", episodeId=episode_id, podcastId=podcast_id, reason=reason.strip(), revision=revision)
     return revision
 
 
@@ -534,38 +595,51 @@ def validate_published_workspace(workspace: Path) -> None:
     revision = catalog.get("catalogRevision")
     if not isinstance(revision, int) or revision < 1:
         raise WorkflowError("Published Catalog revision is invalid")
+    parse_timestamp(catalog.get("generatedAt"))
     ids = set()
+    all_episode_ids = set()
     for row in catalog.get("podcasts", []):
         podcast_id = require_id(row.get("id"), "podcast.id")
         if podcast_id in ids:
             raise WorkflowError("Published Catalog contains duplicate podcast IDs")
         ids.add(podcast_id)
+        detail_url = urlsplit(row.get("detailUrl", ""))
+        if detail_url.scheme != "https" or not detail_url.hostname or detail_url.username or detail_url.password:
+            raise WorkflowError("Podcast detailUrl must be HTTPS without credentials")
         detail = load_json(v1 / "podcasts" / (podcast_id + ".json"))
         if detail.get("catalogRevision") != revision or detail.get("sourceId") != SOURCE_ID:
             raise WorkflowError("Podcast detail revision or source identity is inconsistent")
-        if detail.get("podcast", {}).get("id") != podcast_id:
-            raise WorkflowError("Podcast detail identity is inconsistent")
+        if detail.get("schemaVersion") != 1 or detail.get("podcast", {}).get("id") != podcast_id:
+            raise WorkflowError("Podcast detail identity or schema is inconsistent")
         episodes = detail.get("episodes")
         if not isinstance(episodes, list) or len(episodes) != row.get("episodeCount"):
             raise WorkflowError("Catalog episodeCount does not match podcast detail")
-        episode_ids = set()
         for episode in episodes:
             episode_id = require_id(episode.get("id"), "episode.id")
-            if episode_id in episode_ids or episode.get("podcastId") != podcast_id:
+            if episode_id in all_episode_ids or episode.get("podcastId") != podcast_id:
                 raise WorkflowError("Episode identity collision or podcastId mismatch")
-            episode_ids.add(episode_id)
+            all_episode_ids.add(episode_id)
             media = episode.get("media", {})
-            media_name = Path(urlsplit(media.get("url", "")).path).name
+            media_url = urlsplit(media.get("url", ""))
+            if media_url.scheme != "https" or not media_url.hostname or media_url.username or media_url.password:
+                raise WorkflowError("Published media URL must be HTTPS without credentials")
+            if media.get("mimeType") not in set(AUDIO_TYPES.values()):
+                raise WorkflowError("Published media MIME type is unsupported")
+            expected_sha = media.get("sha256")
+            expected_size = media.get("sizeBytes")
+            if not isinstance(expected_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha):
+                raise WorkflowError("Published media SHA-256 is invalid")
+            if not isinstance(expected_size, int) or expected_size <= 0:
+                raise WorkflowError("Published media size is invalid")
+            media_name = Path(media_url.path).name
             if not media_name or media_name in (".", ".."):
                 raise WorkflowError("Published media URL is invalid")
             media_path = workspace / "published" / "objects" / media_name
             if not media_path.is_file():
                 raise WorkflowError("Published media object is missing")
             digest, size = sha256_file(media_path)
-            if digest != media.get("sha256") or size != media.get("sizeBytes"):
+            if digest != expected_sha or size != expected_size:
                 raise WorkflowError("Published media object failed integrity verification")
-
-
 def backup_workspace(workspace: Path, output: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="auralis-backup-") as temporary_dir:
