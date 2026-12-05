@@ -1,5 +1,12 @@
 import java.util.Properties
 
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp")
+}
+
 val localCatalogUrlOverride = providers.gradleProperty("auralisCatalogUrl").orNull?.trim()?.takeIf { it.isNotEmpty() }
 if (localCatalogUrlOverride != null) {
     require(Regex("""^http://(127\.0\.0\.1|localhost):[0-9]{1,5}(/.*)?$""").matches(localCatalogUrlOverride)) {
@@ -8,12 +15,6 @@ if (localCatalogUrlOverride != null) {
 }
 val quotedLocalCatalogUrl = localCatalogUrlOverride?.let { "\"$it\"" }
 
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.devtools.ksp")
-}
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
