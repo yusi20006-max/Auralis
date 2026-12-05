@@ -27,6 +27,7 @@ class PrivateDownloadStore(
 
     private val root: File = File(context.filesDir, DIR_NAME).also { it.mkdirs() }
     private val cancelFlags = ConcurrentHashMap<DownloadIdentity, AtomicBoolean>()
+    private val pauseFlags = ConcurrentHashMap<DownloadIdentity, AtomicBoolean>()
 
     fun storageKey(sourceId: String?, remoteId: String): String {
         val sid = sourceId?.trim().orEmpty()
@@ -87,6 +88,7 @@ class PrivateDownloadStore(
         File(root, opaqueName(key) + ".part.meta").delete()
         File(root, opaqueName(key) + ".part.meta.tmp").delete()
         cancelFlags.remove(identity)
+        pauseFlags.remove(identity)
         // A source-aware delete must never remove a remoteId-only legacy file:
         // its source ownership is unknown and it may belong to another source.
     }
@@ -120,6 +122,7 @@ class PrivateDownloadStore(
         if (target.exists() && !target.delete()) return false
 
         cancelFlags.remove(identity)
+        pauseFlags.remove(identity)
         return !target.exists() && !partial.exists() && !metadata.exists() && !metadataTemporary.exists()
     }
 
@@ -128,6 +131,35 @@ class PrivateDownloadStore(
 
     override fun cancel(identity: DownloadIdentity) =
         cancel(identity.sourceId, identity.remoteId)
+
+    override fun pause(identity: DownloadIdentity) {
+        synchronized(pauseFlags) {
+            pauseFlags.getOrPut(identity) { AtomicBoolean(false) }.set(true)
+        }
+    }
+
+    override fun partialBytes(identity: DownloadIdentity): Long =
+        partialFileForIdentity(identity.sourceId, identity.remoteId).takeIf { it.isFile }?.length() ?: 0L
+
+    override fun completedBytes(identity: DownloadIdentity): Long =
+        fileForIdentity(identity.sourceId, identity.remoteId).takeIf { it.isFile }?.length() ?: 0L
+
+    override fun hasResumablePartial(
+        identity: DownloadIdentity,
+        url: String,
+        expectedSizeBytes: Long?,
+        expectedSha256: String?,
+    ): Boolean {
+        val key = storageKey(identity.sourceId, identity.remoteId)
+        val stem = opaqueName(key)
+        return canResume(
+            File(root, stem + ".part"),
+            File(root, stem + ".part.meta"),
+            url,
+            expectedSizeBytes,
+            expectedSha256,
+        )
+    }
 
     fun cancel(sourceId: String?, remoteId: String) {
         val identity = DownloadIdentity(sourceId, remoteId)
@@ -200,6 +232,9 @@ class PrivateDownloadStore(
         val flag = synchronized(cancelFlags) {
             cancelFlags.getOrPut(identity) { AtomicBoolean(false) }
         }
+        val pauseFlag = synchronized(pauseFlags) {
+            pauseFlags.getOrPut(identity) { AtomicBoolean(false) }.also { it.set(false) }
+        }
 
         val free = availableBytes()
         if (free < MIN_FREE_BYTES) {
@@ -240,6 +275,7 @@ class PrivateDownloadStore(
 
         try {
             if (flag.get()) throw DownloadCancelledException(remoteId)
+            if (pauseFlag.get()) throw DownloadPausedException(remoteId)
             val code = connection.responseCode
             if (code == 416 && offset > 0L) {
                 throw DownloadIntegrityException("Server rejected the stored byte range")
@@ -384,6 +420,13 @@ class PrivateDownloadStore(
             partial.delete()
             metadataFile.delete()
             throw e
+        } catch (e: DownloadPausedException) {
+            // Preserve bytes only when URL/content identity and a strong ETag still authorize Range resume.
+            if (!canResume(partial, metadataFile, url, expectedSizeBytes, expectedSha256)) {
+                partial.delete()
+                metadataFile.delete()
+            }
+            throw e
         } catch (e: DownloadIntegrityException) {
             partial.delete()
             metadataFile.delete()
@@ -399,6 +442,7 @@ class PrivateDownloadStore(
         } finally {
             connection.disconnect()
             cancelFlags.remove(identity, flag)
+            pauseFlags.remove(identity, pauseFlag)
         }
     }
 
@@ -600,6 +644,9 @@ class PrivateDownloadStore(
 
 class DownloadCancelledException(val remoteId: String) :
     Exception("Download cancelled: $remoteId")
+
+class DownloadPausedException(val remoteId: String) :
+    Exception("Download paused: $remoteId")
 
 class InsufficientSpaceException(val availableBytes: Long) :
     Exception("Insufficient space: $availableBytes")
