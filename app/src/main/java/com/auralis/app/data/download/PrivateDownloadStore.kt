@@ -209,7 +209,14 @@ class PrivateDownloadStore(
             if (flag.get()) throw DownloadCancelledException(remoteId)
             connection.connect()
             val code = connection.responseCode
-            if (code !in 200..299) throw IllegalStateException("HTTP $code")
+            if (code !in 200..299) {
+                throw DownloadHttpException(
+                    statusCode = code,
+                    retryAfterEpochMillis = RetryAfterParser.parseEpochMillis(
+                        connection.getHeaderField("Retry-After"),
+                    ),
+                )
+            }
             val total = connection.contentLengthLong.coerceAtLeast(-1L)
             if (expectedSizeBytes != null && total > 0L && total != expectedSizeBytes) {
                 throw DownloadIntegrityException("Content-Length does not match Catalog metadata")
@@ -395,3 +402,9 @@ class InsufficientSpaceException(val availableBytes: Long) :
     Exception("Insufficient space: $availableBytes")
 
 class DownloadIntegrityException(message: String) : Exception(message)
+
+
+class DownloadHttpException(
+    val statusCode: Int,
+    val retryAfterEpochMillis: Long?,
+) : Exception("HTTP $statusCode")
