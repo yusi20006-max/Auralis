@@ -1,6 +1,6 @@
 # Auralis stage status — evidence based
 
-Last updated 2026-12-04 against PR #59 merge baseline `4dba40f5311692fe05528f9f8b10a612e0c2092f`.
+Last updated 2026-12-04 against PR #60 merge baseline `8b1fac7d0d366e76447af6e85dcf1e452b5c0db1`.
 
 ## Current build metadata
 
@@ -14,7 +14,7 @@ Last updated 2026-12-04 against PR #59 merge baseline `4dba40f5311692fe05528f9f8
 | Room schema | 3 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3 |
-| Latest main SHA | 4dba40f5311692fe05528f9f8b10a612e0c2092f |
+| Latest main SHA | 8b1fac7d0d366e76447af6e85dcf1e452b5c0db1 |
 
 ## Phase status
 
@@ -61,6 +61,12 @@ Last updated 2026-12-04 against PR #59 merge baseline `4dba40f5311692fe05528f9f8
   - Merge commit: `4dba40f5311692fe05528f9f8b10a612e0c2092f`.
   - PR CI Run #445: Unit Tests + Build APKs **SUCCESS** on head SHA `4faa5fc05dfbde016cb2e499c7080ee48f769719`.
   - Post-merge main CI Run #446: Unit Tests + Build APKs **SUCCESS** on merge SHA `4dba40f5311692fe05528f9f8b10a612e0c2092f`.
+
+- PR #60: https://github.com/yusi20006-max/Auralis/pull/60
+  - Updates the Catalog API decision, architecture, roadmap and stage evidence after redirect and revision hardening.
+  - PR CI Run #449: Unit Tests + Build APKs **SUCCESS** on head SHA `c1097b1e2a444ac9c09af8cd3d2b0c9c646097ad`.
+  - Merge commit: `8b1fac7d0d366e76447af6e85dcf1e452b5c0db1`.
+  - Post-merge main CI Run #450: Unit Tests + Build APKs **SUCCESS** on merge SHA `8b1fac7d0d366e76447af6e85dcf1e452b5c0db1`.
 
 ## Offline-first and hosting boundary
 
