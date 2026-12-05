@@ -1,6 +1,6 @@
 # Auralis stage status — evidence based
 
-Last updated 2026-12-05 against PR #63 merge baseline `7acce221a50e1766e2f4247b706a3c9d1bdd0435`.
+Last updated 2026-12-05 against PR #64 implementation merge baseline `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
 
 ## Current build metadata
 
@@ -14,7 +14,7 @@ Last updated 2026-12-05 against PR #63 merge baseline `7acce221a50e1766e2f4247b7
 | Room schema | 3 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3 |
-| Latest main SHA | 7acce221a50e1766e2f4247b706a3c9d1bdd0435 |
+| Latest implementation SHA | 89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a |
 
 ## Phase status
 
@@ -28,7 +28,7 @@ Last updated 2026-12-05 against PR #63 merge baseline `7acce221a50e1766e2f4247b7
 | #31 | Documentation and release readiness | **MERGED** — PR #36 |
 | #14 | Provider-neutral Catalog API v1 contract | **IMPLEMENTATION BASELINE ESTABLISHED**; provider/hosting decision deferred |
 | #15 | Catalog v1 client, streaming and offline download | **IMPLEMENTATION COMPLETE; OWNER DEVICE VALIDATION PENDING** — PRs #54, #55, #56, #58, #59, #62 and #63 merged |
-| #16 | Publishing workflow and content operations | **IN PROGRESS (LOCAL ONLY)** — CLI, fixtures, lifecycle tests and CI integration in PR #64 |
+| #16 | Publishing workflow and content operations | **COMPLETE (LOCAL ONLY)** — PR #64 merged; 10 Python tests in CI; no production infrastructure |
 
 ## Issue #15 merge and CI evidence
 
@@ -82,6 +82,14 @@ Last updated 2026-12-05 against PR #63 merge baseline `7acce221a50e1766e2f4247b7
   - PR CI Run #483: Unit Tests + Build APKs **SUCCESS** on head SHA `51fe6f31cbe260f06da842cff388bfe80b97a451`.
   - Post-merge main CI Run #484: Unit Tests + Build APKs **SUCCESS** on merge SHA `7acce221a50e1766e2f4247b706a3c9d1bdd0435`.
 
+- PR #64: https://github.com/yusi20006-max/Auralis/pull/64
+  - Adds a local-only Python CLI for draft, validation, separate reviewer approval, Catalog v1 publish, unpublish, monotonic rollback, backup/restore and media integrity verification.
+  - Adds MIME/signature and file-size checks, SHA-256 content-addressed immutable objects, safe archive restore and local operation logging.
+  - Adds 10 Python standard-library tests and runs them in the Android CI Unit tests job.
+  - Merge commit: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
+  - PR CI Run #497: Android Unit Tests + Python workflow tests + Build APKs **SUCCESS** on head SHA `e03561c14a168ac26126d3a7c4b97123f5090e8b`.
+  - Post-merge main CI Run #498: Android Unit Tests + Python workflow tests + Build APKs **SUCCESS** on merge SHA `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
+
 ## Offline-first and hosting boundary
 
 - Local import, Library membership, playback history and private downloaded files remain independent of Catalog/network availability.
@@ -93,13 +101,12 @@ Last updated 2026-12-05 against PR #63 merge baseline `7acce221a50e1766e2f4247b7
 
 ## Remaining work in Issue #15
 
-- Persist Catalog cache across process restarts if product requirements justify it.
 - Optional persistent Catalog cache across process restarts if product requirements justify it.
 - Perform owner-run physical-device tests for weak networks, background downloads, cancellation, retries, local playback, streaming seek and offline recovery. These are not established by CI.
 
-## Issue #16 local publishing workflow
+## Issue #16 local publishing workflow — COMPLETE
 
-- Local CLI and workflow tests are implemented in PR #64; no remote endpoint, provider account, bucket, database, domain, paid plan or production credential is used.
+- PR #64 is merged and Issue #16 is closed. The local CLI and 10 workflow tests are part of main; no remote endpoint, provider account, bucket, database, domain, paid plan or production credential is used.
 - The local tool generates provider-neutral Catalog API v1 metadata and content-addressed media objects with reserved `.invalid` HTTPS origins.
 - Draft approval requires a separate reviewer identity; publish is blocked before approval. This is a local workflow gate, not production authentication.
 - Unpublish removes active metadata but retains immutable objects; rollback creates a new monotonic revision; backup/restore verifies content hashes and rejects unsafe archive paths.

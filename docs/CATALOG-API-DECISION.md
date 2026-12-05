@@ -1,6 +1,6 @@
 # Auralis — Catalog API v1 and Infrastructure Decision
 
-**Status:** provider-neutral API contract; client implementation in progress; no provider selected, no production service created, no deployment authorized.  
+**Status:** provider-neutral API contract and local publishing workflow implemented; owner device validation and production hosting remain deferred; no provider selected, no production service created, no deployment authorized.  
 **Issue:** #14  
 **Revision date:** 2026-12-05
 
@@ -46,7 +46,7 @@ The v1 contract below is the implementation baseline. The Android client now par
 |---|---|---|
 | `GET /v1/catalog.json` | Catalog index and podcast summaries | `CatalogIndex` JSON |
 | `GET /v1/podcasts/{podcastId}.json` | One podcast and its published episodes | `PodcastDetail` JSON |
-| `GET {media.url}` | Stream or download one immutable audio object | Audio bytes; HTTP Range support is a publication requirement and remains to be implemented/verified |
+| `GET {media.url}` | Stream or download one immutable audio object | Audio bytes; HTTP Range client resume is implemented, but real-origin Range support remains unverified |
 
 The index is the initial required endpoint. Podcast detail is a separate resource to avoid forcing clients to download every episode description as the catalog grows. A small initial catalog may be delivered as a single static JSON file; the logical resource contract remains the same.
 
@@ -231,7 +231,9 @@ Implemented in the Android client and covered by CI:
 - Last-known-good in-memory catalog/detail content retained after request or parse failures.
 - Media metadata validation for MIME type, positive byte size and SHA-256 syntax.
 - Download size and SHA-256 verification before a partial file is promoted; failed integrity checks remove the partial and preserve a previously valid file.
-- Local HTTP server tests for index/detail, conditional 200 → 304, cancellation during transfer, wrong size and wrong digest.
+- Strong-ETag HTTP Range/If-Range resume, exact 206 Content-Range checks, 200 restart, 416 rejection, sidecar cleanup and final SHA-256 verification (PR #63).
+- Offline local-playback preservation and local HTTP tests for interrupted transfer, valid resume, server ignoring Range, invalid Content-Range and 416.
+- Local-only publishing CLI with approval gate, Catalog v1 generation, unpublish, monotonic rollback, backup/restore and content-addressed media integrity checks (PR #64); 10 Python standard-library tests run in CI.
 
 Not yet complete or not verified:
 - Persistent Catalog cache across process restarts.
@@ -239,9 +241,9 @@ Not yet complete or not verified:
 - Server-side cache headers, compression, immutable object publication and production media hosting.
 - Physical-device weak-network/background playback and download validation.
 
-## 9. Local publishing workflow — Issue #16
+## 8. Local publishing workflow — Issue #16
 
-A local-only Python standard-library CLI is the implementation/test tool for the draft-to-publication lifecycle. It writes files to a workspace and makes no network requests.
+A local-only Python standard-library CLI, merged in PR #64, is the implementation/test tool for the draft-to-publication lifecycle. It writes files to a workspace and makes no network requests.
 
 - Draft metadata and source media live under `drafts/<episode-id>/`.
 - Validation checks stable IDs, RFC 3339 timestamps, supported audio/artwork extensions and file signatures, size limits, and SHA-256.
@@ -257,7 +259,7 @@ A local-only Python standard-library CLI is the implementation/test tool for the
 
 See [PUBLISHING-WORKFLOW.md](PUBLISHING-WORKFLOW.md). No admin UI, provider, server, account, domain, bucket, database, paid plan or production deployment is created by this workflow.
 
-## 8. Publication-stage decisions
+## 9. Publication-stage decisions
 
 Only after the product's feature set and device testing are complete:
 1. Measure actual audio size, storage growth, streaming and download traffic.
