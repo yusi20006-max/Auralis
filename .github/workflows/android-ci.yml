@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      loopback_catalog_url:
+        description: "Debug-only local Catalog URL (HTTP loopback only)"
+        required: true
+        type: string
+        default: "http://127.0.0.1:8766/catalog.json"
 
 permissions:
   contents: read
@@ -110,6 +116,44 @@ jobs:
         with:
           name: auralis-release-apk
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build loopback Debug APK (manual dispatch only)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          LOOPBACK_CATALOG_URL: ${{ inputs.loopback_catalog_url }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+
+          value = os.environ["LOOPBACK_CATALOG_URL"].strip()
+          parsed = urlparse(value)
+          if (
+              parsed.scheme != "http"
+              or parsed.hostname not in {"127.0.0.1", "localhost"}
+              or parsed.port is None
+              or not 1 <= parsed.port <= 65535
+              or parsed.username is not None
+              or parsed.password is not None
+              or parsed.query
+              or parsed.fragment
+          ):
+              raise SystemExit(
+                  "loopback_catalog_url must be an HTTP URL on 127.0.0.1 "
+                  "or localhost with a valid port and no credentials/query/fragment"
+              )
+          print(f"Validated loopback Catalog URL: {value}")
+          PY
+          gradle --no-daemon "-PauralisCatalogUrl=${LOOPBACK_CATALOG_URL}" :app:assembleDebug
+
+      - name: Upload loopback Debug APK
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: auralis-loopback-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
 
