@@ -47,6 +47,12 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest --continue
 
+      - name: Validate local publishing workflow script
+        run: python3 -m py_compile scripts/publishing_workflow.py
+
+      - name: Run local publishing workflow tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
+
       - name: Upload unit test reports
         if: always()
         uses: actions/upload-artifact@v4
