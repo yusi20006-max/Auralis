@@ -75,6 +75,28 @@ abstract class AuralisDatabase : RoomDatabase() {
                     "CREATE INDEX IF NOT EXISTS index_download_tasks_updatedAtEpochMs " +
                         "ON download_tasks (updatedAtEpochMs)",
                 )
+                // Backfill only source-aware remote downloads. Local and ambiguous
+                // legacy rows are intentionally not guessed into a remote identity.
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO download_tasks (
+                        sourceId, remoteId, title, podcastName, description, durationMs,
+                        artworkUri, audioUrl, expectedSizeBytes, expectedSha256, status,
+                        bytesDownloaded, totalBytes, errorMessage, retryAfterEpochMillis,
+                        priority, createdAtEpochMs, updatedAtEpochMs
+                    )
+                    SELECT
+                        sourceId, remoteId, title, podcastName, description, durationMs,
+                        artworkUri, audioUrl, NULL, NULL, 'completed',
+                        0, NULL, NULL, NULL, 0,
+                        COALESCE(lastPlayedAt, 0), COALESCE(lastPlayedAt, 0)
+                    FROM episodes
+                    WHERE sourceId IS NOT NULL
+                      AND remoteId IS NOT NULL
+                      AND localUri IS NOT NULL
+                      AND audioUrl IS NOT NULL
+                    """.trimIndent(),
+                )
             }
         }
 
