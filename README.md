@@ -24,6 +24,7 @@
 | Private offline downloads | Source-aware storage, retry/cancel, partial cleanup and size/SHA-256 verification |
 | Library membership vs downloaded-file ownership | Explicitly separated |
 | Cross-layer regression | Robolectric + Room + file-backed test store + local HTTP coverage |
+| Local HTTP Range origin | Python standard-library origin with ETag, If-Range, 206/416, throttling and interrupted-transfer simulation; see [Local Media Origin](docs/LOCAL-MEDIA-ORIGIN.md) |
 | CI APKs and Room schema artifact | Built by Android CI |
 
 ## Build and test

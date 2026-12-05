@@ -47,6 +47,9 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon :app:testDebugUnitTest --continue
 
+      - name: Validate loopback Catalog debug override
+        run: gradle --no-daemon -PauralisCatalogUrl=http://127.0.0.1:8766/catalog.json :app:compileDebugKotlin
+
       - name: Validate local publishing workflow script
         run: python3 -m py_compile scripts/publishing_workflow.py
 

@@ -7,6 +7,15 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val localCatalogUrlOverride = providers.gradleProperty("auralisCatalogUrl").orNull?.trim()?.takeIf { it.isNotEmpty() }
+if (localCatalogUrlOverride != null) {
+    require(Regex("""^http://(127\.0\.0\.1|localhost):[0-9]{1,5}(/.*)?$""").matches(localCatalogUrlOverride)) {
+        "auralisCatalogUrl must be an HTTP loopback URL (127.0.0.1 or localhost)"
+    }
+}
+val quotedLocalCatalogUrl = localCatalogUrlOverride?.let { "\"$it\"" }
+
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
@@ -27,6 +36,11 @@ android {
         versionCode = 4
         versionName = "0.2.2"
         vectorDrawables.useSupportLibrary = true
+        buildConfigField(
+            "String",
+            "CATALOG_URL",
+            "\"https://raw.githubusercontent.com/yusi20006-max/Auralis/main/docs/catalog.json\"",
+        )
     }
     signingConfigs {
         create("release") {
@@ -50,6 +64,9 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            if (quotedLocalCatalogUrl != null) {
+                buildConfigField("String", "CATALOG_URL", quotedLocalCatalogUrl)
+            }
         }
     }
     buildFeatures {
@@ -63,6 +80,15 @@ android {
     kotlinOptions { jvmTarget = "17" }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Robolectric fetches instrumented Android SDK jars at test runtime.
+            // Google's Maven Central mirror avoids intermittent Central 429 rate limits.
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2/",
+            )
+            it.systemProperty("robolectric.dependency.repo.id", "mavenCentralGoogleMirror")
+        }
     }
 }
 
