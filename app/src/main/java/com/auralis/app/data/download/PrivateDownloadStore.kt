@@ -234,7 +234,7 @@ class PrivateDownloadStore(
             cancelFlags.getOrPut(identity) { AtomicBoolean(false) }
         }
         val pauseFlag = synchronized(pauseFlags) {
-            pauseFlags.getOrPut(identity) { AtomicBoolean(false) }.also { it.set(false) }
+            pauseFlags.getOrPut(identity) { AtomicBoolean(false) }
         }
 
         val free = availableBytes()
