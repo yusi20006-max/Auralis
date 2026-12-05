@@ -44,6 +44,12 @@ class PublishingWorkflowTests(unittest.TestCase):
         with self.assertRaises(workflow.WorkflowError):
             workflow.validate_draft(self.workspace, "sample-episode-001")
 
+    def test_invalid_audio_signature_is_rejected(self) -> None:
+        audio = self.workspace / "drafts/sample-episode-001/sample.mp3"
+        audio.write_bytes(b"not an mp3 stream" * 16)
+        with self.assertRaises(workflow.WorkflowError):
+            workflow.validate_draft(self.workspace, "sample-episode-001")
+
     def test_approval_gate_rejects_author_and_unapproved_publish(self) -> None:
         with self.assertRaises(workflow.WorkflowError):
             workflow.publish_draft(self.workspace, "sample-episode-001")
