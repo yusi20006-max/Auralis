@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -586,10 +587,31 @@ class LibraryRepository internal constructor(
                 val resumable = downloadStore.hasResumablePartial(
                     identity, url, catalogEpisode.sizeBytes, catalogEpisode.sha256,
                 )
+                val retryableHttp = failure.statusCode == 408 ||
+                    failure.statusCode == 425 ||
+                    failure.statusCode == 429 ||
+                    failure.statusCode in 500..599
                 taskDao?.updateState(
                     identity.sourceId!!, identity.remoteId,
-                    if (resumable) DownloadTaskStatus.INTERRUPTED else DownloadTaskStatus.FAILED,
-                    downloadStore.partialBytes(identity), catalogEpisode.sizeBytes, message, retryAt,
+                    if (resumable || retryableHttp) DownloadTaskStatus.INTERRUPTED else DownloadTaskStatus.FAILED,
+                    if (resumable) downloadStore.partialBytes(identity) else 0L,
+                    catalogEpisode.sizeBytes, message, retryAt,
+                    System.currentTimeMillis(),
+                )
+                _downloadErrors.update { it + (identity to message) }
+                null
+            } catch (_: IOException) {
+                val resumable = downloadStore.hasResumablePartial(
+                    identity, url, catalogEpisode.sizeBytes, catalogEpisode.sha256,
+                )
+                val message = "اتصال قطع شد؛ دانلود برای ادامه یا شروع مجدد در صف باقی می‌ماند."
+                taskDao?.updateState(
+                    identity.sourceId!!, identity.remoteId,
+                    DownloadTaskStatus.INTERRUPTED,
+                    if (resumable) downloadStore.partialBytes(identity) else 0L,
+                    catalogEpisode.sizeBytes,
+                    message,
+                    null,
                     System.currentTimeMillis(),
                 )
                 _downloadErrors.update { it + (identity to message) }
@@ -602,7 +624,8 @@ class LibraryRepository internal constructor(
                 taskDao?.updateState(
                     identity.sourceId!!, identity.remoteId,
                     if (resumable) DownloadTaskStatus.INTERRUPTED else DownloadTaskStatus.FAILED,
-                    downloadStore.partialBytes(identity), catalogEpisode.sizeBytes, message, null,
+                    if (resumable) downloadStore.partialBytes(identity) else 0L,
+                    catalogEpisode.sizeBytes, message, null,
                     System.currentTimeMillis(),
                 )
                 _downloadErrors.update { it + (identity to message) }
