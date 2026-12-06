@@ -1,10 +1,11 @@
 package com.auralis.app.ui.screens
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
 import java.util.concurrent.atomic.AtomicInteger
@@ -173,7 +174,7 @@ class DownloadsScreenTest {
                 onOpenDownloads = { calls.incrementAndGet() },
             )
         }
-        composeRule.onNodeWithText("دانلودها").performClick()
+        composeRule.onNode(hasText("دانلودها").and(hasClickAction())).performClick()
         composeRule.runOnIdle { assertEquals(1, calls.get()) }
     }
 

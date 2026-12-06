@@ -1,11 +1,12 @@
 package com.auralis.app.ui.screens
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import com.auralis.app.data.download.DownloadSettings
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
@@ -48,10 +49,10 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("۳").performClick()
         composeRule.runOnIdle { assertEquals(3, concurrency.get()) }
 
-        composeRule.onNodeWithText("فقط Wi-Fi").performClick()
+        composeRule.onNode(hasText("فقط Wi-Fi").and(hasClickAction()), useUnmergedTree = true).performClick()
         composeRule.runOnIdle { assertFalse(wifiOnly) }
 
-        composeRule.onNodeWithText("ادامه خودکار").performClick()
+        composeRule.onNode(hasText("ادامه خودکار").and(hasClickAction()), useUnmergedTree = true).performClick()
         composeRule.runOnIdle { assertFalse(autoResume) }
 
         composeRule.onNodeWithContentDescription("حداقل فضای آزاد").assertExists()
