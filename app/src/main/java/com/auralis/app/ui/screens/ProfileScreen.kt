@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.auralis.app.ui.theme.AuralisColors
@@ -207,25 +206,20 @@ private fun ProfileRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = AuralisSpacing.X2)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClick = onClick).semantics(mergeDescendants = true) {}
-                } else Modifier
-            ),
+            .padding(bottom = AuralisSpacing.X2),
         color = AuralisColors.Surface,
         shape = RoundedCornerShape(AuralisCorners.Card),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(AuralisSpacing.X4),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
                 Text(
-                    modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
                     text = title,
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyMedium,
