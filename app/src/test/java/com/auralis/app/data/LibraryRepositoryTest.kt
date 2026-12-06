@@ -285,6 +285,208 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun enqueueDownloadPersistsQueuedTaskWithoutStartingNetworkOrAddingLibraryMembership() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+
+        val queued = testRepository.enqueueDownload(sampleEpisode, samplePodcast)
+
+        assertNotNull(queued)
+        assertEquals(DownloadTaskStatus.QUEUED, queued?.status)
+        assertEquals(0, store.totalCalls.get())
+        assertNull(database.episodeDao().getBySourceAndRemoteId(CatalogConfig.SOURCE_ID, sampleEpisode.id))
+        assertTrue(taskDao.getByIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id) != null)
+        assertTrue(testRepository.libraryEpisodes.first().isEmpty())
+    }
+
+    @Test
+    fun cancellingQueuedTaskDeletesItsPersistentRecordWithoutStartingNetwork() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val queued = testRepository.enqueueDownload(sampleEpisode, samplePodcast)!!
+        val identity = queued.identity()
+
+        testRepository.cancelDownload(identity)
+        kotlinx.coroutines.withTimeout(5_000L) {
+            taskDao.observeAll().first { tasks ->
+                tasks.none { it.sourceId == identity.sourceId && it.remoteId == identity.remoteId }
+            }
+        }
+
+        assertNull(taskDao.getByIdentity(identity.sourceId!!, identity.remoteId))
+        assertTrue(store.cancelled.contains(identity))
+        assertEquals(0, store.totalCalls.get())
+    }
+
+    @Test
+    fun resumingPausedTaskReturnsItToQueueAndClearsPauseSignal() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val queued = testRepository.enqueueDownload(sampleEpisode, samplePodcast)!!
+        val identity = queued.identity()
+
+        testRepository.pauseDownload(identity)
+        kotlinx.coroutines.withTimeout(5_000L) {
+            taskDao.observeAll().first { tasks ->
+                tasks.any {
+                    it.sourceId == identity.sourceId && it.remoteId == identity.remoteId &&
+                        it.status == DownloadTaskStatus.PAUSED
+                }
+            }
+        }
+        assertEquals(
+            DownloadTaskStatus.PAUSED,
+            taskDao.getByIdentity(identity.sourceId!!, identity.remoteId)?.status,
+        )
+
+        assertTrue(testRepository.resumeDownloadTask(identity))
+        assertEquals(
+            DownloadTaskStatus.QUEUED,
+            taskDao.getByIdentity(identity.sourceId!!, identity.remoteId)?.status,
+        )
+        assertEquals(1, store.resumeCalls.get())
+    }
+
+    @Test
+    fun pausingQueuedTaskPreventsWorkerFromStartingIt() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val queued = testRepository.enqueueDownload(sampleEpisode, samplePodcast)!!
+        val identity = queued.identity()
+
+        testRepository.pauseDownload(identity)
+        kotlinx.coroutines.withTimeout(5_000L) {
+            taskDao.observeAll().first { tasks ->
+                tasks.any {
+                    it.sourceId == identity.sourceId && it.remoteId == identity.remoteId &&
+                        it.status == DownloadTaskStatus.PAUSED
+                }
+            }
+        }
+        val result = testRepository.downloadPersistedTask(queued)
+
+        assertNull(result)
+        assertEquals(0, store.totalCalls.get())
+        assertEquals(
+            DownloadTaskStatus.PAUSED,
+            taskDao.getByIdentity(identity.sourceId!!, identity.remoteId)?.status,
+        )
+    }
+
+    @Test
+    fun repeatedEnqueueUsesOneDurableTaskAndDoesNotDowngradeActiveWork() = runBlocking {
+        val taskDao = database.downloadTaskDao()
+        val store = RecordingDownloadStore()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+
+        val first = testRepository.enqueueDownload(sampleEpisode, samplePodcast)
+        val second = testRepository.enqueueDownload(sampleEpisode, samplePodcast)
+        assertEquals(first?.sourceId, second?.sourceId)
+        assertEquals(first?.remoteId, second?.remoteId)
+        assertEquals(1, taskDao.getAll().size)
+
+        taskDao.updateState(
+            CatalogConfig.SOURCE_ID,
+            sampleEpisode.id,
+            DownloadTaskStatus.DOWNLOADING,
+            32L,
+            null,
+            null,
+            null,
+            System.currentTimeMillis(),
+        )
+        val third = testRepository.enqueueDownload(sampleEpisode, samplePodcast)
+        assertEquals(DownloadTaskStatus.DOWNLOADING, third?.status)
+        assertEquals(1, taskDao.getAll().size)
+    }
+
+    @Test
+    fun deletingCompletedDownloadRemovesTaskButKeepsLibraryMembership() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val added = testRepository.addToLibrary(sampleEpisode, samplePodcast)
+        val downloaded = testRepository.downloadEpisodeOffline(sampleEpisode, samplePodcast)
+        assertNotNull(downloaded)
+        assertNotNull(database.episodeDao().getById(added.id)?.localUri)
+
+        testRepository.deleteDownload(added.id)
+        kotlinx.coroutines.withTimeout(5_000L) {
+            database.episodeDao().observeAll().first { rows ->
+                rows.any { it.id == added.id && it.localUri == null }
+            }
+        }
+
+        val retained = database.episodeDao().getById(added.id)
+        assertNotNull(retained)
+        assertTrue(retained!!.isInLibrary)
+        assertNull(retained.localUri)
+        assertNull(taskDao.getByIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id))
+    }
+
+    @Test
+    fun persistedTaskRunnerCompletesQueuedTaskWithoutLibraryMembership() = runBlocking {
+        val taskDao = database.downloadTaskDao()
+        val store = RecordingDownloadStore()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val queued = testRepository.enqueueDownload(sampleEpisode, samplePodcast)!!
+        val downloaded = testRepository.downloadPersistedTask(queued)
+
+        assertNotNull(downloaded)
+        assertEquals(1, store.resumeCalls.get())
+        assertFalse(testRepository.downloadSpeeds.value.containsKey(DownloadIdentity(
+            CatalogConfig.SOURCE_ID,
+            sampleEpisode.id,
+        )))
+        assertEquals(DownloadTaskStatus.COMPLETED, taskDao.getByIdentity(
+            CatalogConfig.SOURCE_ID,
+            sampleEpisode.id,
+        )?.status)
+        assertEquals(false, database.episodeDao()
+            .getBySourceAndRemoteId(CatalogConfig.SOURCE_ID, sampleEpisode.id)?.isInLibrary)
+        assertTrue(testRepository.libraryEpisodes.first().isEmpty())
+    }
+
+    @Test
     fun completedDownloadLifecycleIsPersistedWithoutAddingLibraryMembership() = runBlocking {
         val store = RecordingDownloadStore()
         val taskDao = database.downloadTaskDao()
@@ -757,6 +959,7 @@ class LibraryRepositoryTest {
         private val completedBytesValue: Long = 0L,
         private val resumablePartial: Boolean = false,
     ) : DownloadStore {
+        val resumeCalls = AtomicInteger()
         val completed = ConcurrentHashMap.newKeySet<DownloadIdentity>()
         val cancelled = ConcurrentHashMap.newKeySet<DownloadIdentity>()
         private val failures = ConcurrentHashMap.newKeySet<DownloadIdentity>().apply { addAll(failNext) }
@@ -770,6 +973,7 @@ class LibraryRepositoryTest {
         override fun cancel(identity: DownloadIdentity) { cancelled.add(identity) }
         override fun partialBytes(identity: DownloadIdentity): Long = partialBytesValue
         override fun completedBytes(identity: DownloadIdentity): Long = completedBytesValue
+        override fun resume(identity: DownloadIdentity) { resumeCalls.incrementAndGet() }
         override fun hasResumablePartial(
             identity: DownloadIdentity,
             url: String,
@@ -795,7 +999,10 @@ class LibraryRepositoryTest {
             onProgress?.invoke(1f)
             return uriForIdentity(identity)!!
         }
-        override fun deleteExact(identity: DownloadIdentity): Boolean = completed.remove(identity)
+        override fun deleteExact(identity: DownloadIdentity): Boolean {
+            completed.remove(identity)
+            return true
+        }
     }
 
     @Test

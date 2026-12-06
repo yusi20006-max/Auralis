@@ -15,6 +15,9 @@ interface DownloadStore {
         cancel(identity)
     }
 
+    /** Clear a prior pause signal before an explicit resume attempt. */
+    fun resume(identity: DownloadIdentity) = Unit
+
     fun partialBytes(identity: DownloadIdentity): Long = 0L
     fun completedBytes(identity: DownloadIdentity): Long = 0L
 
