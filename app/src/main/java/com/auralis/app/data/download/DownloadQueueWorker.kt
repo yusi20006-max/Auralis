@@ -170,6 +170,11 @@ class DownloadQueueWorker(
                         (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
                 }
             },
+            onSettingsChanged = { settings, active ->
+                if (settings.wifiOnly && !isWifiConnected(context)) {
+                    active.forEach(repository::interruptDownload)
+                }
+            },
         )
 
         if (!engine.run()) return Result.success()
