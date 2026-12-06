@@ -1,0 +1,170 @@
+package com.auralis.app.data.download
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.StatFs
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.auralis.app.R
+import com.auralis.app.data.LibraryRepository
+import com.auralis.app.data.db.AuralisDatabase
+import com.auralis.app.data.db.DownloadTaskEntity
+import com.auralis.app.data.db.DownloadTaskStatus
+import java.util.concurrent.TimeUnit
+
+object DownloadQueueScheduler {
+    private const val UNIQUE_WORK_NAME = "auralis-persistent-download-queue"
+
+    fun enqueue(context: Context) {
+        val request = OneTimeWorkRequestBuilder<DownloadQueueWorker>()
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build(),
+            )
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            UNIQUE_WORK_NAME,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            request,
+        )
+    }
+}
+
+class DownloadQueueWorker(
+    appContext: Context,
+    workerParams: WorkerParameters,
+) : CoroutineWorker(appContext, workerParams) {
+    override suspend fun doWork(): Result {
+        val context = applicationContext
+        val preferences = DownloadPreferences.get(context)
+        val repository = LibraryRepository.get(context)
+        val taskDao = AuralisDatabase.get(context).downloadTaskDao()
+
+        repository.reconcileDownloadTasks()
+        createNotificationChannel(context)
+        setForeground(foregroundInfo(context, "مدیریت صف دانلود"))
+
+        val engine = DownloadQueueEngine(
+            settings = preferences.settings,
+            loadPending = { settings ->
+                taskDao.getAll().filter { task ->
+                    task.status == DownloadTaskStatus.QUEUED ||
+                        (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
+                }
+            },
+            canStart = { task, settings ->
+                if (settings.wifiOnly && !isWifiConnected(context)) {
+                    false
+                } else {
+                    val freeBytes = runCatching {
+                        StatFs(context.filesDir.absolutePath).availableBytes
+                    }.getOrDefault(Long.MAX_VALUE)
+                    if (freeBytes < settings.minimumFreeSpaceBytes) {
+                        taskDao.updateState(
+                            task.sourceId,
+                            task.remoteId,
+                            DownloadTaskStatus.FAILED,
+                            task.bytesDownloaded,
+                            task.expectedSizeBytes,
+                            "فضای آزاد کمتر از حداقل تعیین‌شده است؛ پس از آزادسازی فضا دوباره تلاش کنید.",
+                            null,
+                            System.currentTimeMillis(),
+                        )
+                        false
+                    } else {
+                        true
+                    }
+                }
+            },
+            execute = { task ->
+                val episode = repository.downloadPersistedTask(task)
+                val current = taskDao.getByIdentity(task.sourceId, task.remoteId)
+                if (episode != null && current?.status == DownloadTaskStatus.COMPLETED) {
+                    notifyCompleted(context, task)
+                }
+            },
+            hasRetryablePending = { settings ->
+                taskDao.getAll().any { task ->
+                    task.status == DownloadTaskStatus.QUEUED ||
+                        (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
+                }
+            },
+        )
+
+        return if (engine.run()) Result.retry() else Result.success()
+    }
+
+    private fun isWifiConnected(context: Context): Boolean {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+    }
+
+    private fun createNotificationChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                "دانلودهای Auralis",
+                NotificationManager.IMPORTANCE_LOW,
+            )
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private fun foregroundInfo(context: Context, text: String): ForegroundInfo {
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("Auralis")
+            .setContentText(text)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ForegroundInfo(
+                FOREGROUND_NOTIFICATION_ID,
+                notification,
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+        } else {
+            ForegroundInfo(FOREGROUND_NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun notifyCompleted(context: Context, task: DownloadTaskEntity) {
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle("دانلود کامل شد")
+            .setContentText(task.title)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        runCatching {
+            NotificationManagerCompat.from(context).notify(
+                task.identity().hashCode(),
+                notification,
+            )
+        }
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "auralis_downloads"
+        private const val FOREGROUND_NOTIFICATION_ID = 7_001
+    }
+}
