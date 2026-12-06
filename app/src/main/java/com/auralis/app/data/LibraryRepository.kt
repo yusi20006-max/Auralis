@@ -202,6 +202,77 @@ class LibraryRepository internal constructor(
         _downloadErrors.update { errors -> if (identity == null) emptyMap() else errors - identity }
     }
 
+    /**
+     * Reconcile durable task rows with private files whenever the app process starts.
+     * A process-death "downloading" row becomes resumable interrupted work, or queued
+     * work if its partial metadata cannot authorize a safe Range request.
+     */
+    suspend fun reconcileDownloadTasks() {
+        val taskDao = downloadTaskDao ?: return
+        for (task in taskDao.getAll()) {
+            val identity = task.identity()
+            val now = System.currentTimeMillis()
+            try {
+                if (downloadStore.hasLocalCopy(identity)) {
+                    val bytes = downloadStore.completedBytes(identity)
+                    taskDao.updateState(
+                        task.sourceId,
+                        task.remoteId,
+                        DownloadTaskStatus.COMPLETED,
+                        bytes,
+                        task.expectedSizeBytes ?: bytes,
+                        null,
+                        null,
+                        now,
+                    )
+                    continue
+                }
+
+                val partialBytes = downloadStore.partialBytes(identity)
+                val resumable = partialBytes > 0L && downloadStore.hasResumablePartial(
+                    identity,
+                    task.audioUrl,
+                    task.expectedSizeBytes,
+                    task.expectedSha256,
+                )
+                val nextStatus = when (task.status) {
+                    DownloadTaskStatus.DOWNLOADING,
+                    DownloadTaskStatus.INTERRUPTED,
+                    DownloadTaskStatus.QUEUED -> if (resumable) {
+                        DownloadTaskStatus.INTERRUPTED
+                    } else {
+                        DownloadTaskStatus.QUEUED
+                    }
+                    DownloadTaskStatus.PAUSED -> DownloadTaskStatus.PAUSED
+                    DownloadTaskStatus.COMPLETED -> if (resumable) {
+                        DownloadTaskStatus.INTERRUPTED
+                    } else {
+                        DownloadTaskStatus.FAILED
+                    }
+                    else -> task.status
+                }
+                val message = if (task.status == DownloadTaskStatus.COMPLETED && !resumable) {
+                    "فایل دانلودشده پیدا نشد؛ برای دریافت دوباره تلاش کنید."
+                } else {
+                    task.errorMessage
+                }
+                taskDao.updateState(
+                    task.sourceId,
+                    task.remoteId,
+                    nextStatus,
+                    if (resumable) partialBytes else 0L,
+                    task.expectedSizeBytes,
+                    message,
+                    if (resumable) null else task.retryAfterEpochMillis,
+                    now,
+                )
+            } catch (_: Exception) {
+                // A malformed task or inaccessible file must not prevent app startup
+                // or reconciliation of the remaining queue.
+            }
+        }
+    }
+
     suspend fun downloadEpisodeOffline(
         catalogEpisode: CatalogEpisode,
         podcast: CatalogPodcast?,
