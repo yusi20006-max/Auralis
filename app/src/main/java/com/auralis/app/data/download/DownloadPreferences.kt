@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class DownloadSettings(
     val maxConcurrentDownloads: Int = 1,
-    val wifiOnly: Boolean = false,
+    val wifiOnly: Boolean = true,
     val autoResume: Boolean = true,
     val minimumFreeSpaceBytes: Long = 128L * 1024L * 1024L,
 )
@@ -44,7 +44,7 @@ class DownloadPreferences private constructor(context: Context) {
 
     private fun readSettings() = DownloadSettings(
         maxConcurrentDownloads = prefs.getInt(KEY_CONCURRENCY, 1).coerceIn(MIN_CONCURRENCY, MAX_CONCURRENCY),
-        wifiOnly = prefs.getBoolean(KEY_WIFI_ONLY, false),
+        wifiOnly = prefs.getBoolean(KEY_WIFI_ONLY, true),
         autoResume = prefs.getBoolean(KEY_AUTO_RESUME, true),
         minimumFreeSpaceBytes = prefs.getLong(KEY_MIN_FREE_SPACE, DEFAULT_MIN_FREE_SPACE)
             .coerceIn(MIN_FREE_SPACE_BYTES, MAX_FREE_SPACE_BYTES),
