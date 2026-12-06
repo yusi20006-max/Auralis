@@ -327,7 +327,7 @@ class LibraryRepositoryTest {
         assertTrue(testRepository.resumeDownloadTask(identity))
         assertEquals(
             DownloadTaskStatus.QUEUED,
-            taskDao.getByIdentity(identity.sourceId, identity.remoteId)?.status,
+            taskDao.getByIdentity(identity.sourceId!!, identity.remoteId)?.status,
         )
         assertEquals(1, store.resumeCalls.get())
     }
