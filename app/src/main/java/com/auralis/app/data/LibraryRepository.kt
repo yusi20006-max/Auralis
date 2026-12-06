@@ -234,6 +234,16 @@ class LibraryRepository internal constructor(
     fun interruptDownload(identity: DownloadIdentity) {
         workerInterrupts.add(identity)
         downloadStore.pause(identity)
+        val sourceId = identity.sourceId ?: return
+        scope.launch {
+            val task = downloadTaskDao?.getByIdentity(sourceId, identity.remoteId)
+            if (task == null || task.status == DownloadTaskStatus.COMPLETED) {
+                workerInterrupts.remove(identity)
+                if (task?.status == DownloadTaskStatus.COMPLETED) {
+                    downloadStore.resume(identity)
+                }
+            }
+        }
     }
 
     fun cancelDownload(identity: DownloadIdentity) {
@@ -369,6 +379,10 @@ class LibraryRepository internal constructor(
     suspend fun downloadPersistedTask(task: DownloadTaskEntity): Episode? {
         val currentTask = downloadTaskDao?.getByIdentity(task.sourceId, task.remoteId)
             ?: return null
+        if (currentTask.status == DownloadTaskStatus.COMPLETED) {
+            workerInterrupts.remove(task.identity())
+            return null
+        }
         if (currentTask.status !in setOf(
                 DownloadTaskStatus.QUEUED,
                 DownloadTaskStatus.INTERRUPTED,
