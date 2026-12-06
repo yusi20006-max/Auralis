@@ -973,7 +973,10 @@ class LibraryRepositoryTest {
             onProgress?.invoke(1f)
             return uriForIdentity(identity)!!
         }
-        override fun deleteExact(identity: DownloadIdentity): Boolean = completed.remove(identity)
+        override fun deleteExact(identity: DownloadIdentity): Boolean {
+            completed.remove(identity)
+            return true
+        }
     }
 
     @Test
