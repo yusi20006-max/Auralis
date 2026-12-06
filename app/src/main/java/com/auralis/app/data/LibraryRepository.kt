@@ -199,7 +199,10 @@ class LibraryRepository internal constructor(
     fun pauseDownload(identity: DownloadIdentity) {
         pauseRequests.add(identity)
         downloadStore.pause(identity)
-        val sourceId = identity.sourceId ?: return
+        val sourceId = identity.sourceId ?: run {
+            pauseRequests.remove(identity)
+            return
+        }
         val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
         scope.launch {
             mutex.withLock {
