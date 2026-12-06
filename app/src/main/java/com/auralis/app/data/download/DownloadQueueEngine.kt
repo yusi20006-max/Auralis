@@ -60,7 +60,7 @@ internal class DownloadQueueEngine(
             }
             settingsChanged.cancel()
             if (event.first) {
-                onSettingsChanged(settings.value, active.keys.toSet())
+                onSettingsChanged(settings.value, active.filterValues { it.isActive }.keys.toSet())
             } else {
                 event.second?.let { identity -> active.remove(identity)?.await() }
             }
