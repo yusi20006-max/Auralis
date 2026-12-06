@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
@@ -24,7 +25,7 @@ class DownloadTaskMigrationTest {
     }
 
     @Test
-    fun migrationFromVersionThreeAddsTaskTableAndPreservesExistingEpisodeRows() {
+    fun migrationFromVersionThreeAddsTaskTableAndPreservesExistingEpisodeRows() = runBlocking {
         val name = "download-task-migration-${System.nanoTime()}.db"
         context.deleteDatabase(name)
         val path = context.getDatabasePath(name)
