@@ -23,6 +23,7 @@ import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 object DownloadQueueScheduler {
@@ -49,10 +50,23 @@ class DownloadQueueWorker(
     appContext: Context,
     workerParams: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParams) {
+    private val activeIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
+
+    @Volatile
+    private var repository: LibraryRepository? = null
+
+    override fun onStopped() {
+        activeIdentities.toList().forEach { identity ->
+            repository?.interruptDownload(identity)
+        }
+        super.onStopped()
+    }
+
     override suspend fun doWork(): Result {
         val context = applicationContext
         val preferences = DownloadPreferences.get(context)
         val repository = LibraryRepository.get(context)
+        this.repository = repository
         val taskDao = AuralisDatabase.get(context).downloadTaskDao()
 
         repository.reconcileDownloadTasks()
@@ -92,10 +106,16 @@ class DownloadQueueWorker(
                 }
             },
             execute = { task ->
-                val episode = repository.downloadPersistedTask(task)
-                val current = taskDao.getByIdentity(task.sourceId, task.remoteId)
-                if (episode != null && current?.status == DownloadTaskStatus.COMPLETED) {
-                    notifyCompleted(context, task)
+                val identity = task.identity()
+                activeIdentities.add(identity)
+                try {
+                    val episode = repository.downloadPersistedTask(task)
+                    val current = taskDao.getByIdentity(task.sourceId, task.remoteId)
+                    if (episode != null && current?.status == DownloadTaskStatus.COMPLETED) {
+                        notifyCompleted(context, task)
+                    }
+                } finally {
+                    activeIdentities.remove(identity)
                 }
             },
             hasRetryablePending = { settings ->
