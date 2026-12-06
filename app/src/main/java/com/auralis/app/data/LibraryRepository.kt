@@ -211,9 +211,10 @@ class LibraryRepository internal constructor(
         scope.launch {
             mutex.withLock {
                 if (pauseRequests.contains(identity)) {
-                    val task = downloadTaskDao?.getByIdentity(sourceId, identity.remoteId)
-                    if (task != null && task.status != DownloadTaskStatus.COMPLETED) {
-                        downloadTaskDao.updateState(
+                    val taskDao = downloadTaskDao
+                    val task = taskDao?.getByIdentity(sourceId, identity.remoteId)
+                    if (taskDao != null && task != null && task.status != DownloadTaskStatus.COMPLETED) {
+                        taskDao.updateState(
                             sourceId,
                             identity.remoteId,
                             DownloadTaskStatus.PAUSED,
