@@ -306,6 +306,26 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun cancellingQueuedTaskDeletesItsPersistentRecordWithoutStartingNetwork() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val queued = testRepository.enqueueDownload(sampleEpisode, samplePodcast)!!
+        val identity = queued.identity()
+
+        testRepository.cancelDownload(identity)
+
+        assertNull(taskDao.getByIdentity(identity.sourceId!!, identity.remoteId))
+        assertTrue(store.cancelled.contains(identity))
+        assertEquals(0, store.totalCalls.get())
+    }
+
+    @Test
     fun resumingPausedTaskReturnsItToQueueAndClearsPauseSignal() = runBlocking {
         val store = RecordingDownloadStore()
         val taskDao = database.downloadTaskDao()
