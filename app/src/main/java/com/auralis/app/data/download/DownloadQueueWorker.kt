@@ -32,6 +32,7 @@ import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 object DownloadQueueScheduler {
@@ -63,137 +64,182 @@ class DownloadQueueWorker(
         val preferences = DownloadPreferences.get(context)
         val repository = LibraryRepository.get(context)
         val taskDao = AuralisDatabase.get(context).downloadTaskDao()
-
-        repository.reconcileDownloadTasks()
-        createNotificationChannel(context)
+        val activeIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
         val foregroundStarted = AtomicBoolean(false)
         var wifiPolicyWaitResult: Boolean? = null
+        createNotificationChannel(context)
 
-        val engine = DownloadQueueEngine(
-            settings = preferences.settings,
-            loadPending = { settings ->
-                taskDao.getAll().filter { task ->
-                    task.status == DownloadTaskStatus.QUEUED ||
-                        (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
-                }
-            },
-            canStart = { task, _ ->
-                val latestTask = taskDao.getByIdentity(task.sourceId, task.remoteId)
-                val currentSettings = preferences.current
-                if (latestTask == null ||
-                    latestTask.status !in setOf(DownloadTaskStatus.QUEUED, DownloadTaskStatus.INTERRUPTED) ||
-                    (latestTask.status == DownloadTaskStatus.INTERRUPTED && !currentSettings.autoResume)
+        val connectivityManager =
+            context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val networkCallback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(
+                network: android.net.Network,
+                capabilities: NetworkCapabilities,
+            ) {
+                if (preferences.current.wifiOnly &&
+                    !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
                 ) {
-                    false
-                } else {
-                    val networkAllowed = if (currentSettings.wifiOnly) {
-                        if (wifiPolicyWaitResult == null) {
-                            val waitResult = withTimeoutOrNull(8 * 60_000L) {
-                                awaitAllowedNetwork(context, preferences, latestTask)
-                            } ?: false
-                            wifiPolicyWaitResult = when {
-                                waitResult -> true
-                                latestTask.status == DownloadTaskStatus.INTERRUPTED &&
-                                    !preferences.current.autoResume -> null
-                                else -> false
-                            }
-                            if (latestTask.status == DownloadTaskStatus.INTERRUPTED &&
-                                !preferences.current.autoResume
-                            ) {
-                                false
-                            } else {
-                                wifiPolicyWaitResult == true || !preferences.current.wifiOnly
-                            }
-                        } else {
-                            wifiPolicyWaitResult == true || !preferences.current.wifiOnly
-                        }
-                    } else {
-                        wifiPolicyWaitResult = null
-                        true
+                    activeIdentities.forEach(repository::interruptDownload)
+                }
+            }
+
+            override fun onLost(network: android.net.Network) {
+                if (preferences.current.wifiOnly && !isWifiConnected(context)) {
+                    activeIdentities.forEach(repository::interruptDownload)
+                }
+            }
+        }
+        val networkMonitorReady = try {
+            connectivityManager.registerDefaultNetworkCallback(networkCallback)
+            true
+        } catch (_: Exception) {
+            false
+        }
+
+        try {
+            repository.reconcileDownloadTasks()
+            val engine = DownloadQueueEngine(
+                settings = preferences.settings,
+                loadPending = { settings ->
+                    taskDao.getAll().filter { task ->
+                        task.status == DownloadTaskStatus.QUEUED ||
+                            (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
                     }
-                    val latestSettings = preferences.current
-                    if (latestSettings.wifiOnly &&
-                        (!networkAllowed || !isWifiConnected(context))
+                },
+                canStart = { task, _ ->
+                    val latestTask = taskDao.getByIdentity(task.sourceId, task.remoteId)
+                    val currentSettings = preferences.current
+                    if (latestTask == null ||
+                        latestTask.status !in setOf(DownloadTaskStatus.QUEUED, DownloadTaskStatus.INTERRUPTED) ||
+                        (latestTask.status == DownloadTaskStatus.INTERRUPTED && !currentSettings.autoResume)
                     ) {
                         false
                     } else {
-                        val freeBytes = runCatching {
-                            StatFs(context.filesDir.absolutePath).availableBytes
-                        }.getOrDefault(0L)
-                        if (!DownloadStoragePolicy.hasEnoughFreeSpace(freeBytes, latestSettings.minimumFreeSpaceBytes)) {
+                        val networkAllowed = if (currentSettings.wifiOnly) {
+                            if (!networkMonitorReady) {
+                                false
+                            } else {
+                                if (wifiPolicyWaitResult == null) {
+                                    val waitResult = withTimeoutOrNull(8 * 60_000L) {
+                                        awaitAllowedNetwork(context, preferences, latestTask)
+                                    } ?: false
+                                    wifiPolicyWaitResult = when {
+                                        waitResult -> true
+                                        latestTask.status == DownloadTaskStatus.INTERRUPTED &&
+                                            !preferences.current.autoResume -> null
+                                        else -> false
+                                    }
+                                    if (latestTask.status == DownloadTaskStatus.INTERRUPTED &&
+                                        !preferences.current.autoResume
+                                    ) {
+                                        false
+                                    } else {
+                                        wifiPolicyWaitResult == true || !preferences.current.wifiOnly
+                                    }
+                                } else {
+                                    wifiPolicyWaitResult == true || !preferences.current.wifiOnly
+                                }
+                            }
+                        } else {
+                            wifiPolicyWaitResult = null
+                            true
+                        }
+                        val latestSettings = preferences.current
+                        if (latestSettings.wifiOnly &&
+                            (!networkAllowed || !isWifiConnected(context))
+                        ) {
+                            false
+                        } else {
+                            val freeBytes = runCatching {
+                                StatFs(context.filesDir.absolutePath).availableBytes
+                            }.getOrDefault(0L)
+                            if (!DownloadStoragePolicy.hasEnoughFreeSpace(
+                                    freeBytes,
+                                    latestSettings.minimumFreeSpaceBytes,
+                                )
+                            ) {
+                                taskDao.updateState(
+                                    task.sourceId,
+                                    task.remoteId,
+                                    DownloadTaskStatus.FAILED,
+                                    task.bytesDownloaded,
+                                    task.expectedSizeBytes,
+                                    "فضای آزاد کمتر از حداقل تعیین‌شده است؛ پس از آزادسازی فضا دوباره تلاش کنید.",
+                                    null,
+                                    System.currentTimeMillis(),
+                                )
+                                false
+                            } else {
+                                true
+                            }
+                        }
+                    }
+                },
+                execute = { task ->
+                    if (foregroundStarted.compareAndSet(false, true)) {
+                        setForeground(foregroundInfo(context, "در حال دریافت فایل‌ها"))
+                    }
+                    val identity = task.identity()
+                    activeIdentities.add(identity)
+                    try {
+                        if (preferences.current.wifiOnly && !isWifiConnected(context)) {
+                            repository.interruptDownload(identity)
+                        }
+                        val episode = try {
+                            repository.downloadPersistedTask(task)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            null
+                        }
+                        val current = taskDao.getByIdentity(task.sourceId, task.remoteId)
+                        if (episode != null && current?.status == DownloadTaskStatus.COMPLETED) {
+                            notifyCompleted(context, task)
+                        } else if (current?.status == DownloadTaskStatus.DOWNLOADING) {
                             taskDao.updateState(
                                 task.sourceId,
                                 task.remoteId,
-                                DownloadTaskStatus.FAILED,
-                                task.bytesDownloaded,
+                                DownloadTaskStatus.INTERRUPTED,
+                                0L,
                                 task.expectedSizeBytes,
-                                "فضای آزاد کمتر از حداقل تعیین‌شده است؛ پس از آزادسازی فضا دوباره تلاش کنید.",
+                                "دانلود متوقف شد؛ امکان تلاش دوباره وجود دارد.",
                                 null,
                                 System.currentTimeMillis(),
                             )
-                            false
-                        } else {
-                            true
                         }
-                    }
-                }
-            },
-            execute = { task ->
-                if (foregroundStarted.compareAndSet(false, true)) {
-                    setForeground(foregroundInfo(context, "در حال دریافت فایل‌ها"))
-                }
-                val identity = task.identity()
-                try {
-                    val episode = try {
-                        repository.downloadPersistedTask(task)
                     } catch (cancelled: CancellationException) {
+                        repository.interruptDownload(identity)
                         throw cancelled
-                    } catch (_: Exception) {
-                        null
+                    } finally {
+                        activeIdentities.remove(identity)
                     }
-                    val current = taskDao.getByIdentity(task.sourceId, task.remoteId)
-                    if (episode != null && current?.status == DownloadTaskStatus.COMPLETED) {
-                        notifyCompleted(context, task)
-                    } else if (current?.status == DownloadTaskStatus.DOWNLOADING) {
-                        taskDao.updateState(
-                            task.sourceId,
-                            task.remoteId,
-                            DownloadTaskStatus.INTERRUPTED,
-                            0L,
-                            task.expectedSizeBytes,
-                            "دانلود متوقف شد؛ امکان تلاش دوباره وجود دارد.",
-                            null,
-                            System.currentTimeMillis(),
-                        )
+                },
+                hasRetryablePending = { settings ->
+                    taskDao.getAll().any { task ->
+                        task.status == DownloadTaskStatus.QUEUED ||
+                            (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
                     }
-                } catch (cancelled: CancellationException) {
-                    repository.interruptDownload(identity)
-                    throw cancelled
-                }
-            },
-            hasRetryablePending = { settings ->
-                taskDao.getAll().any { task ->
-                    task.status == DownloadTaskStatus.QUEUED ||
-                        (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
-                }
-            },
-            onSettingsChanged = { settings, active ->
-                if (settings.wifiOnly && !isWifiConnected(context)) {
-                    active.forEach(repository::interruptDownload)
-                }
-            },
-        )
+                },
+                onSettingsChanged = { settings, active ->
+                    if (settings.wifiOnly && !isWifiConnected(context)) {
+                        active.forEach(repository::interruptDownload)
+                    }
+                },
+            )
 
-        if (!engine.run()) return Result.success()
-        val retryTasks = taskDao.getAll().filter { it.status == DownloadTaskStatus.INTERRUPTED }
-        val retryAt = if (retryTasks.any { it.retryAfterEpochMillis == null }) {
-            null
-        } else {
-            retryTasks.mapNotNull { it.retryAfterEpochMillis }.minOrNull()
+            if (!engine.run()) return Result.success()
+            val retryTasks = taskDao.getAll().filter { it.status == DownloadTaskStatus.INTERRUPTED }
+            val retryAt = if (retryTasks.any { it.retryAfterEpochMillis == null }) {
+                null
+            } else {
+                retryTasks.mapNotNull { it.retryAfterEpochMillis }.minOrNull()
+            }
+            val retryDelay = ((retryAt ?: 0L) - System.currentTimeMillis()).coerceIn(0L, 5 * 60_000L)
+            if (retryDelay > 0L) delay(retryDelay)
+            return Result.retry()
+        } finally {
+            runCatching { connectivityManager.unregisterNetworkCallback(networkCallback) }
         }
-        val retryDelay = ((retryAt ?: 0L) - System.currentTimeMillis()).coerceIn(0L, 5 * 60_000L)
-        if (retryDelay > 0L) delay(retryDelay)
-        return Result.retry()
     }
 
     private suspend fun awaitAllowedNetwork(
