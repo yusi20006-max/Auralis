@@ -110,6 +110,7 @@ class DownloadQueueWorker(
                 activeIdentities.add(identity)
                 try {
                     val episode = repository.downloadPersistedTask(task)
+                    activeIdentities.remove(identity)
                     val current = taskDao.getByIdentity(task.sourceId, task.remoteId)
                     if (episode != null && current?.status == DownloadTaskStatus.COMPLETED) {
                         notifyCompleted(context, task)
