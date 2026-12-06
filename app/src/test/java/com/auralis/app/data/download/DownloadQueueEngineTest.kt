@@ -86,6 +86,38 @@ class DownloadQueueEngineTest {
     }
 
     @Test
+    fun networkPolicyChangeNotifiesSchedulerAboutActiveIdentities() = runBlocking {
+        val settings = MutableStateFlow(DownloadSettings(maxConcurrentDownloads = 1))
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val interrupted = CompletableDeferred<Set<com.auralis.app.data.download.DownloadIdentity>>()
+        val item = task("wifi-policy")
+        val engine = DownloadQueueEngine(
+            settings = settings,
+            loadPending = { listOf(item) },
+            canStart = { _, _ -> true },
+            execute = {
+                started.complete(Unit)
+                release.await()
+            },
+            hasRetryablePending = { false },
+            onSettingsChanged = { next, active ->
+                if (next.wifiOnly) {
+                    interrupted.complete(active)
+                    release.complete(Unit)
+                }
+            },
+        )
+
+        val work = async { engine.run() }
+        started.await()
+        settings.value = settings.value.copy(wifiOnly = true)
+
+        assertEquals(setOf(item.identity()), interrupted.await())
+        assertEquals(false, work.await())
+    }
+
+    @Test
     fun loweringConcurrencyDoesNotCancelAlreadyActiveTasks() = runBlocking {
         val settings = MutableStateFlow(DownloadSettings(maxConcurrentDownloads = 2))
         val bothStarted = CompletableDeferred<Unit>()
