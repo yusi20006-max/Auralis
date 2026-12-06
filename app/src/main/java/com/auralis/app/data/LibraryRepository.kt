@@ -206,20 +206,22 @@ class LibraryRepository internal constructor(
         val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
         scope.launch {
             mutex.withLock {
-                val task = downloadTaskDao?.getByIdentity(sourceId, identity.remoteId)
-                if (task != null && task.status != DownloadTaskStatus.COMPLETED) {
-                    downloadTaskDao.updateState(
-                        sourceId,
-                        identity.remoteId,
-                        DownloadTaskStatus.PAUSED,
-                        downloadStore.partialBytes(identity),
-                        task.expectedSizeBytes,
-                        null,
-                        null,
-                        System.currentTimeMillis(),
-                    )
+                if (pauseRequests.contains(identity)) {
+                    val task = downloadTaskDao?.getByIdentity(sourceId, identity.remoteId)
+                    if (task != null && task.status != DownloadTaskStatus.COMPLETED) {
+                        downloadTaskDao.updateState(
+                            sourceId,
+                            identity.remoteId,
+                            DownloadTaskStatus.PAUSED,
+                            downloadStore.partialBytes(identity),
+                            task.expectedSizeBytes,
+                            null,
+                            null,
+                            System.currentTimeMillis(),
+                        )
+                    }
+                    pauseRequests.remove(identity)
                 }
-                pauseRequests.remove(identity)
             }
         }
     }
@@ -258,16 +260,44 @@ class LibraryRepository internal constructor(
             return@withContext taskDao.getByIdentity(sourceId, identity.remoteId)
         }
 
-        val now = System.currentTimeMillis()
-        val existing = taskDao.getByIdentity(sourceId, identity.remoteId)
-        if (existing?.status == DownloadTaskStatus.DOWNLOADING ||
-            existing?.status == DownloadTaskStatus.QUEUED
+        val existingBeforeLock = taskDao.getByIdentity(sourceId, identity.remoteId)
+        if (existingBeforeLock?.status == DownloadTaskStatus.DOWNLOADING ||
+            existingBeforeLock?.status == DownloadTaskStatus.QUEUED
         ) {
-            return@withContext existing
+            return@withContext existingBeforeLock
         }
 
-        val partialBytes = downloadStore.partialBytes(identity)
-        val queued = existing?.copy(
+        val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
+        mutex.withLock {
+            if (downloadStore.hasLocalCopy(identity)) {
+                val current = taskDao.getByIdentity(sourceId, identity.remoteId)
+                if (current != null) {
+                    val bytes = downloadStore.completedBytes(identity)
+                    taskDao.updateState(
+                        sourceId,
+                        identity.remoteId,
+                        DownloadTaskStatus.COMPLETED,
+                        bytes,
+                        catalogEpisode.sizeBytes ?: bytes,
+                        null,
+                        null,
+                        System.currentTimeMillis(),
+                    )
+                }
+                return@withLock taskDao.getByIdentity(sourceId, identity.remoteId)
+            }
+
+            pauseRequests.remove(identity)
+            downloadStore.resume(identity)
+            val now = System.currentTimeMillis()
+            val existing = taskDao.getByIdentity(sourceId, identity.remoteId)
+            if (existing?.status == DownloadTaskStatus.DOWNLOADING ||
+                existing?.status == DownloadTaskStatus.QUEUED
+            ) {
+                return@withLock existing
+            }
+            val partialBytes = downloadStore.partialBytes(identity)
+            val queued = existing?.copy(
             title = catalogEpisode.title,
             podcastName = podcast?.title ?: existing.podcastName,
             description = catalogEpisode.description,
@@ -300,25 +330,32 @@ class LibraryRepository internal constructor(
             updatedAtEpochMs = now,
         )
         taskDao.upsert(queued)
-        queued
+            queued
+        }
     }
 
     suspend fun resumeDownloadTask(identity: DownloadIdentity): Boolean = withContext(Dispatchers.IO) {
         val sourceId = identity.sourceId ?: return@withContext false
         val taskDao = downloadTaskDao ?: return@withContext false
-        val task = taskDao.getByIdentity(sourceId, identity.remoteId) ?: return@withContext false
-        if (task.status == DownloadTaskStatus.COMPLETED) return@withContext false
-        taskDao.updateState(
-            sourceId,
-            identity.remoteId,
-            DownloadTaskStatus.QUEUED,
-            downloadStore.partialBytes(identity),
-            task.expectedSizeBytes,
-            null,
-            null,
-            System.currentTimeMillis(),
-        )
-        true
+        val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
+        mutex.withLock {
+            val task = taskDao.getByIdentity(sourceId, identity.remoteId)
+                ?: return@withLock false
+            if (task.status == DownloadTaskStatus.COMPLETED) return@withLock false
+            pauseRequests.remove(identity)
+            downloadStore.resume(identity)
+            taskDao.updateState(
+                sourceId,
+                identity.remoteId,
+                DownloadTaskStatus.QUEUED,
+                downloadStore.partialBytes(identity),
+                task.expectedSizeBytes,
+                null,
+                null,
+                System.currentTimeMillis(),
+            )
+            true
+        }
     }
 
     suspend fun downloadPersistedTask(task: DownloadTaskEntity): Episode? {
