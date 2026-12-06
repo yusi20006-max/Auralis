@@ -5,7 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.selects.onAwait
 import kotlinx.coroutines.selects.onJoin
@@ -51,7 +50,7 @@ internal class DownloadQueueEngine(
 
             if (active.isEmpty()) break
 
-            val settingsChanged = async { settings.drop(1).first() }
+            val settingsChanged = async { settings.first { it != current } }
             val completedIdentity = select<DownloadIdentity?> {
                 active.forEach { (identity, job) ->
                     job.onJoin { identity }
