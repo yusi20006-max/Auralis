@@ -24,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -455,6 +456,26 @@ class LibraryRepository internal constructor(
             val now = System.currentTimeMillis()
             try {
                 if (downloadStore.hasLocalCopy(identity)) {
+                    val uri = downloadStore.uriForIdentity(identity)
+                    if (uri != null) {
+                        val podcast = CatalogPodcast(
+                            id = task.sourceId,
+                            title = task.podcastName,
+                            description = "",
+                            coverUrl = task.artworkUri,
+                        )
+                        val episode = CatalogEpisode(
+                            id = task.remoteId,
+                            podcastId = task.sourceId,
+                            title = task.title,
+                            description = task.description,
+                            audioUrl = task.audioUrl,
+                            durationMs = task.durationMs,
+                            sizeBytes = task.expectedSizeBytes,
+                            sha256 = task.expectedSha256,
+                        )
+                        upsertDownloaded(episode, podcast, task.audioUrl, uri, identity)
+                    }
                     val bytes = downloadStore.completedBytes(identity)
                     taskDao.updateState(
                         task.sourceId,
@@ -641,6 +662,7 @@ class LibraryRepository internal constructor(
             var lastPersistedPercent = -1
             var lastSpeedSampleNanos = System.nanoTime()
             var lastSpeedSampleBytes = initialBytes
+            val transferJob = currentCoroutineContext()[Job]
             try {
                 currentCoroutineContext().ensureActive()
                 val fileUri = downloadStore.download(
@@ -649,6 +671,10 @@ class LibraryRepository internal constructor(
                     expectedSizeBytes = catalogEpisode.sizeBytes,
                     expectedSha256 = catalogEpisode.sha256,
                 ) { progress ->
+                    if (transferJob?.isActive == false) {
+                        workerInterrupts.add(identity)
+                        downloadStore.pause(identity)
+                    }
                     _downloadProgress.update { it + (identity to progress) }
                     val percent = (progress * 100f).toInt()
                     val nowNanos = System.nanoTime()
@@ -678,6 +704,7 @@ class LibraryRepository internal constructor(
                         }
                     }
                 }
+                currentCoroutineContext().ensureActive()
                 val downloaded = upsertDownloaded(catalogEpisode, podcast, url, fileUri, identity)
                 val completedBytes = downloadStore.completedBytes(identity)
                 taskDao?.updateState(
