@@ -250,7 +250,7 @@ class DownloadQueueWorker(
                     continuation.resume(true)
                 }
             } catch (_: Exception) {
-                continuation.resume(false)
+                if (continuation.isActive) continuation.resume(false)
             }
         }
     }
