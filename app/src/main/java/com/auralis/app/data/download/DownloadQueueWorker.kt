@@ -92,7 +92,7 @@ class DownloadQueueWorker(
                         (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
                 }
             },
-            canStart = { task, settings ->
+            canStart = { task, _ ->
                 val networkAllowed = if (preferences.current.wifiOnly) {
                     if (wifiPolicyWaitResult == null) {
                         wifiPolicyWaitResult = withTimeoutOrNull(8 * 60_000L) {
@@ -105,7 +105,9 @@ class DownloadQueueWorker(
                     true
                 }
                 val currentSettings = preferences.current
-                if (!networkAllowed || (currentSettings.wifiOnly && !isWifiConnected(context))) {
+                if (currentSettings.wifiOnly &&
+                    (!networkAllowed || !isWifiConnected(context))
+                ) {
                     false
                 } else {
                     val freeBytes = runCatching {
