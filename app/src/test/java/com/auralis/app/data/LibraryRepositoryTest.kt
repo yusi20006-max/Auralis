@@ -10,6 +10,7 @@ import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.EpisodeEntity
 import com.auralis.app.data.db.DownloadTaskStatus
+import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.download.DownloadCancelledException
 import com.auralis.app.data.download.DownloadPausedException
 import com.auralis.app.data.download.DownloadIdentity
@@ -309,6 +310,131 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun startupReconciliationRestoresInterruptedTaskWhenPartialIsSafelyResumable() = runBlocking {
+        val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, "restart-interrupted")
+        val taskDao = database.downloadTaskDao()
+        val now = System.currentTimeMillis()
+        taskDao.upsert(
+            DownloadTaskEntity(
+                sourceId = identity.sourceId!!,
+                remoteId = identity.remoteId,
+                title = "Interrupted episode",
+                podcastName = samplePodcast.title,
+                description = sampleEpisode.description,
+                durationMs = sampleEpisode.durationMs,
+                artworkUri = null,
+                audioUrl = sampleEpisode.audioUrl,
+                expectedSizeBytes = 256L,
+                expectedSha256 = "a".repeat(64),
+                status = DownloadTaskStatus.DOWNLOADING,
+                bytesDownloaded = 96L,
+                totalBytes = 256L,
+                createdAtEpochMs = now,
+                updatedAtEpochMs = now,
+            ),
+        )
+        val store = RecordingDownloadStore(
+            partialBytesValue = 128L,
+            resumablePartial = true,
+        )
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+
+        testRepository.reconcileDownloadTasks()
+
+        val restored = taskDao.getByIdentity(identity.sourceId, identity.remoteId)
+        assertEquals(DownloadTaskStatus.INTERRUPTED, restored?.status)
+        assertEquals(128L, restored?.bytesDownloaded)
+        assertEquals(256L, restored?.totalBytes)
+    }
+
+    @Test
+    fun startupReconciliationMarksMissingCompletedFileAsFailedWithoutDeletingLibraryRows() = runBlocking {
+        val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, "restart-missing-complete")
+        val taskDao = database.downloadTaskDao()
+        val now = System.currentTimeMillis()
+        taskDao.upsert(
+            DownloadTaskEntity(
+                sourceId = identity.sourceId!!,
+                remoteId = identity.remoteId,
+                title = "Missing completed episode",
+                podcastName = samplePodcast.title,
+                description = sampleEpisode.description,
+                durationMs = sampleEpisode.durationMs,
+                artworkUri = null,
+                audioUrl = sampleEpisode.audioUrl,
+                expectedSizeBytes = null,
+                expectedSha256 = null,
+                status = DownloadTaskStatus.COMPLETED,
+                bytesDownloaded = 512L,
+                totalBytes = 512L,
+                createdAtEpochMs = now,
+                updatedAtEpochMs = now,
+            ),
+        )
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            RecordingDownloadStore(),
+            repositoryScope,
+            taskDao,
+        )
+
+        testRepository.reconcileDownloadTasks()
+
+        val restored = taskDao.getByIdentity(identity.sourceId, identity.remoteId)
+        assertEquals(DownloadTaskStatus.FAILED, restored?.status)
+        assertEquals(0L, restored?.bytesDownloaded)
+        assertTrue(restored?.errorMessage?.contains("پیدا نشد") == true)
+        assertNull(database.episodeDao().getBySourceAndRemoteId(identity.sourceId, identity.remoteId))
+    }
+
+    @Test
+    fun startupReconciliationRecognizesCompletedPrivateFile() = runBlocking {
+        val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, "restart-completed")
+        val taskDao = database.downloadTaskDao()
+        val now = System.currentTimeMillis()
+        taskDao.upsert(
+            DownloadTaskEntity(
+                sourceId = identity.sourceId!!,
+                remoteId = identity.remoteId,
+                title = "Completed episode",
+                podcastName = samplePodcast.title,
+                description = sampleEpisode.description,
+                durationMs = sampleEpisode.durationMs,
+                artworkUri = null,
+                audioUrl = sampleEpisode.audioUrl,
+                expectedSizeBytes = 512L,
+                expectedSha256 = "b".repeat(64),
+                status = DownloadTaskStatus.DOWNLOADING,
+                bytesDownloaded = 256L,
+                totalBytes = 512L,
+                createdAtEpochMs = now,
+                updatedAtEpochMs = now,
+            ),
+        )
+        val store = RecordingDownloadStore(completedBytesValue = 512L).apply {
+            completed.add(identity)
+        }
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+
+        testRepository.reconcileDownloadTasks()
+
+        val restored = taskDao.getByIdentity(identity.sourceId, identity.remoteId)
+        assertEquals(DownloadTaskStatus.COMPLETED, restored?.status)
+        assertEquals(512L, restored?.bytesDownloaded)
+        assertEquals(512L, restored?.totalBytes)
+    }
+
+    @Test
     fun pausePersistsPausedTaskAndRetainedPartialByteCount() = runBlocking {
         val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id)
         val started = CountDownLatch(1)
@@ -587,6 +713,9 @@ class LibraryRepositoryTest {
         val started: CountDownLatch? = null,
         val release: CountDownLatch? = null,
         failNext: Set<DownloadIdentity> = emptySet(),
+        private val partialBytesValue: Long = 0L,
+        private val completedBytesValue: Long = 0L,
+        private val resumablePartial: Boolean = false,
     ) : DownloadStore {
         val completed = ConcurrentHashMap.newKeySet<DownloadIdentity>()
         val cancelled = ConcurrentHashMap.newKeySet<DownloadIdentity>()
@@ -599,6 +728,14 @@ class LibraryRepositoryTest {
         override fun uriForIdentity(identity: DownloadIdentity): Uri? =
             if (completed.contains(identity)) Uri.parse("content://test/" + identity.sourceId + "/" + identity.remoteId) else null
         override fun cancel(identity: DownloadIdentity) { cancelled.add(identity) }
+        override fun partialBytes(identity: DownloadIdentity): Long = partialBytesValue
+        override fun completedBytes(identity: DownloadIdentity): Long = completedBytesValue
+        override fun hasResumablePartial(
+            identity: DownloadIdentity,
+            url: String,
+            expectedSizeBytes: Long?,
+            expectedSha256: String?,
+        ): Boolean = resumablePartial
 
         override fun download(
             identity: DownloadIdentity,
