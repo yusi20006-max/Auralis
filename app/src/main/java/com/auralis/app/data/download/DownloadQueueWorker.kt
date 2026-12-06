@@ -18,6 +18,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import com.auralis.app.R
 import com.auralis.app.data.LibraryRepository
@@ -110,9 +111,13 @@ class DownloadQueueWorker(
                 val identity = task.identity()
                 activeIdentities.add(identity)
                 try {
-                    val episode = runCatching {
+                    val episode = try {
                         repository.downloadPersistedTask(task)
-                    }.getOrNull()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
                     activeIdentities.remove(identity)
                     val current = taskDao.getByIdentity(task.sourceId, task.remoteId)
                     if (episode != null && current?.status == DownloadTaskStatus.COMPLETED) {
