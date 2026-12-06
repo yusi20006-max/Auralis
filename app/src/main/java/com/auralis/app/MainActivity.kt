@@ -42,6 +42,7 @@ import com.auralis.app.data.Episode
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.download.DownloadIdentity
+import com.auralis.app.data.download.DownloadQueueScheduler
 import com.auralis.app.data.LocalUriAccess
 import com.auralis.app.data.PlaybackPreferences
 import com.auralis.app.playback.PlaybackErrorMapper
@@ -239,10 +240,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
-        libraryRepository = LibraryRepository(applicationContext)
+        libraryRepository = LibraryRepository.get(applicationContext)
         playbackPreferences = PlaybackPreferences(applicationContext)
         lifecycleScope.launch(Dispatchers.IO) {
             libraryRepository.reconcileDownloadTasks()
+            DownloadQueueScheduler.enqueue(applicationContext)
         }
 
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
@@ -514,10 +516,13 @@ class MainActivity : ComponentActivity() {
                                                 onDownloadEpisode = { podcast, catalogEpisode ->
                                                     if (catalogEpisode.audioUrl.isBlank()) return@ExploreScreen
                                                     lifecycleScope.launch {
-                                                        libraryRepository.downloadEpisodeOffline(
+                                                        val task = libraryRepository.enqueueDownload(
                                                             catalogEpisode,
                                                             podcast,
                                                         )
+                                                        if (task != null) {
+                                                            DownloadQueueScheduler.enqueue(applicationContext)
+                                                        }
                                                     }
                                                 },
                                                 onCancelDownload = { _, catalogEpisode ->
