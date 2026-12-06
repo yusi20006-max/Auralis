@@ -247,7 +247,7 @@ private fun SettingsToggleRow(
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
             )
-            .semantics { contentDescription = title },
+            .semantics(mergeDescendants = true) { contentDescription = title },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
