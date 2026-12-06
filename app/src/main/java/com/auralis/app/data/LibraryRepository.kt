@@ -322,6 +322,16 @@ class LibraryRepository internal constructor(
     }
 
     suspend fun downloadPersistedTask(task: DownloadTaskEntity): Episode? {
+        val currentTask = downloadTaskDao?.getByIdentity(task.sourceId, task.remoteId)
+            ?: return null
+        if (currentTask.status !in setOf(
+                DownloadTaskStatus.QUEUED,
+                DownloadTaskStatus.INTERRUPTED,
+                DownloadTaskStatus.DOWNLOADING,
+            )
+        ) {
+            return null
+        }
         val podcast = CatalogPodcast(
             id = task.sourceId,
             title = task.podcastName,
