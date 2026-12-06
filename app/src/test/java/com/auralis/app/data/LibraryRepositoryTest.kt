@@ -285,6 +285,82 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun enqueueDownloadPersistsQueuedTaskWithoutStartingNetworkOrAddingLibraryMembership() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+
+        val queued = testRepository.enqueueDownload(sampleEpisode, samplePodcast)
+
+        assertNotNull(queued)
+        assertEquals(DownloadTaskStatus.QUEUED, queued?.status)
+        assertEquals(0, store.totalCalls.get())
+        assertNull(database.episodeDao().getBySourceAndRemoteId(CatalogConfig.SOURCE_ID, sampleEpisode.id))
+        assertTrue(taskDao.getByIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id) != null)
+        assertTrue(testRepository.libraryEpisodes.first().isEmpty())
+    }
+
+    @Test
+    fun repeatedEnqueueUsesOneDurableTaskAndDoesNotDowngradeActiveWork() = runBlocking {
+        val taskDao = database.downloadTaskDao()
+        val store = RecordingDownloadStore()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+
+        val first = testRepository.enqueueDownload(sampleEpisode, samplePodcast)
+        val second = testRepository.enqueueDownload(sampleEpisode, samplePodcast)
+        assertEquals(first?.sourceId, second?.sourceId)
+        assertEquals(first?.remoteId, second?.remoteId)
+        assertEquals(1, taskDao.getAll().size)
+
+        taskDao.updateState(
+            CatalogConfig.SOURCE_ID,
+            sampleEpisode.id,
+            DownloadTaskStatus.DOWNLOADING,
+            32L,
+            null,
+            null,
+            null,
+            System.currentTimeMillis(),
+        )
+        val third = testRepository.enqueueDownload(sampleEpisode, samplePodcast)
+        assertEquals(DownloadTaskStatus.DOWNLOADING, third?.status)
+        assertEquals(1, taskDao.getAll().size)
+    }
+
+    @Test
+    fun persistedTaskRunnerCompletesQueuedTaskWithoutLibraryMembership() = runBlocking {
+        val taskDao = database.downloadTaskDao()
+        val store = RecordingDownloadStore()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val queued = testRepository.enqueueDownload(sampleEpisode, samplePodcast)!!
+        val downloaded = testRepository.downloadPersistedTask(queued)
+
+        assertNotNull(downloaded)
+        assertEquals(DownloadTaskStatus.COMPLETED, taskDao.getByIdentity(
+            CatalogConfig.SOURCE_ID,
+            sampleEpisode.id,
+        )?.status)
+        assertEquals(false, database.episodeDao()
+            .getBySourceAndRemoteId(CatalogConfig.SOURCE_ID, sampleEpisode.id)?.isInLibrary)
+        assertTrue(testRepository.libraryEpisodes.first().isEmpty())
+    }
+
+    @Test
     fun completedDownloadLifecycleIsPersistedWithoutAddingLibraryMembership() = runBlocking {
         val store = RecordingDownloadStore()
         val taskDao = database.downloadTaskDao()
