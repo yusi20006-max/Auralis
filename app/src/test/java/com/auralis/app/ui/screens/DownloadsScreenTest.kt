@@ -1,8 +1,5 @@
 package com.auralis.app.ui.screens
 
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -174,7 +171,7 @@ class DownloadsScreenTest {
                 onOpenDownloads = { calls.incrementAndGet() },
             )
         }
-        composeRule.onNode(hasText("دانلودها").and(hasClickAction())).performClick()
+        composeRule.onNodeWithText("دانلودها").performClick()
         composeRule.runOnIdle { assertEquals(1, calls.get()) }
     }
 
