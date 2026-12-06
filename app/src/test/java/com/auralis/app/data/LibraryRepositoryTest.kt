@@ -536,6 +536,26 @@ class LibraryRepositoryTest {
             )
             val added = persistentRepository.addToLibrary(sampleEpisode, samplePodcast)
             assertNotNull(firstDatabase.episodeDao().getById(added.id))
+            val now = System.currentTimeMillis()
+            firstDatabase.downloadTaskDao().upsert(
+                DownloadTaskEntity(
+                    sourceId = identity.sourceId!!,
+                    remoteId = "process-death-download",
+                    title = "Persisted in-progress task",
+                    podcastName = samplePodcast.title,
+                    description = sampleEpisode.description,
+                    durationMs = sampleEpisode.durationMs,
+                    artworkUri = null,
+                    audioUrl = sampleEpisode.audioUrl,
+                    expectedSizeBytes = 256L,
+                    expectedSha256 = "c".repeat(64),
+                    status = DownloadTaskStatus.DOWNLOADING,
+                    bytesDownloaded = 64L,
+                    totalBytes = 256L,
+                    createdAtEpochMs = now,
+                    updatedAtEpochMs = now,
+                ),
+            )
             firstDatabase.close()
 
             val reopenedDatabase = Room.databaseBuilder(
@@ -550,6 +570,26 @@ class LibraryRepositoryTest {
                 )
                 assertNotNull(restored)
                 assertEquals(added.id, restored?.id)
+
+                val persistedTask = reopenedDatabase.downloadTaskDao()
+                    .getByIdentity(identity.sourceId, "process-death-download")
+                assertNotNull(persistedTask)
+                assertEquals(DownloadTaskStatus.DOWNLOADING, persistedTask?.status)
+                val restartStore = RecordingDownloadStore(
+                    partialBytesValue = 96L,
+                    resumablePartial = true,
+                )
+                val reopenedRepository = LibraryRepository(
+                    reopenedDatabase.episodeDao(),
+                    restartStore,
+                    persistentScope,
+                    reopenedDatabase.downloadTaskDao(),
+                )
+                reopenedRepository.reconcileDownloadTasks()
+                val recoveredTask = reopenedDatabase.downloadTaskDao()
+                    .getByIdentity(identity.sourceId, "process-death-download")
+                assertEquals(DownloadTaskStatus.INTERRUPTED, recoveredTask?.status)
+                assertEquals(96L, recoveredTask?.bytesDownloaded)
             } finally {
                 reopenedDatabase.close()
             }
