@@ -469,6 +469,8 @@ class LibraryRepository internal constructor(
                     if (resumable) null else task.retryAfterEpochMillis,
                     now,
                 )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 // A malformed task or inaccessible file must not prevent app startup
                 // or reconciliation of the remaining queue.
