@@ -16,6 +16,7 @@ import com.auralis.app.data.download.DownloadPausedException
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadHttpException
 import com.auralis.app.data.download.DownloadStore
+import com.auralis.app.data.download.DownloadRetryPolicy
 import com.auralis.app.data.download.InsufficientSpaceException
 import com.auralis.app.data.download.DownloadIntegrityException
 import com.auralis.app.data.download.PrivateDownloadStore
@@ -702,10 +703,7 @@ class LibraryRepository internal constructor(
                 val resumable = downloadStore.hasResumablePartial(
                     identity, url, catalogEpisode.sizeBytes, catalogEpisode.sha256,
                 )
-                val retryableHttp = failure.statusCode == 408 ||
-                    failure.statusCode == 425 ||
-                    failure.statusCode == 429 ||
-                    failure.statusCode in 500..599
+                val retryableHttp = DownloadRetryPolicy.isRetryableHttpStatus(failure.statusCode)
                 taskDao?.updateState(
                     identity.sourceId!!, identity.remoteId,
                     if (resumable || retryableHttp) DownloadTaskStatus.INTERRUPTED else DownloadTaskStatus.FAILED,
