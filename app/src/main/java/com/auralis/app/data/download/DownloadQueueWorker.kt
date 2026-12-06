@@ -24,14 +24,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.selects.onAwait
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import java.util.concurrent.TimeUnit
@@ -60,23 +58,10 @@ class DownloadQueueWorker(
     appContext: Context,
     workerParams: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParams) {
-    private val activeIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
-
-    @Volatile
-    private var repository: LibraryRepository? = null
-
-    override fun onStopped() {
-        activeIdentities.toList().forEach { identity ->
-            repository?.interruptDownload(identity)
-        }
-        super.onStopped()
-    }
-
     override suspend fun doWork(): Result {
         val context = applicationContext
         val preferences = DownloadPreferences.get(context)
         val repository = LibraryRepository.get(context)
-        this.repository = repository
         val taskDao = AuralisDatabase.get(context).downloadTaskDao()
 
         repository.reconcileDownloadTasks()
@@ -158,7 +143,6 @@ class DownloadQueueWorker(
                     setForeground(foregroundInfo(context, "در حال دریافت فایل‌ها"))
                 }
                 val identity = task.identity()
-                activeIdentities.add(identity)
                 try {
                     val episode = try {
                         repository.downloadPersistedTask(task)
@@ -167,7 +151,6 @@ class DownloadQueueWorker(
                     } catch (_: Exception) {
                         null
                     }
-                    activeIdentities.remove(identity)
                     val current = taskDao.getByIdentity(task.sourceId, task.remoteId)
                     if (episode != null && current?.status == DownloadTaskStatus.COMPLETED) {
                         notifyCompleted(context, task)
@@ -183,8 +166,9 @@ class DownloadQueueWorker(
                             System.currentTimeMillis(),
                         )
                     }
-                } finally {
-                    activeIdentities.remove(identity)
+                } catch (cancelled: CancellationException) {
+                    repository.interruptDownload(identity)
+                    throw cancelled
                 }
             },
             hasRetryablePending = { settings ->
