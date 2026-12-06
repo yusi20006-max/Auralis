@@ -19,6 +19,7 @@ import com.auralis.app.data.download.DownloadStore
 import com.auralis.app.data.download.InsufficientSpaceException
 import com.auralis.app.data.download.DownloadIntegrityException
 import com.auralis.app.data.download.PrivateDownloadStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -489,6 +490,7 @@ class LibraryRepository internal constructor(
             }
 
             currentCoroutineContext().ensureActive()
+            workerInterrupts.remove(identity)
             downloadStore.resume(identity)
             val taskDao = downloadTaskDao
             val now = System.currentTimeMillis()
@@ -561,6 +563,9 @@ class LibraryRepository internal constructor(
                 )
                 workerInterrupts.remove(identity)
                 downloaded
+            } catch (cancelled: CancellationException) {
+                workerInterrupts.remove(identity)
+                throw cancelled
             } catch (_: DownloadPausedException) {
                 val workerInterrupted = workerInterrupts.remove(identity)
                 taskDao?.updateState(
