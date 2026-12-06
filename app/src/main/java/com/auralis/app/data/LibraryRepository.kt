@@ -8,7 +8,11 @@ import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.EpisodeDao
 import com.auralis.app.data.db.EpisodeEntity
+import com.auralis.app.data.db.DownloadTaskDao
+import com.auralis.app.data.db.DownloadTaskEntity
+import com.auralis.app.data.db.DownloadTaskStatus
 import com.auralis.app.data.download.DownloadCancelledException
+import com.auralis.app.data.download.DownloadPausedException
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadHttpException
 import com.auralis.app.data.download.DownloadStore
@@ -36,11 +40,13 @@ class LibraryRepository internal constructor(
     private val dao: EpisodeDao,
     private val downloadStore: DownloadStore,
     private val scope: CoroutineScope,
+    private val downloadTaskDao: DownloadTaskDao? = null,
 ) {
     constructor(context: Context) : this(
         AuralisDatabase.get(context).episodeDao(),
         PrivateDownloadStore(context),
         CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        AuralisDatabase.get(context).downloadTaskDao(),
     )
 
     val episodes: StateFlow<List<Episode>> = dao.observeAll()
@@ -188,8 +194,83 @@ class LibraryRepository internal constructor(
         downloadStore.cancel(identity)
     }
 
+    fun pauseDownload(identity: DownloadIdentity) {
+        downloadStore.pause(identity)
+    }
+
     fun clearDownloadError(identity: DownloadIdentity? = null) {
         _downloadErrors.update { errors -> if (identity == null) emptyMap() else errors - identity }
+    }
+
+    /**
+     * Reconcile durable task rows with private files whenever the app process starts.
+     * A process-death "downloading" row becomes resumable interrupted work, or queued
+     * work if its partial metadata cannot authorize a safe Range request.
+     */
+    suspend fun reconcileDownloadTasks() {
+        val taskDao = downloadTaskDao ?: return
+        for (task in taskDao.getAll()) {
+            val identity = task.identity()
+            val now = System.currentTimeMillis()
+            try {
+                if (downloadStore.hasLocalCopy(identity)) {
+                    val bytes = downloadStore.completedBytes(identity)
+                    taskDao.updateState(
+                        task.sourceId,
+                        task.remoteId,
+                        DownloadTaskStatus.COMPLETED,
+                        bytes,
+                        task.expectedSizeBytes ?: bytes,
+                        null,
+                        null,
+                        now,
+                    )
+                    continue
+                }
+
+                val partialBytes = downloadStore.partialBytes(identity)
+                val resumable = partialBytes > 0L && downloadStore.hasResumablePartial(
+                    identity,
+                    task.audioUrl,
+                    task.expectedSizeBytes,
+                    task.expectedSha256,
+                )
+                val nextStatus = when (task.status) {
+                    DownloadTaskStatus.DOWNLOADING,
+                    DownloadTaskStatus.INTERRUPTED,
+                    DownloadTaskStatus.QUEUED -> if (resumable) {
+                        DownloadTaskStatus.INTERRUPTED
+                    } else {
+                        DownloadTaskStatus.QUEUED
+                    }
+                    DownloadTaskStatus.PAUSED -> DownloadTaskStatus.PAUSED
+                    DownloadTaskStatus.COMPLETED -> if (resumable) {
+                        DownloadTaskStatus.INTERRUPTED
+                    } else {
+                        DownloadTaskStatus.FAILED
+                    }
+                    else -> task.status
+                }
+                val message = if (task.status == DownloadTaskStatus.COMPLETED && !resumable) {
+                    "فایل دانلودشده پیدا نشد؛ برای دریافت دوباره تلاش کنید."
+                } else {
+                    task.errorMessage
+                }
+                taskDao.updateState(
+                    task.sourceId,
+                    task.remoteId,
+                    nextStatus,
+                    if (resumable) partialBytes else 0L,
+                    task.expectedSizeBytes,
+                    message,
+                    if (resumable) null else task.retryAfterEpochMillis,
+                    now,
+                )
+            } catch (_: Exception) {
+                // A malformed task or inaccessible file must not prevent app startup
+                // or reconciliation of the remaining queue.
+            }
+        }
     }
 
     suspend fun downloadEpisodeOffline(
@@ -228,12 +309,80 @@ class LibraryRepository internal constructor(
             if (downloadStore.hasLocalCopy(identity)) {
                 val uri = downloadStore.uriForIdentity(identity)
                     ?: return@withLock null
-                return@withLock upsertDownloaded(catalogEpisode, podcast, url, uri, identity)
+                val downloaded = upsertDownloaded(catalogEpisode, podcast, url, uri, identity)
+                val existingTask = downloadTaskDao?.getByIdentity(identity.sourceId!!, identity.remoteId)
+                val now = System.currentTimeMillis()
+                val completedBytes = downloadStore.completedBytes(identity)
+                downloadTaskDao?.upsert(
+                    existingTask?.copy(
+                        audioUrl = url,
+                        expectedSizeBytes = catalogEpisode.sizeBytes,
+                        expectedSha256 = catalogEpisode.sha256,
+                        status = DownloadTaskStatus.COMPLETED,
+                        bytesDownloaded = completedBytes,
+                        totalBytes = catalogEpisode.sizeBytes ?: completedBytes,
+                        errorMessage = null,
+                        retryAfterEpochMillis = null,
+                        updatedAtEpochMs = now,
+                    ) ?: DownloadTaskEntity(
+                        sourceId = identity.sourceId!!,
+                        remoteId = identity.remoteId,
+                        title = catalogEpisode.title,
+                        podcastName = podcast?.title ?: "Auralis",
+                        description = catalogEpisode.description,
+                        durationMs = catalogEpisode.durationMs,
+                        artworkUri = podcast?.coverUrl,
+                        audioUrl = url,
+                        expectedSizeBytes = catalogEpisode.sizeBytes,
+                        expectedSha256 = catalogEpisode.sha256,
+                        status = DownloadTaskStatus.COMPLETED,
+                        bytesDownloaded = completedBytes,
+                        totalBytes = catalogEpisode.sizeBytes ?: completedBytes,
+                        createdAtEpochMs = now,
+                        updatedAtEpochMs = now,
+                    ),
+                )
+                return@withLock downloaded
             }
+
+            val taskDao = downloadTaskDao
+            val now = System.currentTimeMillis()
+            val existingTask = taskDao?.getByIdentity(identity.sourceId!!, identity.remoteId)
+            val initialBytes = downloadStore.partialBytes(identity)
+            taskDao?.upsert(
+                existingTask?.copy(
+                    audioUrl = url,
+                    expectedSizeBytes = catalogEpisode.sizeBytes,
+                    expectedSha256 = catalogEpisode.sha256,
+                    status = DownloadTaskStatus.DOWNLOADING,
+                    bytesDownloaded = initialBytes,
+                    totalBytes = catalogEpisode.sizeBytes ?: existingTask.totalBytes,
+                    errorMessage = null,
+                    retryAfterEpochMillis = null,
+                    updatedAtEpochMs = now,
+                ) ?: DownloadTaskEntity(
+                    sourceId = identity.sourceId!!,
+                    remoteId = identity.remoteId,
+                    title = catalogEpisode.title,
+                    podcastName = podcast?.title ?: "Auralis",
+                    description = catalogEpisode.description,
+                    durationMs = catalogEpisode.durationMs,
+                    artworkUri = podcast?.coverUrl,
+                    audioUrl = url,
+                    expectedSizeBytes = catalogEpisode.sizeBytes,
+                    expectedSha256 = catalogEpisode.sha256,
+                    status = DownloadTaskStatus.DOWNLOADING,
+                    bytesDownloaded = initialBytes,
+                    totalBytes = catalogEpisode.sizeBytes,
+                    createdAtEpochMs = now,
+                    updatedAtEpochMs = now,
+                ),
+            )
 
             _downloadErrors.update { it - identity }
             _downloadingIdentities.update { it + identity }
             _downloadProgress.update { it + (identity to 0f) }
+            var lastPersistedPercent = -1
             try {
                 val fileUri = downloadStore.download(
                     identity = identity,
@@ -242,16 +391,55 @@ class LibraryRepository internal constructor(
                     expectedSha256 = catalogEpisode.sha256,
                 ) { progress ->
                     _downloadProgress.update { it + (identity to progress) }
+                    val percent = (progress * 100f).toInt()
+                    if (percent != lastPersistedPercent) {
+                        lastPersistedPercent = percent
+                        val bytes = downloadStore.partialBytes(identity)
+                        scope.launch {
+                            taskDao?.updateProgress(
+                                identity.sourceId!!,
+                                identity.remoteId,
+                                bytes,
+                                catalogEpisode.sizeBytes,
+                                System.currentTimeMillis(),
+                            )
+                        }
+                    }
                 }
-                upsertDownloaded(catalogEpisode, podcast, url, fileUri, identity)
+                val downloaded = upsertDownloaded(catalogEpisode, podcast, url, fileUri, identity)
+                val completedBytes = downloadStore.completedBytes(identity)
+                taskDao?.updateState(
+                    identity.sourceId!!, identity.remoteId, DownloadTaskStatus.COMPLETED,
+                    completedBytes, catalogEpisode.sizeBytes ?: completedBytes, null, null,
+                    System.currentTimeMillis(),
+                )
+                downloaded
+            } catch (_: DownloadPausedException) {
+                taskDao?.updateState(
+                    identity.sourceId!!, identity.remoteId, DownloadTaskStatus.PAUSED,
+                    downloadStore.partialBytes(identity), catalogEpisode.sizeBytes, null, null,
+                    System.currentTimeMillis(),
+                )
+                _downloadErrors.update { it - identity }
+                null
             } catch (_: DownloadCancelledException) {
+                taskDao?.delete(identity.sourceId!!, identity.remoteId)
                 _downloadErrors.update { it - identity }
                 null
             } catch (_: InsufficientSpaceException) {
-                _downloadErrors.update { it +
-                    (identity to "فضای ذخیره‌سازی کافی نیست.") }
+                taskDao?.updateState(
+                    identity.sourceId!!, identity.remoteId, DownloadTaskStatus.FAILED,
+                    downloadStore.partialBytes(identity), catalogEpisode.sizeBytes,
+                    "فضای ذخیره‌سازی کافی نیست.", null, System.currentTimeMillis(),
+                )
+                _downloadErrors.update { it + (identity to "فضای ذخیره‌سازی کافی نیست.") }
                 null
             } catch (_: DownloadIntegrityException) {
+                taskDao?.updateState(
+                    identity.sourceId!!, identity.remoteId, DownloadTaskStatus.FAILED,
+                    0L, catalogEpisode.sizeBytes,
+                    "صحت فایل دانلودشده تأیید نشد؛ دوباره تلاش کنید.", null, System.currentTimeMillis(),
+                )
                 _downloadErrors.update { it +
                     (identity to "صحت فایل دانلودشده تأیید نشد؛ دوباره تلاش کنید.") }
                 null
@@ -263,11 +451,29 @@ class LibraryRepository internal constructor(
                     val seconds = ((retryAt - System.currentTimeMillis()).coerceAtLeast(0L) + 999L) / 1_000L
                     "سرور دانلود را موقتاً نپذیرفت؛ حدود ${seconds.coerceAtLeast(1L)} ثانیه دیگر دوباره تلاش کنید."
                 }
+                val resumable = downloadStore.hasResumablePartial(
+                    identity, url, catalogEpisode.sizeBytes, catalogEpisode.sha256,
+                )
+                taskDao?.updateState(
+                    identity.sourceId!!, identity.remoteId,
+                    if (resumable) DownloadTaskStatus.INTERRUPTED else DownloadTaskStatus.FAILED,
+                    downloadStore.partialBytes(identity), catalogEpisode.sizeBytes, message, retryAt,
+                    System.currentTimeMillis(),
+                )
                 _downloadErrors.update { it + (identity to message) }
                 null
             } catch (_: Exception) {
-                _downloadErrors.update { it +
-                    (identity to "دانلود انجام نشد. اتصال را بررسی کنید و دوباره تلاش کنید.") }
+                val resumable = downloadStore.hasResumablePartial(
+                    identity, url, catalogEpisode.sizeBytes, catalogEpisode.sha256,
+                )
+                val message = "دانلود انجام نشد. اتصال را بررسی کنید و دوباره تلاش کنید."
+                taskDao?.updateState(
+                    identity.sourceId!!, identity.remoteId,
+                    if (resumable) DownloadTaskStatus.INTERRUPTED else DownloadTaskStatus.FAILED,
+                    downloadStore.partialBytes(identity), catalogEpisode.sizeBytes, message, null,
+                    System.currentTimeMillis(),
+                )
+                _downloadErrors.update { it + (identity to message) }
                 null
             } finally {
                 _downloadingIdentities.update { it - identity }

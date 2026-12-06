@@ -241,6 +241,9 @@ class MainActivity : ComponentActivity() {
         requestNotificationPermissionIfNeeded()
         libraryRepository = LibraryRepository(applicationContext)
         playbackPreferences = PlaybackPreferences(applicationContext)
+        lifecycleScope.launch(Dispatchers.IO) {
+            libraryRepository.reconcileDownloadTasks()
+        }
 
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
         val future = MediaController.Builder(this, token).buildAsync()
