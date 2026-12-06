@@ -21,6 +21,7 @@ internal class DownloadQueueEngine(
     private val canStart: suspend (DownloadTaskEntity, DownloadSettings) -> Boolean,
     private val execute: suspend (DownloadTaskEntity) -> Unit,
     private val hasRetryablePending: suspend (DownloadSettings) -> Boolean,
+    private val onSettingsChanged: suspend (DownloadSettings, Set<DownloadIdentity>) -> Unit = { _, _ -> },
 ) {
     suspend fun run(): Boolean = coroutineScope {
         val active = linkedMapOf<DownloadIdentity, kotlinx.coroutines.Deferred<Unit>>()
@@ -51,15 +52,17 @@ internal class DownloadQueueEngine(
             if (active.isEmpty()) break
 
             val settingsChanged = async { settings.first { it != current } }
-            val completedIdentity = select<DownloadIdentity?> {
+            val event = select<Pair<Boolean, DownloadIdentity?>> {
                 active.forEach { (identity, job) ->
-                    job.onJoin { identity }
+                    job.onJoin { false to identity }
                 }
-                settingsChanged.onAwait { null }
+                settingsChanged.onAwait { true to null }
             }
             settingsChanged.cancel()
-            if (completedIdentity != null) {
-                active.remove(completedIdentity)?.await()
+            if (event.first) {
+                onSettingsChanged(settings.value, active.keys.toSet())
+            } else {
+                event.second?.let { identity -> active.remove(identity)?.await() }
             }
         }
 
