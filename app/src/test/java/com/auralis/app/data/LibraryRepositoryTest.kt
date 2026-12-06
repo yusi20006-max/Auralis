@@ -572,7 +572,7 @@ class LibraryRepositoryTest {
                 assertEquals(added.id, restored?.id)
 
                 val persistedTask = reopenedDatabase.downloadTaskDao()
-                    .getByIdentity(identity.sourceId, "process-death-download")
+                    .getByIdentity(identity.sourceId!!, "process-death-download")
                 assertNotNull(persistedTask)
                 assertEquals(DownloadTaskStatus.DOWNLOADING, persistedTask?.status)
                 val restartStore = RecordingDownloadStore(
