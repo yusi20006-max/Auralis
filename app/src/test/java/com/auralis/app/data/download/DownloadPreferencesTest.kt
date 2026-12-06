@@ -20,7 +20,7 @@ class DownloadPreferencesTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        preferences = DownloadPreferences.get(context)
+        preferences = DownloadPreferences(context)
         preferences.setMaxConcurrentDownloads(1)
         preferences.setWifiOnly(false)
         preferences.setAutoResume(true)
@@ -49,6 +49,9 @@ class DownloadPreferencesTest {
         assertFalse(persisted.getBoolean("auto_resume", true))
         assertTrue(preferences.current.wifiOnly)
         assertFalse(preferences.current.autoResume)
+        val reread = DownloadPreferences(context)
+        assertTrue(reread.current.wifiOnly)
+        assertFalse(reread.current.autoResume)
     }
 
     @Test

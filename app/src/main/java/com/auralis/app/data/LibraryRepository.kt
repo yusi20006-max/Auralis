@@ -324,13 +324,20 @@ class LibraryRepository internal constructor(
 
             pauseRequests.remove(identity)
             workerInterrupts.remove(identity)
-            downloadStore.resume(identity)
             val now = System.currentTimeMillis()
             val existing = taskDao.getByIdentity(sourceId, identity.remoteId)
             if (existing?.status == DownloadTaskStatus.DOWNLOADING ||
                 existing?.status == DownloadTaskStatus.QUEUED
             ) {
                 return@withLock existing
+            }
+            if (existing?.status in setOf(
+                    DownloadTaskStatus.PAUSED,
+                    DownloadTaskStatus.INTERRUPTED,
+                    DownloadTaskStatus.FAILED,
+                )
+            ) {
+                downloadStore.resume(identity)
             }
             val partialBytes = downloadStore.partialBytes(identity)
             val queued = existing?.copy(
@@ -426,7 +433,12 @@ class LibraryRepository internal constructor(
             sizeBytes = task.expectedSizeBytes,
             sha256 = task.expectedSha256,
         )
-        return downloadEpisodeOffline(task.identity(), episode, podcast)
+        return downloadEpisodeOfflineInternal(
+            task.identity(),
+            episode,
+            podcast,
+            requirePersistedTask = true,
+        )
     }
 
     suspend fun setDownloadPriority(identity: DownloadIdentity, priority: Int): Boolean =
@@ -551,6 +563,18 @@ class LibraryRepository internal constructor(
         identity: DownloadIdentity,
         catalogEpisode: CatalogEpisode,
         podcast: CatalogPodcast?,
+    ): Episode? = downloadEpisodeOfflineInternal(
+        identity,
+        catalogEpisode,
+        podcast,
+        requirePersistedTask = false,
+    )
+
+    private suspend fun downloadEpisodeOfflineInternal(
+        identity: DownloadIdentity,
+        catalogEpisode: CatalogEpisode,
+        podcast: CatalogPodcast?,
+        requirePersistedTask: Boolean,
     ): Episode? = withContext(Dispatchers.IO) {
         require(identity.remoteId == catalogEpisode.id) {
             "Download identity remoteId must match the catalog episode"
@@ -569,6 +593,21 @@ class LibraryRepository internal constructor(
         val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
         mutex.withLock {
             currentCoroutineContext().ensureActive()
+            // A worker may select a queued row just before Pause or Cancel wins the
+            // identity lock. Re-read Room under that same lock before starting I/O.
+            val latestTask = downloadTaskDao?.getByIdentity(identity.sourceId!!, identity.remoteId)
+            if (requirePersistedTask && (
+                    latestTask == null ||
+                        latestTask.status !in setOf(
+                            DownloadTaskStatus.QUEUED,
+                            DownloadTaskStatus.INTERRUPTED,
+                            DownloadTaskStatus.DOWNLOADING,
+                        )
+                    )
+            ) {
+                return@withLock null
+            }
+            if (latestTask?.status == DownloadTaskStatus.PAUSED) return@withLock null
             if (pauseRequests.contains(identity)) return@withLock null
             // Re-check after acquiring the identity lock: concurrent duplicate requests
             // converge on the first completed file and never download/write it twice.

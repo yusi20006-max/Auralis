@@ -319,6 +319,11 @@ class LibraryRepositoryTest {
         val identity = queued.identity()
 
         testRepository.cancelDownload(identity)
+        kotlinx.coroutines.withTimeout(5_000L) {
+            taskDao.observeAll().first { tasks ->
+                tasks.none { it.sourceId == identity.sourceId && it.remoteId == identity.remoteId }
+            }
+        }
 
         assertNull(taskDao.getByIdentity(identity.sourceId!!, identity.remoteId))
         assertTrue(store.cancelled.contains(identity))
@@ -339,6 +344,14 @@ class LibraryRepositoryTest {
         val identity = queued.identity()
 
         testRepository.pauseDownload(identity)
+        kotlinx.coroutines.withTimeout(5_000L) {
+            taskDao.observeAll().first { tasks ->
+                tasks.any {
+                    it.sourceId == identity.sourceId && it.remoteId == identity.remoteId &&
+                        it.status == DownloadTaskStatus.PAUSED
+                }
+            }
+        }
         assertEquals(
             DownloadTaskStatus.PAUSED,
             taskDao.getByIdentity(identity.sourceId!!, identity.remoteId)?.status,
@@ -366,6 +379,14 @@ class LibraryRepositoryTest {
         val identity = queued.identity()
 
         testRepository.pauseDownload(identity)
+        kotlinx.coroutines.withTimeout(5_000L) {
+            taskDao.observeAll().first { tasks ->
+                tasks.any {
+                    it.sourceId == identity.sourceId && it.remoteId == identity.remoteId &&
+                        it.status == DownloadTaskStatus.PAUSED
+                }
+            }
+        }
         val result = testRepository.downloadPersistedTask(queued)
 
         assertNull(result)
@@ -424,6 +445,11 @@ class LibraryRepositoryTest {
         assertNotNull(database.episodeDao().getById(added.id)?.localUri)
 
         testRepository.deleteDownload(added.id)
+        kotlinx.coroutines.withTimeout(5_000L) {
+            database.episodeDao().observeAll().first { rows ->
+                rows.any { it.id == added.id && it.localUri == null }
+            }
+        }
 
         val retained = database.episodeDao().getById(added.id)
         assertNotNull(retained)

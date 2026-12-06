@@ -13,7 +13,7 @@ data class DownloadSettings(
 )
 
 /** User-owned download policy persisted across app restarts. */
-class DownloadPreferences private constructor(context: Context) {
+class DownloadPreferences internal constructor(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val _settings = MutableStateFlow(readSettings())
