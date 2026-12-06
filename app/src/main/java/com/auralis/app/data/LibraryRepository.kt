@@ -373,6 +373,7 @@ class LibraryRepository internal constructor(
         val taskDao = downloadTaskDao ?: return
         for (task in taskDao.getAll()) {
             val identity = task.identity()
+            workerInterrupts.remove(identity)
             val now = System.currentTimeMillis()
             try {
                 if (downloadStore.hasLocalCopy(identity)) {
@@ -510,7 +511,10 @@ class LibraryRepository internal constructor(
             }
 
             currentCoroutineContext().ensureActive()
-            workerInterrupts.remove(identity)
+            if (workerInterrupts.contains(identity)) {
+                downloadStore.pause(identity)
+                return@withLock null
+            }
             downloadStore.resume(identity)
             if (pauseRequests.contains(identity)) {
                 downloadStore.pause(identity)
