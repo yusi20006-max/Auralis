@@ -82,6 +82,7 @@ class LibraryRepository internal constructor(
     // A single identity serializes its own requests; different sources never share a lock.
     private val downloadMutexes = ConcurrentHashMap<DownloadIdentity, Mutex>()
     private val workerInterrupts = ConcurrentHashMap.newKeySet<DownloadIdentity>()
+    private val pauseRequests = ConcurrentHashMap.newKeySet<DownloadIdentity>()
 
     suspend fun addLocalEpisode(
         uri: Uri,
@@ -196,21 +197,26 @@ class LibraryRepository internal constructor(
         downloadStore.hasLocalCopy(identity)
 
     fun pauseDownload(identity: DownloadIdentity) {
+        pauseRequests.add(identity)
         downloadStore.pause(identity)
+        val sourceId = identity.sourceId ?: return
+        val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
         scope.launch {
-            val task = downloadTaskDao?.getByIdentity(identity.sourceId ?: return@launch, identity.remoteId)
-                ?: return@launch
-            if (task.status != DownloadTaskStatus.COMPLETED) {
-                downloadTaskDao.updateState(
-                    task.sourceId,
-                    task.remoteId,
-                    DownloadTaskStatus.PAUSED,
-                    downloadStore.partialBytes(identity),
-                    task.expectedSizeBytes,
-                    null,
-                    null,
-                    System.currentTimeMillis(),
-                )
+            mutex.withLock {
+                val task = downloadTaskDao?.getByIdentity(sourceId, identity.remoteId)
+                if (task != null && task.status != DownloadTaskStatus.COMPLETED) {
+                    downloadTaskDao.updateState(
+                        sourceId,
+                        identity.remoteId,
+                        DownloadTaskStatus.PAUSED,
+                        downloadStore.partialBytes(identity),
+                        task.expectedSizeBytes,
+                        null,
+                        null,
+                        System.currentTimeMillis(),
+                    )
+                }
+                pauseRequests.remove(identity)
             }
         }
     }
@@ -448,6 +454,7 @@ class LibraryRepository internal constructor(
         val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
         mutex.withLock {
             currentCoroutineContext().ensureActive()
+            if (pauseRequests.contains(identity)) return@withLock null
             // Re-check after acquiring the identity lock: concurrent duplicate requests
             // converge on the first completed file and never download/write it twice.
             if (downloadStore.hasLocalCopy(identity)) {
@@ -492,6 +499,10 @@ class LibraryRepository internal constructor(
             currentCoroutineContext().ensureActive()
             workerInterrupts.remove(identity)
             downloadStore.resume(identity)
+            if (pauseRequests.contains(identity)) {
+                downloadStore.pause(identity)
+                return@withLock null
+            }
             val taskDao = downloadTaskDao
             val now = System.currentTimeMillis()
             val existingTask = taskDao?.getByIdentity(identity.sourceId!!, identity.remoteId)
