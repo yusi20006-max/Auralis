@@ -20,7 +20,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import com.auralis.app.R
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.DownloadTaskEntity
