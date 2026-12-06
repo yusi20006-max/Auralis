@@ -254,10 +254,25 @@ class LibraryRepository internal constructor(
             mutex.withLock {
                 pauseRequests.remove(identity)
                 workerInterrupts.remove(identity)
-                downloadStore.deleteExact(identity)
-                val episode = dao.getBySourceAndRemoteId(sourceId, identity.remoteId)
-                if (episode != null) dao.updateLocalUri(episode.id, null)
-                downloadTaskDao?.delete(sourceId, identity.remoteId)
+                if (downloadStore.deleteExact(identity)) {
+                    val episode = dao.getBySourceAndRemoteId(sourceId, identity.remoteId)
+                    if (episode != null) dao.updateLocalUri(episode.id, null)
+                    downloadTaskDao?.delete(sourceId, identity.remoteId)
+                } else {
+                    val task = downloadTaskDao?.getByIdentity(sourceId, identity.remoteId)
+                    if (task != null) {
+                        downloadTaskDao.updateState(
+                            sourceId,
+                            identity.remoteId,
+                            DownloadTaskStatus.FAILED,
+                            downloadStore.partialBytes(identity),
+                            task.expectedSizeBytes,
+                            "حذف فایل دانلودشده انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید.",
+                            null,
+                            System.currentTimeMillis(),
+                        )
+                    }
+                }
             }
         }
     }
