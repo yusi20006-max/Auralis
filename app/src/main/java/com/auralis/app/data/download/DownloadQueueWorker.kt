@@ -221,7 +221,7 @@ class DownloadQueueWorker(
                     }
                 },
                 onSettingsChanged = { settings, active ->
-                    if (settings.wifiOnly && !isWifiConnected(context)) {
+                    if (settings.wifiOnly && (!networkMonitorReady || !isWifiConnected(context))) {
                         active.forEach(repository::interruptDownload)
                     }
                 },
