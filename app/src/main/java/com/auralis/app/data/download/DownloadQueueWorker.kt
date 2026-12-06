@@ -93,40 +93,49 @@ class DownloadQueueWorker(
                 }
             },
             canStart = { task, _ ->
-                val networkAllowed = if (preferences.current.wifiOnly) {
-                    if (wifiPolicyWaitResult == null) {
-                        wifiPolicyWaitResult = withTimeoutOrNull(8 * 60_000L) {
-                            awaitAllowedNetwork(context, preferences)
-                        } ?: false
-                    }
-                    wifiPolicyWaitResult == true || !preferences.current.wifiOnly
-                } else {
-                    wifiPolicyWaitResult = null
-                    true
-                }
+                val latestTask = taskDao.getByIdentity(task.sourceId, task.remoteId)
                 val currentSettings = preferences.current
-                if (currentSettings.wifiOnly &&
-                    (!networkAllowed || !isWifiConnected(context))
+                if (latestTask == null ||
+                    latestTask.status !in setOf(DownloadTaskStatus.QUEUED, DownloadTaskStatus.INTERRUPTED) ||
+                    (latestTask.status == DownloadTaskStatus.INTERRUPTED && !currentSettings.autoResume)
                 ) {
                     false
                 } else {
-                    val freeBytes = runCatching {
-                        StatFs(context.filesDir.absolutePath).availableBytes
-                    }.getOrDefault(0L)
-                    if (freeBytes < currentSettings.minimumFreeSpaceBytes) {
-                        taskDao.updateState(
-                            task.sourceId,
-                            task.remoteId,
-                            DownloadTaskStatus.FAILED,
-                            task.bytesDownloaded,
-                            task.expectedSizeBytes,
-                            "فضای آزاد کمتر از حداقل تعیین‌شده است؛ پس از آزادسازی فضا دوباره تلاش کنید.",
-                            null,
-                            System.currentTimeMillis(),
-                        )
+                    val networkAllowed = if (currentSettings.wifiOnly) {
+                        if (wifiPolicyWaitResult == null) {
+                            wifiPolicyWaitResult = withTimeoutOrNull(8 * 60_000L) {
+                                awaitAllowedNetwork(context, preferences, latestTask)
+                            } ?: false
+                        }
+                        wifiPolicyWaitResult == true || !preferences.current.wifiOnly
+                    } else {
+                        wifiPolicyWaitResult = null
+                        true
+                    }
+                    val latestSettings = preferences.current
+                    if (latestSettings.wifiOnly &&
+                        (!networkAllowed || !isWifiConnected(context))
+                    ) {
                         false
                     } else {
-                        true
+                        val freeBytes = runCatching {
+                            StatFs(context.filesDir.absolutePath).availableBytes
+                        }.getOrDefault(0L)
+                        if (freeBytes < latestSettings.minimumFreeSpaceBytes) {
+                            taskDao.updateState(
+                                task.sourceId,
+                                task.remoteId,
+                                DownloadTaskStatus.FAILED,
+                                task.bytesDownloaded,
+                                task.expectedSizeBytes,
+                                "فضای آزاد کمتر از حداقل تعیین‌شده است؛ پس از آزادسازی فضا دوباره تلاش کنید.",
+                                null,
+                                System.currentTimeMillis(),
+                            )
+                            false
+                        } else {
+                            true
+                        }
                     }
                 }
             },
@@ -190,18 +199,25 @@ class DownloadQueueWorker(
     private suspend fun awaitAllowedNetwork(
         context: Context,
         preferences: DownloadPreferences,
+        task: DownloadTaskEntity,
     ): Boolean = coroutineScope {
         while (preferences.current.wifiOnly && !isWifiConnected(context)) {
             val wifiAvailable = async { awaitWifi(context) }
-            val mobileDataAllowed = async {
-                preferences.settings.first { !it.wifiOnly }
+            val policyChanged = async {
+                preferences.settings.first {
+                    !it.wifiOnly ||
+                        (task.status == DownloadTaskStatus.INTERRUPTED && !it.autoResume)
+                }
             }
             val canProceed = select<Boolean> {
                 wifiAvailable.onAwait { it }
-                mobileDataAllowed.onAwait { true }
+                policyChanged.onAwait {
+                    !preferences.current.wifiOnly &&
+                        !(task.status == DownloadTaskStatus.INTERRUPTED && !preferences.current.autoResume)
+                }
             }
             wifiAvailable.cancel()
-            mobileDataAllowed.cancel()
+            policyChanged.cancel()
             if (!canProceed) return@coroutineScope false
         }
         true
