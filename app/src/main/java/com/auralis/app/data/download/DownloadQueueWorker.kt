@@ -19,12 +19,20 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.selects.onAwait
+import kotlinx.coroutines.selects.select
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.resume
 import java.util.concurrent.TimeUnit
 
 object DownloadQueueScheduler {
@@ -83,13 +91,15 @@ class DownloadQueueWorker(
                 }
             },
             canStart = { task, settings ->
-                if (settings.wifiOnly && !isWifiConnected(context)) {
+                if (settings.wifiOnly) awaitAllowedNetwork(context, preferences)
+                val currentSettings = preferences.current
+                if (currentSettings.wifiOnly && !isWifiConnected(context)) {
                     false
                 } else {
                     val freeBytes = runCatching {
                         StatFs(context.filesDir.absolutePath).availableBytes
                     }.getOrDefault(Long.MAX_VALUE)
-                    if (freeBytes < settings.minimumFreeSpaceBytes) {
+                    if (freeBytes < currentSettings.minimumFreeSpaceBytes) {
                         taskDao.updateState(
                             task.sourceId,
                             task.remoteId,
@@ -153,6 +163,55 @@ class DownloadQueueWorker(
         val retryDelay = ((retryAt ?: 0L) - System.currentTimeMillis()).coerceIn(0L, 5 * 60_000L)
         if (retryDelay > 0L) delay(retryDelay)
         return Result.retry()
+    }
+
+    private suspend fun awaitAllowedNetwork(
+        context: Context,
+        preferences: DownloadPreferences,
+    ) = coroutineScope {
+        while (preferences.current.wifiOnly && !isWifiConnected(context)) {
+            val wifiAvailable = async { awaitWifi(context) }
+            val mobileDataAllowed = async {
+                preferences.settings.drop(1).first { !it.wifiOnly }
+            }
+            select<Unit> {
+                wifiAvailable.onAwait { }
+                mobileDataAllowed.onAwait { }
+            }
+            wifiAvailable.cancel()
+            mobileDataAllowed.cancel()
+        }
+    }
+
+    private suspend fun awaitWifi(context: Context): Boolean {
+        if (isWifiConnected(context)) return true
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        return suspendCancellableCoroutine { continuation ->
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onCapabilitiesChanged(
+                    network: android.net.Network,
+                    capabilities: NetworkCapabilities,
+                ) {
+                    if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                        continuation.isActive
+                    ) {
+                        continuation.resume(true)
+                    }
+                }
+            }
+            try {
+                manager.registerDefaultNetworkCallback(callback)
+                continuation.invokeOnCancellation {
+                    runCatching { manager.unregisterNetworkCallback(callback) }
+                }
+                if (isWifiConnected(context) && continuation.isActive) {
+                    runCatching { manager.unregisterNetworkCallback(callback) }
+                    continuation.resume(true)
+                }
+            } catch (_: Exception) {
+                continuation.resume(false)
+            }
+        }
     }
 
     private fun isWifiConnected(context: Context): Boolean {
