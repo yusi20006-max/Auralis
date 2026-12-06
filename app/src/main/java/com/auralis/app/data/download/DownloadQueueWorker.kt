@@ -103,11 +103,25 @@ class DownloadQueueWorker(
                 } else {
                     val networkAllowed = if (currentSettings.wifiOnly) {
                         if (wifiPolicyWaitResult == null) {
-                            wifiPolicyWaitResult = withTimeoutOrNull(8 * 60_000L) {
+                            val waitResult = withTimeoutOrNull(8 * 60_000L) {
                                 awaitAllowedNetwork(context, preferences, latestTask)
                             } ?: false
+                            wifiPolicyWaitResult = when {
+                                waitResult -> true
+                                latestTask.status == DownloadTaskStatus.INTERRUPTED &&
+                                    !preferences.current.autoResume -> null
+                                else -> false
+                            }
+                            if (latestTask.status == DownloadTaskStatus.INTERRUPTED &&
+                                !preferences.current.autoResume
+                            ) {
+                                false
+                            } else {
+                                wifiPolicyWaitResult == true || !preferences.current.wifiOnly
+                            }
+                        } else {
+                            wifiPolicyWaitResult == true || !preferences.current.wifiOnly
                         }
-                        wifiPolicyWaitResult == true || !preferences.current.wifiOnly
                     } else {
                         wifiPolicyWaitResult = null
                         true
