@@ -447,6 +447,10 @@ class LibraryRepositoryTest {
 
         assertNotNull(downloaded)
         assertEquals(1, store.resumeCalls.get())
+        assertFalse(testRepository.downloadSpeeds.value.containsKey(DownloadIdentity(
+            CatalogConfig.SOURCE_ID,
+            sampleEpisode.id,
+        )))
         assertEquals(DownloadTaskStatus.COMPLETED, taskDao.getByIdentity(
             CatalogConfig.SOURCE_ID,
             sampleEpisode.id,
