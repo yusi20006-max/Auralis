@@ -138,6 +138,10 @@ class PrivateDownloadStore(
         }
     }
 
+    override fun resume(identity: DownloadIdentity) {
+        pauseFlags[identity]?.set(false)
+    }
+
     override fun partialBytes(identity: DownloadIdentity): Long =
         partialFileForIdentity(identity.sourceId, identity.remoteId).takeIf { it.isFile }?.length() ?: 0L
 
