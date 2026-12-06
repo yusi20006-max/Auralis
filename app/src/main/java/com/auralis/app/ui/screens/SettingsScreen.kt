@@ -119,7 +119,7 @@ fun SettingsScreen(
                         FilterChip(
                             selected = downloadSettings.maxConcurrentDownloads == count,
                             onClick = { onConcurrencyChange(count) },
-                            label = { Text(count.toString()) },
+                            label = { Text(listOf("۱", "۲", "۳")[count - 1]) },
                         )
                     }
                 }

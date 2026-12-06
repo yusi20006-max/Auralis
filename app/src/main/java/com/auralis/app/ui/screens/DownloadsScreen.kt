@@ -272,13 +272,13 @@ private fun DownloadTaskCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "\${formatBytes(task.bytesDownloaded)} / \${total?.let(::formatBytes) ?: "—"}",
+                    text = "${formatBytes(task.bytesDownloaded)} / ${total?.let(::formatBytes) ?: "—"}",
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.Caption,
                 )
                 if (speedBytesPerSecond > 0L && task.status == DownloadTaskStatus.DOWNLOADING) {
                     Text(
-                        text = "\${formatBytes(speedBytesPerSecond)}/s",
+                        text = "${formatBytes(speedBytesPerSecond)}/s",
                         color = AuralisColors.TextTertiary,
                         fontSize = AuralisTypeScale.Caption,
                     )
