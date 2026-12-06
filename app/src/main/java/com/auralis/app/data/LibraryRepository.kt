@@ -239,6 +239,8 @@ class LibraryRepository internal constructor(
         scope.launch {
             mutex.withLock {
                 downloadStore.deleteExact(identity)
+                val episode = dao.getBySourceAndRemoteId(sourceId, identity.remoteId)
+                if (episode != null) dao.updateLocalUri(episode.id, null)
                 downloadTaskDao?.delete(sourceId, identity.remoteId)
             }
         }
@@ -815,6 +817,7 @@ class LibraryRepository internal constructor(
                 // Keep the database URI unless the exact source-owned file is removed.
                 if (downloadStore.deleteExact(identity)) {
                     dao.updateLocalUri(episodeId, null)
+                    downloadTaskDao?.delete(sourceId, remoteId)
                 }
             }
         }
