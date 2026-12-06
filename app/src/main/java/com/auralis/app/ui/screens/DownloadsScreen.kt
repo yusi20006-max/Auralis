@@ -1,6 +1,11 @@
 package com.auralis.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -244,17 +249,51 @@ private fun DownloadTaskCard(
                 .padding(AuralisSpacing.X4),
             verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
         ) {
-            Text(
-                text = task.title,
-                color = AuralisColors.TextPrimary,
-                fontSize = AuralisTypeScale.BodyLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = task.podcastName,
-                color = AuralisColors.TextSecondary,
-                fontSize = AuralisTypeScale.Caption,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
+            ) {
+                if (!task.artworkUri.isNullOrBlank()) {
+                    AsyncImage(
+                        model = task.artworkUri,
+                        contentDescription = "تصویر ${task.podcastName}",
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(AuralisCorners.Card)),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(AuralisCorners.Card))
+                            .background(AuralisColors.SurfaceElevated),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = task.podcastName.take(1),
+                            color = AuralisColors.TextSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(AuralisSpacing.Base),
+                ) {
+                    Text(
+                        text = task.title,
+                        color = AuralisColors.TextPrimary,
+                        fontSize = AuralisTypeScale.BodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = task.podcastName,
+                        color = AuralisColors.TextSecondary,
+                        fontSize = AuralisTypeScale.Caption,
+                    )
+                }
+            }
             Text(
                 text = statusLabel(task.status),
                 color = if (task.status == DownloadTaskStatus.FAILED) AuralisColors.Error else AuralisColors.PrimaryBlue,
