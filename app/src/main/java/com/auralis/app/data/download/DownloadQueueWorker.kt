@@ -22,7 +22,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.selects.onAwait
@@ -172,7 +171,7 @@ class DownloadQueueWorker(
         while (preferences.current.wifiOnly && !isWifiConnected(context)) {
             val wifiAvailable = async { awaitWifi(context) }
             val mobileDataAllowed = async {
-                preferences.settings.drop(1).first { !it.wifiOnly }
+                preferences.settings.first { !it.wifiOnly }
             }
             val canProceed = select<Boolean> {
                 wifiAvailable.onAwait { it }
