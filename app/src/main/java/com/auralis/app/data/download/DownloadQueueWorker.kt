@@ -207,10 +207,12 @@ class DownloadQueueWorker(
         )
 
         if (!engine.run()) return Result.success()
-        val retryAt = taskDao.getAll()
-            .filter { it.status == DownloadTaskStatus.INTERRUPTED }
-            .mapNotNull { it.retryAfterEpochMillis }
-            .minOrNull()
+        val retryTasks = taskDao.getAll().filter { it.status == DownloadTaskStatus.INTERRUPTED }
+        val retryAt = if (retryTasks.any { it.retryAfterEpochMillis == null }) {
+            null
+        } else {
+            retryTasks.mapNotNull { it.retryAfterEpochMillis }.minOrNull()
+        }
         val retryDelay = ((retryAt ?: 0L) - System.currentTimeMillis()).coerceIn(0L, 5 * 60_000L)
         if (retryDelay > 0L) delay(retryDelay)
         return Result.retry()
