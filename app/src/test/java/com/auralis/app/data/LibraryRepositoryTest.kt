@@ -351,6 +351,7 @@ class LibraryRepositoryTest {
         val downloaded = testRepository.downloadPersistedTask(queued)
 
         assertNotNull(downloaded)
+        assertEquals(1, store.resumeCalls.get())
         assertEquals(DownloadTaskStatus.COMPLETED, taskDao.getByIdentity(
             CatalogConfig.SOURCE_ID,
             sampleEpisode.id,
@@ -833,6 +834,7 @@ class LibraryRepositoryTest {
         private val completedBytesValue: Long = 0L,
         private val resumablePartial: Boolean = false,
     ) : DownloadStore {
+        val resumeCalls = AtomicInteger()
         val completed = ConcurrentHashMap.newKeySet<DownloadIdentity>()
         val cancelled = ConcurrentHashMap.newKeySet<DownloadIdentity>()
         private val failures = ConcurrentHashMap.newKeySet<DownloadIdentity>().apply { addAll(failNext) }
@@ -846,6 +848,7 @@ class LibraryRepositoryTest {
         override fun cancel(identity: DownloadIdentity) { cancelled.add(identity) }
         override fun partialBytes(identity: DownloadIdentity): Long = partialBytesValue
         override fun completedBytes(identity: DownloadIdentity): Long = completedBytesValue
+        override fun resume(identity: DownloadIdentity) { resumeCalls.incrementAndGet() }
         override fun hasResumablePartial(
             identity: DownloadIdentity,
             url: String,
