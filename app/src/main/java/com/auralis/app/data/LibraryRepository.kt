@@ -578,7 +578,7 @@ class LibraryRepository internal constructor(
                 return@withLock null
             }
             downloadStore.resume(identity)
-            if (pauseRequests.contains(identity)) {
+            if (workerInterrupts.contains(identity) || pauseRequests.contains(identity)) {
                 downloadStore.pause(identity)
                 return@withLock null
             }
