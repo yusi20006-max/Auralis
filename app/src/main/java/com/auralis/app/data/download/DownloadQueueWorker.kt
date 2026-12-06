@@ -82,6 +82,7 @@ class DownloadQueueWorker(
         repository.reconcileDownloadTasks()
         createNotificationChannel(context)
         val foregroundStarted = AtomicBoolean(false)
+        var wifiPolicyWaitResult: Boolean? = null
 
         val engine = DownloadQueueEngine(
             settings = preferences.settings,
@@ -93,10 +94,14 @@ class DownloadQueueWorker(
             },
             canStart = { task, settings ->
                 val networkAllowed = if (preferences.current.wifiOnly) {
-                    withTimeoutOrNull(8 * 60_000L) {
-                        awaitAllowedNetwork(context, preferences)
-                    } ?: false
+                    if (wifiPolicyWaitResult == null) {
+                        wifiPolicyWaitResult = withTimeoutOrNull(8 * 60_000L) {
+                            awaitAllowedNetwork(context, preferences)
+                        } ?: false
+                    }
+                    wifiPolicyWaitResult == true || !preferences.current.wifiOnly
                 } else {
+                    wifiPolicyWaitResult = null
                     true
                 }
                 val currentSettings = preferences.current
