@@ -75,6 +75,25 @@ class DownloadTaskDaoTest {
     }
 
     @Test
+    fun updatingPriorityChangesNextQueueOrderWithoutChangingTaskIdentity() = runBlocking {
+        val now = System.currentTimeMillis()
+        dao.upsert(task(remoteId = "normal", priority = 0, createdAt = now))
+        dao.upsert(task(remoteId = "urgent", priority = 1, createdAt = now + 1))
+
+        dao.updatePriority(
+            sourceId = "catalog:auralis",
+            remoteId = "normal",
+            priority = 10,
+            updatedAtEpochMs = now + 2,
+        )
+
+        val ordered = dao.observeAll().first()
+        assertEquals(listOf("normal", "urgent"), ordered.map { it.remoteId })
+        assertNotNull(dao.getByIdentity("catalog:auralis", "normal"))
+        assertNotNull(dao.getByIdentity("catalog:auralis", "urgent"))
+    }
+
+    @Test
     fun updateStatePersistsPauseAndErrorMetadata() = runBlocking {
         val original = task()
         dao.upsert(original)
