@@ -252,6 +252,8 @@ class LibraryRepository internal constructor(
         val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
         scope.launch {
             mutex.withLock {
+                pauseRequests.remove(identity)
+                workerInterrupts.remove(identity)
                 downloadStore.deleteExact(identity)
                 val episode = dao.getBySourceAndRemoteId(sourceId, identity.remoteId)
                 if (episode != null) dao.updateLocalUri(episode.id, null)
