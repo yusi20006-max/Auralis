@@ -485,6 +485,7 @@ class LibraryRepository internal constructor(
                 return@withLock downloaded
             }
 
+            downloadStore.resume(identity)
             val taskDao = downloadTaskDao
             val now = System.currentTimeMillis()
             val existingTask = taskDao?.getByIdentity(identity.sourceId!!, identity.remoteId)
