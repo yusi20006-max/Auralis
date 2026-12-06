@@ -293,6 +293,7 @@ class LibraryRepository internal constructor(
             }
 
             pauseRequests.remove(identity)
+            workerInterrupts.remove(identity)
             downloadStore.resume(identity)
             val now = System.currentTimeMillis()
             val existing = taskDao.getByIdentity(sourceId, identity.remoteId)
@@ -348,6 +349,7 @@ class LibraryRepository internal constructor(
                 ?: return@withLock false
             if (task.status == DownloadTaskStatus.COMPLETED) return@withLock false
             pauseRequests.remove(identity)
+            workerInterrupts.remove(identity)
             downloadStore.resume(identity)
             taskDao.updateState(
                 sourceId,
