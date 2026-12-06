@@ -86,6 +86,27 @@ class DownloadQueueEngineTest {
     }
 
     @Test
+    fun autoResumeOffDoesNotRunInterruptedItems() = runBlocking {
+        val settings = MutableStateFlow(DownloadSettings(autoResume = false))
+        val queued = task("queued-item")
+        val interrupted = task("interrupted-item").copy(status = DownloadTaskStatus.INTERRUPTED)
+        val executed = mutableListOf<String>()
+        val engine = DownloadQueueEngine(
+            settings = settings,
+            loadPending = { listOf(queued, interrupted).filter {
+                it.status == DownloadTaskStatus.QUEUED ||
+                    (settings.value.autoResume && it.status == DownloadTaskStatus.INTERRUPTED)
+            } },
+            canStart = { _, _ -> true },
+            execute = { executed += it.remoteId },
+            hasRetryablePending = { false },
+        )
+
+        assertEquals(false, engine.run())
+        assertEquals(listOf("queued-item"), executed)
+    }
+
+    @Test
     fun networkPolicyChangeNotifiesSchedulerAboutActiveIdentities() = runBlocking {
         val settings = MutableStateFlow(DownloadSettings(maxConcurrentDownloads = 1))
         val started = CompletableDeferred<Unit>()
