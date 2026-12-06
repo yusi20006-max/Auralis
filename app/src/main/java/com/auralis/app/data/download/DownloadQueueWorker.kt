@@ -26,11 +26,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.selects.onAwait
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import java.util.concurrent.TimeUnit
 
@@ -79,7 +81,7 @@ class DownloadQueueWorker(
 
         repository.reconcileDownloadTasks()
         createNotificationChannel(context)
-        setForeground(foregroundInfo(context, "مدیریت صف دانلود"))
+        val foregroundStarted = AtomicBoolean(false)
 
         val engine = DownloadQueueEngine(
             settings = preferences.settings,
@@ -90,9 +92,15 @@ class DownloadQueueWorker(
                 }
             },
             canStart = { task, settings ->
-                if (settings.wifiOnly) awaitAllowedNetwork(context, preferences)
+                val networkAllowed = if (preferences.current.wifiOnly) {
+                    withTimeoutOrNull(8 * 60_000L) {
+                        awaitAllowedNetwork(context, preferences)
+                    } ?: false
+                } else {
+                    true
+                }
                 val currentSettings = preferences.current
-                if (currentSettings.wifiOnly && !isWifiConnected(context)) {
+                if (!networkAllowed || (currentSettings.wifiOnly && !isWifiConnected(context))) {
                     false
                 } else {
                     val freeBytes = runCatching {
@@ -116,6 +124,9 @@ class DownloadQueueWorker(
                 }
             },
             execute = { task ->
+                if (foregroundStarted.compareAndSet(false, true)) {
+                    setForeground(foregroundInfo(context, "در حال دریافت فایل‌ها"))
+                }
                 val identity = task.identity()
                 activeIdentities.add(identity)
                 try {
@@ -167,7 +178,7 @@ class DownloadQueueWorker(
     private suspend fun awaitAllowedNetwork(
         context: Context,
         preferences: DownloadPreferences,
-    ) = coroutineScope {
+    ): Boolean = coroutineScope {
         while (preferences.current.wifiOnly && !isWifiConnected(context)) {
             val wifiAvailable = async { awaitWifi(context) }
             val mobileDataAllowed = async {
@@ -179,8 +190,9 @@ class DownloadQueueWorker(
             }
             wifiAvailable.cancel()
             mobileDataAllowed.cancel()
-            if (!canProceed) return@coroutineScope
+            if (!canProceed) return@coroutineScope false
         }
+        true
     }
 
     private suspend fun awaitWifi(context: Context): Boolean {
