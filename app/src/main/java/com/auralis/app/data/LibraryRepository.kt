@@ -20,6 +20,8 @@ import com.auralis.app.data.download.InsufficientSpaceException
 import com.auralis.app.data.download.DownloadIntegrityException
 import com.auralis.app.data.download.PrivateDownloadStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -444,6 +446,7 @@ class LibraryRepository internal constructor(
 
         val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
         mutex.withLock {
+            currentCoroutineContext().ensureActive()
             // Re-check after acquiring the identity lock: concurrent duplicate requests
             // converge on the first completed file and never download/write it twice.
             if (downloadStore.hasLocalCopy(identity)) {
@@ -485,6 +488,7 @@ class LibraryRepository internal constructor(
                 return@withLock downloaded
             }
 
+            currentCoroutineContext().ensureActive()
             downloadStore.resume(identity)
             val taskDao = downloadTaskDao
             val now = System.currentTimeMillis()
@@ -525,6 +529,7 @@ class LibraryRepository internal constructor(
             _downloadProgress.update { it + (identity to 0f) }
             var lastPersistedPercent = -1
             try {
+                currentCoroutineContext().ensureActive()
                 val fileUri = downloadStore.download(
                     identity = identity,
                     url = url,
