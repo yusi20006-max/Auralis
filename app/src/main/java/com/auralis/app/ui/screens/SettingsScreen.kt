@@ -1,6 +1,7 @@
 package com.auralis.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -253,6 +254,7 @@ private fun SettingsToggleRow(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
+                modifier = Modifier.clickable { onCheckedChange(!checked) },
                 text = title,
                 color = AuralisColors.TextPrimary,
                 fontSize = AuralisTypeScale.BodyMedium,

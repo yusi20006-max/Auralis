@@ -225,6 +225,7 @@ private fun ProfileRow(
         ) {
             Column {
                 Text(
+                    modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
                     text = title,
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyMedium,
