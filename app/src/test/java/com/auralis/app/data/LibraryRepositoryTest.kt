@@ -362,6 +362,30 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun deletingCompletedDownloadRemovesTaskButKeepsLibraryMembership() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val added = testRepository.addToLibrary(sampleEpisode, samplePodcast)
+        val downloaded = testRepository.downloadEpisodeOffline(sampleEpisode, samplePodcast)
+        assertNotNull(downloaded)
+        assertNotNull(database.episodeDao().getById(added.id)?.localUri)
+
+        testRepository.deleteDownload(added.id)
+
+        val retained = database.episodeDao().getById(added.id)
+        assertNotNull(retained)
+        assertTrue(retained!!.isInLibrary)
+        assertNull(retained.localUri)
+        assertNull(taskDao.getByIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id))
+    }
+
+    @Test
     fun persistedTaskRunnerCompletesQueuedTaskWithoutLibraryMembership() = runBlocking {
         val taskDao = database.downloadTaskDao()
         val store = RecordingDownloadStore()
