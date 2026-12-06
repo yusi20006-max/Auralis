@@ -33,11 +33,18 @@ internal class DownloadQueueEngine(
                 .filterNot { it.identity() in attempted }
                 .toMutableList()
 
-            while (active.size < current.maxConcurrentDownloads && pending.isNotEmpty()) {
+            while (pending.isNotEmpty()) {
+                val launchSettings = settings.value
+                if (active.size >= launchSettings.maxConcurrentDownloads) break
                 val task = pending.removeAt(0)
+                if (task.status == com.auralis.app.data.db.DownloadTaskStatus.INTERRUPTED &&
+                    !launchSettings.autoResume
+                ) {
+                    continue
+                }
                 val identity = task.identity()
                 attempted += identity
-                if (canStart(task, current)) {
+                if (canStart(task, launchSettings)) {
                     active[identity] = async(Dispatchers.IO) { execute(task) }
                 }
             }
