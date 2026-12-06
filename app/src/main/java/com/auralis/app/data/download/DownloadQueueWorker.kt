@@ -27,6 +27,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.selects.onAwait
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
+import com.auralis.app.data.download.DownloadStoragePolicy
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.DownloadTaskEntity
@@ -135,7 +136,7 @@ class DownloadQueueWorker(
                         val freeBytes = runCatching {
                             StatFs(context.filesDir.absolutePath).availableBytes
                         }.getOrDefault(0L)
-                        if (freeBytes < latestSettings.minimumFreeSpaceBytes) {
+                        if (!DownloadStoragePolicy.hasEnoughFreeSpace(freeBytes, latestSettings.minimumFreeSpaceBytes)) {
                             taskDao.updateState(
                                 task.sourceId,
                                 task.remoteId,
