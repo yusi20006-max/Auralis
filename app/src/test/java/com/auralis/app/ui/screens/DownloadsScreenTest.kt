@@ -1,7 +1,5 @@
 package com.auralis.app.ui.screens
 
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -112,6 +110,53 @@ class DownloadsScreenTest {
         composeRule.onNodeWithText("خطادار").performClick()
         composeRule.onNodeWithText("Failed episode").assertExists()
         composeRule.onNodeWithText("Queued episode").assertDoesNotExist()
+    }
+
+    @Test
+    fun pausedTaskExposesResumeAction() {
+        val paused = task("paused", DownloadTaskStatus.PAUSED, "Paused episode")
+        val resumeCalls = AtomicInteger()
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = listOf(paused),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = false,
+                isOffline = false,
+                onBack = {},
+                onPause = {},
+                onResume = { resumeCalls.incrementAndGet() },
+                onRetry = {},
+                onDelete = {},
+                onPriorityChange = { _, _ -> },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+        composeRule.onNodeWithText("ادامه").performClick()
+        composeRule.runOnIdle { assertEquals(1, resumeCalls.get()) }
+    }
+
+    @Test
+    fun loadingStateIsShownBeforeRoomEmitsTheQueue() {
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = emptyList(),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = true,
+                isOffline = false,
+                onBack = {},
+                onPause = {},
+                onResume = {},
+                onRetry = {},
+                onDelete = {},
+                onPriorityChange = { _, _ -> },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+        composeRule.onNodeWithText("در حال بارگذاری دانلودها…").assertExists()
     }
 
     @Test

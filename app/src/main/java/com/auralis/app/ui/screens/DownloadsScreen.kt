@@ -262,7 +262,7 @@ private fun DownloadTaskCard(
                 fontWeight = FontWeight.Medium,
             )
             LinearProgressIndicator(
-                progress = progress,
+                progress = { progress },
                 modifier = Modifier.fillMaxWidth(),
                 color = AuralisColors.PrimaryBlue,
                 trackColor = AuralisColors.SurfaceElevated,

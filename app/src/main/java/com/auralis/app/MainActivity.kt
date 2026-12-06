@@ -45,6 +45,7 @@ import androidx.media3.session.SessionToken
 import com.auralis.app.BuildConfig
 import com.auralis.app.data.Episode
 import com.auralis.app.data.LibraryRepository
+import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadPreferences
@@ -346,7 +347,7 @@ class MainActivity : ComponentActivity() {
             AuralisTheme {
                 val episodes by libraryRepository.episodes.collectAsState()
                 val libraryEpisodes by libraryRepository.libraryEpisodes.collectAsState()
-                val downloadTasks by libraryRepository.downloadTasks.collectAsState(initial = emptyList())
+                val downloadTasks by libraryRepository.downloadTasks.collectAsState(initial = null as List<DownloadTaskEntity>?)
                 val downloadSpeeds by libraryRepository.downloadSpeeds.collectAsState()
                 val downloadPreferences = remember { DownloadPreferences.get(applicationContext) }
                 val downloadSettings by downloadPreferences.settings.collectAsState()
@@ -434,10 +435,10 @@ class MainActivity : ComponentActivity() {
                         }
                         showDownloads -> {
                             DownloadsScreen(
-                                tasks = downloadTasks,
+                                tasks = downloadTasks.orEmpty(),
                                 episodes = episodes,
                                 speeds = downloadSpeeds,
-                                isLoading = false,
+                                isLoading = downloadTasks == null,
                                 isOffline = !networkAvailable,
                                 onBack = { showDownloads = false },
                                 onPause = { identity -> libraryRepository.pauseDownload(identity) },

@@ -487,7 +487,7 @@ class LibraryRepositoryTest {
     }
 
     @Test
-    fun completedDownloadLifecycleIsPersistedWithoutAddingLibraryMembership() = runBlocking {
+    fun completedDownloadCanBeExplicitlyAddedToLibraryWithoutDuplicates() = runBlocking {
         val store = RecordingDownloadStore()
         val taskDao = database.downloadTaskDao()
         val testRepository = LibraryRepository(
@@ -509,6 +509,15 @@ class LibraryRepositoryTest {
         assertEquals(false, database.episodeDao()
             .getBySourceAndRemoteId(CatalogConfig.SOURCE_ID, sampleEpisode.id)?.isInLibrary)
         assertTrue(testRepository.libraryEpisodes.first().isEmpty())
+
+        val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id)
+        assertTrue(testRepository.addDownloadedTaskToLibrary(identity))
+        assertEquals(true, database.episodeDao()
+            .getBySourceAndRemoteId(CatalogConfig.SOURCE_ID, sampleEpisode.id)?.isInLibrary)
+        assertEquals(1, testRepository.libraryEpisodes.first { it.size == 1 }.size)
+
+        assertTrue(testRepository.addDownloadedTaskToLibrary(identity))
+        assertEquals(1, testRepository.libraryEpisodes.first { it.size == 1 }.size)
     }
 
     @Test
