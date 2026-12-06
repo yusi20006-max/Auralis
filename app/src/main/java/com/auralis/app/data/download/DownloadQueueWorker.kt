@@ -174,12 +174,13 @@ class DownloadQueueWorker(
             val mobileDataAllowed = async {
                 preferences.settings.drop(1).first { !it.wifiOnly }
             }
-            select<Unit> {
-                wifiAvailable.onAwait { }
-                mobileDataAllowed.onAwait { }
+            val canProceed = select<Boolean> {
+                wifiAvailable.onAwait { it }
+                mobileDataAllowed.onAwait { true }
             }
             wifiAvailable.cancel()
             mobileDataAllowed.cancel()
+            if (!canProceed) return@coroutineScope
         }
     }
 
@@ -195,6 +196,7 @@ class DownloadQueueWorker(
                     if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
                         continuation.isActive
                     ) {
+                        runCatching { manager.unregisterNetworkCallback(this) }
                         continuation.resume(true)
                     }
                 }
