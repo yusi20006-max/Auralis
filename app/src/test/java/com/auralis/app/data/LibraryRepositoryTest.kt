@@ -306,6 +306,33 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun resumingPausedTaskReturnsItToQueueAndClearsPauseSignal() = runBlocking {
+        val store = RecordingDownloadStore()
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val queued = testRepository.enqueueDownload(sampleEpisode, samplePodcast)!!
+        val identity = queued.identity()
+
+        testRepository.pauseDownload(identity)
+        assertEquals(
+            DownloadTaskStatus.PAUSED,
+            taskDao.getByIdentity(identity.sourceId!!, identity.remoteId)?.status,
+        )
+
+        assertTrue(testRepository.resumeDownloadTask(identity))
+        assertEquals(
+            DownloadTaskStatus.QUEUED,
+            taskDao.getByIdentity(identity.sourceId, identity.remoteId)?.status,
+        )
+        assertEquals(1, store.resumeCalls.get())
+    }
+
+    @Test
     fun pausingQueuedTaskPreventsWorkerFromStartingIt() = runBlocking {
         val store = RecordingDownloadStore()
         val taskDao = database.downloadTaskDao()
