@@ -78,6 +78,7 @@ class LibraryRepository internal constructor(
 
     // A single identity serializes its own requests; different sources never share a lock.
     private val downloadMutexes = ConcurrentHashMap<DownloadIdentity, Mutex>()
+    private val workerInterrupts = ConcurrentHashMap.newKeySet<DownloadIdentity>()
 
     suspend fun addLocalEpisode(
         uri: Uri,
@@ -213,23 +214,8 @@ class LibraryRepository internal constructor(
 
     /** Stop an in-flight worker without deleting its partial; auto-resume policy is applied by the scheduler. */
     fun interruptDownload(identity: DownloadIdentity) {
+        workerInterrupts.add(identity)
         downloadStore.pause(identity)
-        scope.launch {
-            val sourceId = identity.sourceId ?: return@launch
-            val task = downloadTaskDao?.getByIdentity(sourceId, identity.remoteId) ?: return@launch
-            if (task.status != DownloadTaskStatus.COMPLETED) {
-                downloadTaskDao.updateState(
-                    sourceId,
-                    identity.remoteId,
-                    DownloadTaskStatus.INTERRUPTED,
-                    downloadStore.partialBytes(identity),
-                    task.expectedSizeBytes,
-                    "دانلود موقتاً متوقف شد؛ امکان ادامه پس از اتصال دوباره وجود دارد.",
-                    null,
-                    System.currentTimeMillis(),
-                )
-            }
-        }
     }
 
     fun cancelDownload(identity: DownloadIdentity) {
@@ -567,11 +553,17 @@ class LibraryRepository internal constructor(
                     completedBytes, catalogEpisode.sizeBytes ?: completedBytes, null, null,
                     System.currentTimeMillis(),
                 )
+                workerInterrupts.remove(identity)
                 downloaded
             } catch (_: DownloadPausedException) {
+                val workerInterrupted = workerInterrupts.remove(identity)
                 taskDao?.updateState(
-                    identity.sourceId!!, identity.remoteId, DownloadTaskStatus.PAUSED,
-                    downloadStore.partialBytes(identity), catalogEpisode.sizeBytes, null, null,
+                    identity.sourceId!!, identity.remoteId,
+                    if (workerInterrupted) DownloadTaskStatus.INTERRUPTED else DownloadTaskStatus.PAUSED,
+                    downloadStore.partialBytes(identity),
+                    catalogEpisode.sizeBytes,
+                    if (workerInterrupted) "دانلود موقتاً متوقف شد؛ پس از اتصال دوباره قابل ادامه است." else null,
+                    null,
                     System.currentTimeMillis(),
                 )
                 _downloadErrors.update { it - identity }
