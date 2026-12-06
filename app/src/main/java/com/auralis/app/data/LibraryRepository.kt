@@ -71,6 +71,9 @@ class LibraryRepository internal constructor(
     private val _downloadProgress = MutableStateFlow<Map<DownloadIdentity, Float>>(emptyMap())
     val downloadProgress: StateFlow<Map<DownloadIdentity, Float>> = _downloadProgress.asStateFlow()
 
+    private val _downloadSpeeds = MutableStateFlow<Map<DownloadIdentity, Long>>(emptyMap())
+    val downloadSpeeds: StateFlow<Map<DownloadIdentity, Long>> = _downloadSpeeds.asStateFlow()
+
     private val _downloadErrors = MutableStateFlow<Map<DownloadIdentity, String>>(emptyMap())
     val downloadErrors: StateFlow<Map<DownloadIdentity, String>> = _downloadErrors.asStateFlow()
 
@@ -599,7 +602,10 @@ class LibraryRepository internal constructor(
             _downloadErrors.update { it - identity }
             _downloadingIdentities.update { it + identity }
             _downloadProgress.update { it + (identity to 0f) }
+            _downloadSpeeds.update { it + (identity to 0L) }
             var lastPersistedPercent = -1
+            var lastSpeedSampleNanos = System.nanoTime()
+            var lastSpeedSampleBytes = initialBytes
             try {
                 currentCoroutineContext().ensureActive()
                 val fileUri = downloadStore.download(
@@ -610,17 +616,30 @@ class LibraryRepository internal constructor(
                 ) { progress ->
                     _downloadProgress.update { it + (identity to progress) }
                     val percent = (progress * 100f).toInt()
-                    if (percent != lastPersistedPercent) {
-                        lastPersistedPercent = percent
+                    val nowNanos = System.nanoTime()
+                    val shouldPersistProgress = percent != lastPersistedPercent
+                    val shouldSampleSpeed = nowNanos - lastSpeedSampleNanos >= 1_000_000_000L
+                    if (shouldPersistProgress || shouldSampleSpeed) {
                         val bytes = downloadStore.partialBytes(identity)
-                        scope.launch {
-                            taskDao?.updateProgress(
-                                identity.sourceId!!,
-                                identity.remoteId,
-                                bytes,
-                                catalogEpisode.sizeBytes,
-                                System.currentTimeMillis(),
-                            )
+                        if (shouldSampleSpeed) {
+                            val elapsedNanos = (nowNanos - lastSpeedSampleNanos).coerceAtLeast(1L)
+                            val deltaBytes = (bytes - lastSpeedSampleBytes).coerceAtLeast(0L)
+                            val speed = (deltaBytes * 1_000_000_000L) / elapsedNanos
+                            _downloadSpeeds.update { it + (identity to speed) }
+                            lastSpeedSampleNanos = nowNanos
+                            lastSpeedSampleBytes = bytes
+                        }
+                        if (shouldPersistProgress) {
+                            lastPersistedPercent = percent
+                            scope.launch {
+                                taskDao?.updateProgress(
+                                    identity.sourceId!!,
+                                    identity.remoteId,
+                                    bytes,
+                                    catalogEpisode.sizeBytes,
+                                    System.currentTimeMillis(),
+                                )
+                            }
                         }
                     }
                 }
@@ -727,6 +746,7 @@ class LibraryRepository internal constructor(
             } finally {
                 _downloadingIdentities.update { it - identity }
                 _downloadProgress.update { it - identity }
+                _downloadSpeeds.update { it - identity }
             }
         }
     }
