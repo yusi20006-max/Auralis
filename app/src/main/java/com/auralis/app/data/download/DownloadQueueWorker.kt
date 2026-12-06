@@ -195,13 +195,7 @@ class DownloadQueueWorker(
             },
             onSettingsChanged = { settings, active ->
                 if (settings.wifiOnly && !isWifiConnected(context)) {
-                    active.forEach { identity ->
-                        val sourceId = identity.sourceId ?: return@forEach
-                        val current = taskDao.getByIdentity(sourceId, identity.remoteId)
-                        if (current?.status == DownloadTaskStatus.DOWNLOADING) {
-                            repository.interruptDownload(identity)
-                        }
-                    }
+                    active.forEach(repository::interruptDownload)
                 }
             },
         )
