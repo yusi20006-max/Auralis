@@ -210,29 +210,55 @@ private fun ProfileRow(
         color = AuralisColors.Surface,
         shape = RoundedCornerShape(AuralisCorners.Card),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(AuralisSpacing.X4),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column {
-                Text(
-                    text = title,
-                    color = AuralisColors.TextPrimary,
-                    fontSize = AuralisTypeScale.BodyMedium,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    text = subtitle,
-                    color = AuralisColors.TextSecondary,
-                    fontSize = AuralisTypeScale.Caption,
-                )
+        if (onClick != null) {
+            TextButton(
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(AuralisSpacing.X4),
+                colors = ButtonDefaults.textButtonColors(contentColor = AuralisColors.TextPrimary),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text(
+                            text = title,
+                            color = AuralisColors.TextPrimary,
+                            fontSize = AuralisTypeScale.BodyMedium,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = subtitle,
+                            color = AuralisColors.TextSecondary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                    }
+                    Text("›", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.TitleMediumMax)
+                }
             }
-            if (onClick != null) {
-                Text("›", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.TitleMediumMax)
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AuralisSpacing.X4),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(
+                        text = title,
+                        color = AuralisColors.TextPrimary,
+                        fontSize = AuralisTypeScale.BodyMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = subtitle,
+                        color = AuralisColors.TextSecondary,
+                        fontSize = AuralisTypeScale.Caption,
+                    )
+                }
             }
         }
     }

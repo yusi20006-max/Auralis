@@ -240,8 +240,7 @@ private fun SettingsToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(AuralisSpacing.X4)
-            .clickable { onCheckedChange(!checked) },
+            .padding(AuralisSpacing.X4),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -260,7 +259,7 @@ private fun SettingsToggleRow(
             )
         }
         Switch(
-            modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = title },
+            modifier = Modifier.semantics { contentDescription = title },
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = true,
