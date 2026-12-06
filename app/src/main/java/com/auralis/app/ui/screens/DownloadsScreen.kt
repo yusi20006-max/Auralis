@@ -1,0 +1,347 @@
+package com.auralis.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.auralis.app.data.Episode
+import com.auralis.app.data.db.DownloadTaskEntity
+import com.auralis.app.data.db.DownloadTaskStatus
+import com.auralis.app.data.download.DownloadIdentity
+import com.auralis.app.ui.theme.AuralisColors
+import com.auralis.app.ui.theme.AuralisCorners
+import com.auralis.app.ui.theme.AuralisSpacing
+import com.auralis.app.ui.theme.AuralisTypeScale
+import java.util.Locale
+
+private enum class DownloadFilter(val label: String) {
+    ALL("همه"),
+    ACTIVE("در حال دانلود"),
+    QUEUED("در صف"),
+    PAUSED("متوقف"),
+    FAILED("خطادار"),
+    COMPLETED("تکمیل‌شده"),
+}
+
+@Composable
+fun DownloadsScreen(
+    tasks: List<DownloadTaskEntity>,
+    episodes: List<Episode>,
+    speeds: Map<DownloadIdentity, Long>,
+    isLoading: Boolean,
+    isOffline: Boolean,
+    onBack: () -> Unit,
+    onPause: (DownloadIdentity) -> Unit,
+    onResume: (DownloadIdentity) -> Unit,
+    onRetry: (DownloadIdentity) -> Unit,
+    onDelete: (DownloadIdentity) -> Unit,
+    onPriorityChange: (DownloadIdentity, Int) -> Unit,
+    onPlay: (Episode) -> Unit,
+    onAddToLibrary: (DownloadIdentity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var selectedFilter by remember { mutableStateOf(DownloadFilter.ALL) }
+    var pendingDelete by remember { mutableStateOf<DownloadTaskEntity?>(null) }
+    val visibleTasks = remember(tasks, selectedFilter) {
+        tasks.filter { task ->
+            when (selectedFilter) {
+                DownloadFilter.ALL -> true
+                DownloadFilter.ACTIVE -> task.status == DownloadTaskStatus.DOWNLOADING
+                DownloadFilter.QUEUED -> task.status == DownloadTaskStatus.QUEUED
+                DownloadFilter.PAUSED -> task.status == DownloadTaskStatus.PAUSED ||
+                    task.status == DownloadTaskStatus.INTERRUPTED
+                DownloadFilter.FAILED -> task.status == DownloadTaskStatus.FAILED
+                DownloadFilter.COMPLETED -> task.status == DownloadTaskStatus.COMPLETED
+            }
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(AuralisColors.BackgroundDeep)
+            .padding(horizontal = AuralisSpacing.X4),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = AuralisSpacing.X4),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onBack) { Text("بازگشت", color = AuralisColors.TextSecondary) }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = "دانلودها",
+                color = AuralisColors.TextPrimary,
+                fontSize = AuralisTypeScale.TitleMediumMax,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(64.dp))
+        }
+
+        if (isOffline) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = AuralisColors.SurfaceElevated),
+                shape = RoundedCornerShape(AuralisCorners.Card),
+            ) {
+                Text(
+                    text = "اتصال اینترنت در دسترس نیست؛ صف دانلودها حفظ می‌شود و پس از اتصال ادامه خواهد یافت.",
+                    color = AuralisColors.TextSecondary,
+                    fontSize = AuralisTypeScale.Caption,
+                    modifier = Modifier.padding(AuralisSpacing.X3),
+                )
+            }
+            Spacer(modifier = Modifier.height(AuralisSpacing.X2))
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+        ) {
+            DownloadFilter.values().forEach { filter ->
+                FilterChip(
+                    selected = selectedFilter == filter,
+                    onClick = { selectedFilter = filter },
+                    label = { Text(filter.label) },
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(AuralisSpacing.X3))
+
+        when {
+            isLoading -> {
+                Text(
+                    text = "در حال بارگذاری دانلودها…",
+                    color = AuralisColors.TextSecondary,
+                    fontSize = AuralisTypeScale.BodyMedium,
+                    modifier = Modifier.padding(vertical = AuralisSpacing.X6),
+                )
+            }
+            visibleTasks.isEmpty() -> {
+                Text(
+                    text = if (tasks.isEmpty()) "هنوز دانلودی ندارید." else "در این بخش موردی وجود ندارد.",
+                    color = AuralisColors.TextSecondary,
+                    fontSize = AuralisTypeScale.BodyMedium,
+                    modifier = Modifier.padding(vertical = AuralisSpacing.X6),
+                )
+            }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
+                ) {
+                    items(
+                        items = visibleTasks,
+                        key = { task -> task.sourceId + ":" + task.remoteId },
+                    ) { task ->
+                        val episode = episodes.firstOrNull {
+                            it.sourceId == task.sourceId && it.remoteId == task.remoteId
+                        }
+                        DownloadTaskCard(
+                            task = task,
+                            speedBytesPerSecond = speeds[task.identity()] ?: 0L,
+                            isInLibrary = episode?.isInLibrary == true,
+                            canPlay = episode != null,
+                            onPause = { onPause(task.identity()) },
+                            onResume = { onResume(task.identity()) },
+                            onRetry = { onRetry(task.identity()) },
+                            onDelete = { pendingDelete = task },
+                            onPriorityChange = { delta ->
+                                onPriorityChange(task.identity(), (task.priority + delta).coerceIn(-100, 100))
+                            },
+                            onPlay = { episode?.let(onPlay) },
+                            onAddToLibrary = { onAddToLibrary(task.identity()) },
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(AuralisSpacing.X4))
+    }
+
+    pendingDelete?.let { task ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(if (task.status == DownloadTaskStatus.COMPLETED) "حذف فایل دانلودشده؟" else "حذف از صف دانلود؟") },
+            text = {
+                Text("فایل ناقص یا کامل و اطلاعات صف حذف می‌شوند. عضویت این اپیزود در کتابخانه حفظ خواهد شد.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDelete(task.identity())
+                        pendingDelete = null
+                    },
+                ) { Text("حذف") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("انصراف") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun DownloadTaskCard(
+    task: DownloadTaskEntity,
+    speedBytesPerSecond: Long,
+    isInLibrary: Boolean,
+    canPlay: Boolean,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onRetry: () -> Unit,
+    onDelete: () -> Unit,
+    onPriorityChange: (Int) -> Unit,
+    onPlay: () -> Unit,
+    onAddToLibrary: () -> Unit,
+) {
+    val total = task.totalBytes ?: task.expectedSizeBytes
+    val progress = when {
+        task.status == DownloadTaskStatus.COMPLETED -> 1f
+        total != null && total > 0L -> (task.bytesDownloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+        else -> 0f
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = AuralisColors.Surface),
+        shape = RoundedCornerShape(AuralisCorners.Card),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AuralisSpacing.X4),
+            verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+        ) {
+            Text(
+                text = task.title,
+                color = AuralisColors.TextPrimary,
+                fontSize = AuralisTypeScale.BodyLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = task.podcastName,
+                color = AuralisColors.TextSecondary,
+                fontSize = AuralisTypeScale.Caption,
+            )
+            Text(
+                text = statusLabel(task.status),
+                color = if (task.status == DownloadTaskStatus.FAILED) AuralisColors.Error else AuralisColors.PrimaryBlue,
+                fontSize = AuralisTypeScale.Caption,
+                fontWeight = FontWeight.Medium,
+            )
+            LinearProgressIndicator(
+                progress = progress,
+                modifier = Modifier.fillMaxWidth(),
+                color = AuralisColors.PrimaryBlue,
+                trackColor = AuralisColors.SurfaceElevated,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "\${formatBytes(task.bytesDownloaded)} / \${total?.let(::formatBytes) ?: "—"}",
+                    color = AuralisColors.TextSecondary,
+                    fontSize = AuralisTypeScale.Caption,
+                )
+                if (speedBytesPerSecond > 0L && task.status == DownloadTaskStatus.DOWNLOADING) {
+                    Text(
+                        text = "\${formatBytes(speedBytesPerSecond)}/s",
+                        color = AuralisColors.TextTertiary,
+                        fontSize = AuralisTypeScale.Caption,
+                    )
+                }
+            }
+            task.errorMessage?.takeIf { it.isNotBlank() }?.let { error ->
+                Text(
+                    text = error,
+                    color = AuralisColors.Error,
+                    fontSize = AuralisTypeScale.Caption,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.Base),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when (task.status) {
+                    DownloadTaskStatus.DOWNLOADING -> TextButton(onClick = onPause) { Text("مکث") }
+                    DownloadTaskStatus.PAUSED, DownloadTaskStatus.INTERRUPTED ->
+                        TextButton(onClick = onResume) { Text("ادامه") }
+                    DownloadTaskStatus.FAILED -> TextButton(onClick = onRetry) { Text("تلاش دوباره") }
+                    DownloadTaskStatus.COMPLETED -> {
+                        if (canPlay) TextButton(onClick = onPlay) { Text("پخش آفلاین") }
+                        if (isInLibrary) {
+                            Text("در کتابخانه", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
+                        } else {
+                            TextButton(onClick = onAddToLibrary) { Text("افزودن به کتابخانه") }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                if (task.status != DownloadTaskStatus.COMPLETED) {
+                    TextButton(onClick = { onPriorityChange(1) }) { Text("اولویت +") }
+                    TextButton(onClick = { onPriorityChange(-1) }) { Text("اولویت −") }
+                }
+                TextButton(onClick = onDelete) {
+                    Text(if (task.status == DownloadTaskStatus.COMPLETED) "حذف فایل" else "حذف از صف")
+                }
+            }
+        }
+    }
+}
+
+private fun statusLabel(status: String): String = when (status) {
+    DownloadTaskStatus.QUEUED -> "در صف"
+    DownloadTaskStatus.DOWNLOADING -> "در حال دانلود"
+    DownloadTaskStatus.PAUSED -> "متوقف‌شده"
+    DownloadTaskStatus.INTERRUPTED -> "قطع‌شده"
+    DownloadTaskStatus.FAILED -> "ناموفق"
+    DownloadTaskStatus.COMPLETED -> "تکمیل‌شده"
+    else -> status
+}
+
+private fun formatBytes(bytes: Long): String {
+    if (bytes < 1024L) return "$bytes B"
+    val units = listOf("KB", "MB", "GB", "TB")
+    var value = bytes.toDouble()
+    var unit = units.first()
+    for (candidate in units) {
+        value /= 1024.0
+        unit = candidate
+        if (value < 1024.0 || candidate == "TB") break
+    }
+    return String.format(Locale.US, "%.1f %s", value, unit)
+}

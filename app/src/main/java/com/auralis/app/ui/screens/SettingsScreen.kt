@@ -9,8 +9,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.auralis.app.data.download.DownloadSettings
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -23,10 +26,18 @@ fun SettingsScreen(
     onBack: () -> Unit,
     versionName: String,
     versionCode: Int,
+    downloadSettings: DownloadSettings,
+    onConcurrencyChange: (Int) -> Unit,
+    onWifiOnlyChange: (Boolean) -> Unit,
+    onAutoResumeChange: (Boolean) -> Unit,
+    onMinimumFreeSpaceChange: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var notificationsEnabled by remember { mutableStateOf(true) }
     var darkTheme by remember { mutableStateOf(true) }
+    var minimumFreeSpaceMb by remember(downloadSettings.minimumFreeSpaceBytes) {
+        mutableStateOf(downloadSettings.minimumFreeSpaceBytes.toFloat() / (1024f * 1024f))
+    }
 
     Column(
         modifier = modifier
@@ -84,6 +95,70 @@ fun SettingsScreen(
             }
         }
 
+        SectionTitle("دانلودها")
+        SettingsCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AuralisSpacing.X4),
+                verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
+            ) {
+                Text(
+                    text = "دانلود همزمان",
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.BodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = "حداکثر تعداد فایل‌هایی که هم‌زمان دریافت می‌شوند",
+                    color = AuralisColors.TextSecondary,
+                    fontSize = AuralisTypeScale.Caption,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
+                    (1..3).forEach { count ->
+                        FilterChip(
+                            selected = downloadSettings.maxConcurrentDownloads == count,
+                            onClick = { onConcurrencyChange(count) },
+                            label = { Text(count.toString()) },
+                        )
+                    }
+                }
+                SettingsToggleRow(
+                    title = "فقط Wi-Fi",
+                    subtitle = "در حالت خاموش، استفاده از داده همراه مجاز است",
+                    checked = downloadSettings.wifiOnly,
+                    onCheckedChange = onWifiOnlyChange,
+                )
+                SettingsToggleRow(
+                    title = "ادامه خودکار",
+                    subtitle = "پس از بازگشت شبکه، دانلودهای متوقف‌شده ادامه پیدا کنند",
+                    checked = downloadSettings.autoResume,
+                    onCheckedChange = onAutoResumeChange,
+                )
+                Text(
+                    text = "حداقل فضای آزاد: ${formatFreeSpace(minimumFreeSpaceMb)}",
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.BodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Slider(
+                    modifier = Modifier.semantics { contentDescription = "حداقل فضای آزاد" },
+                    value = minimumFreeSpaceMb,
+                    onValueChange = { minimumFreeSpaceMb = it },
+                    onValueChangeFinished = {
+                        onMinimumFreeSpaceChange((minimumFreeSpaceMb * 1024f * 1024f).toLong())
+                    },
+                    valueRange = 64f..4096f,
+                    steps = 62,
+                )
+                Text(
+                    text = "مقدار بیشتر از این حد برای شروع دانلود لازم است.",
+                    color = AuralisColors.TextTertiary,
+                    fontSize = AuralisTypeScale.Caption,
+                )
+            }
+        }
+
         SectionTitle("اعلان‌ها")
         SettingsCard {
             SettingsToggleRow(
@@ -126,6 +201,11 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(AuralisSpacing.X8))
     }
 }
+
+@Composable
+private fun formatFreeSpace(megabytes: Float): String =
+    if (megabytes >= 1024f) String.format("%.1f GB", megabytes / 1024f)
+    else "${megabytes.toInt()} MB"
 
 @Composable
 private fun SectionTitle(text: String) {
@@ -177,6 +257,7 @@ private fun SettingsToggleRow(
             )
         }
         Switch(
+            modifier = Modifier.semantics { contentDescription = title },
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(

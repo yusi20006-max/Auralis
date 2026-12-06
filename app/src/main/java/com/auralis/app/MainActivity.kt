@@ -2,6 +2,9 @@ package com.auralis.app
 
 import android.content.ComponentName
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import com.auralis.app.data.LocalAudioImport
 import android.net.Uri
 import android.os.Bundle
@@ -24,9 +27,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +47,7 @@ import com.auralis.app.data.Episode
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.download.DownloadIdentity
+import com.auralis.app.data.download.DownloadPreferences
 import com.auralis.app.data.download.DownloadQueueScheduler
 import com.auralis.app.data.LocalUriAccess
 import com.auralis.app.data.PlaybackPreferences
@@ -56,6 +62,7 @@ import com.auralis.app.ui.components.fileNameFromDocumentPath
 import com.auralis.app.ui.components.resolveMiniPlayerTitle
 import com.auralis.app.ui.components.resolveMiniPlayerUiState
 import com.auralis.app.ui.navigation.AuralisDestination
+import com.auralis.app.ui.screens.DownloadsScreen
 import com.auralis.app.ui.screens.ExploreScreen
 import com.auralis.app.ui.screens.LibraryScreen
 import com.auralis.app.ui.screens.NowPlayingScreen
@@ -93,6 +100,7 @@ class MainActivity : ComponentActivity() {
 
     private var currentDestination by mutableStateOf(AuralisDestination.Library)
     private var showNowPlaying by mutableStateOf(false)
+    private var showDownloads by mutableStateOf(false)
     private var showSettings by mutableStateOf(false)
 
     private fun displayNameFor(uri: Uri?): String? {
@@ -150,6 +158,13 @@ class MainActivity : ComponentActivity() {
                 playEpisode(imported.first())
             }
         }
+    }
+
+    private fun isNetworkAvailable(): Boolean {
+        val manager = getSystemService(ConnectivityManager::class.java) ?: return false
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     private fun applyPlaybackSpeed(speed: Float) {
@@ -331,6 +346,31 @@ class MainActivity : ComponentActivity() {
             AuralisTheme {
                 val episodes by libraryRepository.episodes.collectAsState()
                 val libraryEpisodes by libraryRepository.libraryEpisodes.collectAsState()
+                val downloadTasks by libraryRepository.downloadTasks.collectAsState(initial = emptyList())
+                val downloadSpeeds by libraryRepository.downloadSpeeds.collectAsState()
+                val downloadPreferences = remember { DownloadPreferences.get(applicationContext) }
+                val downloadSettings by downloadPreferences.settings.collectAsState()
+                var networkAvailable by remember { mutableStateOf(isNetworkAvailable()) }
+                DisposableEffect(Unit) {
+                    val manager = getSystemService(ConnectivityManager::class.java)
+                    val callback = object : ConnectivityManager.NetworkCallback() {
+                        override fun onAvailable(network: Network) {
+                            networkAvailable = isNetworkAvailable()
+                        }
+
+                        override fun onLost(network: Network) {
+                            networkAvailable = isNetworkAvailable()
+                        }
+
+                        override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                            networkAvailable = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                        }
+                    }
+                    if (manager != null) runCatching { manager.registerDefaultNetworkCallback(callback) }
+                    onDispose {
+                        if (manager != null) runCatching { manager.unregisterNetworkCallback(callback) }
+                    }
+                }
                 val currentEpisodeId by libraryRepository.currentEpisodeId.collectAsState()
                 val currentEpisode = episodes.find { it.id == currentEpisodeId }
                 val playbackSpeed by playbackPreferences.speed.collectAsState()
@@ -350,9 +390,10 @@ class MainActivity : ComponentActivity() {
                 }.toSet()
                 val catalogSourceId = CatalogConfig.SOURCE_ID
 
-                BackHandler(enabled = showNowPlaying || showSettings) {
+                BackHandler(enabled = showNowPlaying || showDownloads || showSettings) {
                     when {
                         showNowPlaying -> showNowPlaying = false
+                        showDownloads -> showDownloads = false
                         showSettings -> showSettings = false
                     }
                 }
@@ -364,7 +405,8 @@ class MainActivity : ComponentActivity() {
                     hasEnded = playerState == Player.STATE_ENDED,
                     isPlaying = isPlaying,
                 )
-                val miniPlayerVisible = miniState != MiniPlayerUiState.NONE && !showNowPlaying && !showSettings
+                val miniPlayerVisible = miniState != MiniPlayerUiState.NONE &&
+                    !showNowPlaying && !showDownloads && !showSettings
                 val showPauseAction = isPlaying || (playWhenReady && playerState == Player.STATE_BUFFERING)
                 val trackTitle = resolveMiniPlayerTitle(
                     hasMediaItem = hasMediaItem,
@@ -390,6 +432,49 @@ class MainActivity : ComponentActivity() {
                                 onClose = { showNowPlaying = false },
                             )
                         }
+                        showDownloads -> {
+                            DownloadsScreen(
+                                tasks = downloadTasks,
+                                episodes = episodes,
+                                speeds = downloadSpeeds,
+                                isLoading = false,
+                                isOffline = !networkAvailable,
+                                onBack = { showDownloads = false },
+                                onPause = { identity -> libraryRepository.pauseDownload(identity) },
+                                onResume = { identity ->
+                                    lifecycleScope.launch {
+                                        if (libraryRepository.resumeDownloadTask(identity)) {
+                                            DownloadQueueScheduler.enqueue(applicationContext)
+                                        }
+                                    }
+                                },
+                                onRetry = { identity ->
+                                    lifecycleScope.launch {
+                                        if (libraryRepository.resumeDownloadTask(identity)) {
+                                            DownloadQueueScheduler.enqueue(applicationContext)
+                                        }
+                                    }
+                                },
+                                onDelete = { identity -> libraryRepository.cancelDownload(identity) },
+                                onPriorityChange = { identity, priority ->
+                                    lifecycleScope.launch {
+                                        if (libraryRepository.setDownloadPriority(identity, priority)) {
+                                            DownloadQueueScheduler.enqueue(applicationContext)
+                                        }
+                                    }
+                                },
+                                onPlay = { episode ->
+                                    libraryRepository.setCurrentEpisode(episode.id)
+                                    playEpisode(episode)
+                                    showNowPlaying = true
+                                },
+                                onAddToLibrary = { identity ->
+                                    lifecycleScope.launch {
+                                        libraryRepository.addDownloadedTaskToLibrary(identity)
+                                    }
+                                },
+                            )
+                        }
                         showSettings -> {
                             SettingsScreen(
                                 playbackSpeed = playbackSpeed,
@@ -400,6 +485,23 @@ class MainActivity : ComponentActivity() {
                                 onBack = { showSettings = false },
                                 versionName = BuildConfig.VERSION_NAME,
                                 versionCode = BuildConfig.VERSION_CODE,
+                                downloadSettings = downloadSettings,
+                                onConcurrencyChange = { value ->
+                                    downloadPreferences.setMaxConcurrentDownloads(value)
+                                    DownloadQueueScheduler.enqueue(applicationContext)
+                                },
+                                onWifiOnlyChange = { value ->
+                                    downloadPreferences.setWifiOnly(value)
+                                    DownloadQueueScheduler.enqueue(applicationContext)
+                                },
+                                onAutoResumeChange = { value ->
+                                    downloadPreferences.setAutoResume(value)
+                                    DownloadQueueScheduler.enqueue(applicationContext)
+                                },
+                                onMinimumFreeSpaceChange = { value ->
+                                    downloadPreferences.setMinimumFreeSpaceBytes(value)
+                                    DownloadQueueScheduler.enqueue(applicationContext)
+                                },
                             )
                         }
                         else -> {
@@ -538,6 +640,7 @@ class MainActivity : ComponentActivity() {
                                                 versionName = BuildConfig.VERSION_NAME,
                                                 versionCode = BuildConfig.VERSION_CODE,
                                                 onOpenSettings = { showSettings = true },
+                                                onOpenDownloads = { showDownloads = true },
                                             )
                                         }
                                         else -> { }

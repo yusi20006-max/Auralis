@@ -27,8 +27,10 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
@@ -63,6 +65,10 @@ class LibraryRepository internal constructor(
     val libraryEpisodes: StateFlow<List<Episode>> = episodes
         .map { list -> list.filter { it.isInLibrary } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Durable queue state. The UI observes Room rather than maintaining a parallel in-memory list. */
+    val downloadTasks: Flow<List<DownloadTaskEntity>> =
+        downloadTaskDao?.observeAll() ?: flowOf(emptyList())
 
     private val _currentEpisodeId = MutableStateFlow<String?>(null)
     val currentEpisodeId: StateFlow<String?> = _currentEpisodeId.asStateFlow()
@@ -449,6 +455,20 @@ class LibraryRepository internal constructor(
             taskDao.updatePriority(sourceId, identity.remoteId, priority.coerceIn(-100, 100), System.currentTimeMillis())
             true
         }
+
+    /** A completed private file enters Library only after an explicit user action. */
+    suspend fun addDownloadedTaskToLibrary(identity: DownloadIdentity): Boolean = withContext(Dispatchers.IO) {
+        val sourceId = identity.sourceId?.takeIf { it.isNotBlank() } ?: return@withContext false
+        val task = downloadTaskDao?.getByIdentity(sourceId, identity.remoteId) ?: return@withContext false
+        if (task.status != DownloadTaskStatus.COMPLETED || !downloadStore.hasLocalCopy(identity)) {
+            return@withContext false
+        }
+        val localUri = downloadStore.uriForIdentity(identity)?.toString() ?: return@withContext false
+        val existing = dao.getBySourceAndRemoteId(sourceId, identity.remoteId) ?: return@withContext false
+        val member = existing.copy(localUri = localUri, isInLibrary = true)
+        if (member != existing) dao.upsert(member)
+        true
+    }
 
     fun clearDownloadError(identity: DownloadIdentity? = null) {
         _downloadErrors.update { errors -> if (identity == null) emptyMap() else errors - identity }
