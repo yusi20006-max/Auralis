@@ -706,8 +706,8 @@ class LibraryRepository internal constructor(
                 val retryableHttp = DownloadRetryPolicy.isRetryableHttpStatus(failure.statusCode)
                 taskDao?.updateState(
                     identity.sourceId!!, identity.remoteId,
-                    if (resumable || retryableHttp) DownloadTaskStatus.INTERRUPTED else DownloadTaskStatus.FAILED,
-                    if (resumable) downloadStore.partialBytes(identity) else 0L,
+                    if (retryableHttp) DownloadTaskStatus.INTERRUPTED else DownloadTaskStatus.FAILED,
+                    if (retryableHttp && resumable) downloadStore.partialBytes(identity) else 0L,
                     catalogEpisode.sizeBytes, message, retryAt,
                     System.currentTimeMillis(),
                 )
