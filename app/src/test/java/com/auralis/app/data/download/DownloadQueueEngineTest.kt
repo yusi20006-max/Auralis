@@ -108,7 +108,7 @@ class DownloadQueueEngineTest {
 
     @Test
     fun networkPolicyChangeNotifiesSchedulerAboutActiveIdentities() = runBlocking {
-        val settings = MutableStateFlow(DownloadSettings(maxConcurrentDownloads = 1))
+        val settings = MutableStateFlow(DownloadSettings(maxConcurrentDownloads = 1, wifiOnly = false))
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         val interrupted = CompletableDeferred<Set<com.auralis.app.data.download.DownloadIdentity>>()
