@@ -211,6 +211,27 @@ class LibraryRepository internal constructor(
         }
     }
 
+    /** Stop an in-flight worker without deleting its partial; auto-resume policy is applied by the scheduler. */
+    fun interruptDownload(identity: DownloadIdentity) {
+        downloadStore.pause(identity)
+        scope.launch {
+            val sourceId = identity.sourceId ?: return@launch
+            val task = downloadTaskDao?.getByIdentity(sourceId, identity.remoteId) ?: return@launch
+            if (task.status != DownloadTaskStatus.COMPLETED) {
+                downloadTaskDao.updateState(
+                    sourceId,
+                    identity.remoteId,
+                    DownloadTaskStatus.INTERRUPTED,
+                    downloadStore.partialBytes(identity),
+                    task.expectedSizeBytes,
+                    "دانلود موقتاً متوقف شد؛ امکان ادامه پس از اتصال دوباره وجود دارد.",
+                    null,
+                    System.currentTimeMillis(),
+                )
+            }
+        }
+    }
+
     fun cancelDownload(identity: DownloadIdentity) {
         downloadStore.cancel(identity)
         val sourceId = identity.sourceId ?: return
