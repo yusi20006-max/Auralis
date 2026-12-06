@@ -110,7 +110,7 @@ class DownloadQueueWorker(
                 } else {
                     val freeBytes = runCatching {
                         StatFs(context.filesDir.absolutePath).availableBytes
-                    }.getOrDefault(Long.MAX_VALUE)
+                    }.getOrDefault(0L)
                     if (freeBytes < currentSettings.minimumFreeSpaceBytes) {
                         taskDao.updateState(
                             task.sourceId,
