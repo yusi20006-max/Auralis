@@ -18,6 +18,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.delay
 import com.auralis.app.R
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
@@ -109,11 +110,24 @@ class DownloadQueueWorker(
                 val identity = task.identity()
                 activeIdentities.add(identity)
                 try {
-                    val episode = repository.downloadPersistedTask(task)
+                    val episode = runCatching {
+                        repository.downloadPersistedTask(task)
+                    }.getOrNull()
                     activeIdentities.remove(identity)
                     val current = taskDao.getByIdentity(task.sourceId, task.remoteId)
                     if (episode != null && current?.status == DownloadTaskStatus.COMPLETED) {
                         notifyCompleted(context, task)
+                    } else if (current?.status == DownloadTaskStatus.DOWNLOADING) {
+                        taskDao.updateState(
+                            task.sourceId,
+                            task.remoteId,
+                            DownloadTaskStatus.INTERRUPTED,
+                            0L,
+                            task.expectedSizeBytes,
+                            "دانلود متوقف شد؛ امکان تلاش دوباره وجود دارد.",
+                            null,
+                            System.currentTimeMillis(),
+                        )
                     }
                 } finally {
                     activeIdentities.remove(identity)
@@ -127,7 +141,14 @@ class DownloadQueueWorker(
             },
         )
 
-        return if (engine.run()) Result.retry() else Result.success()
+        if (!engine.run()) return Result.success()
+        val retryAt = taskDao.getAll()
+            .filter { it.status == DownloadTaskStatus.INTERRUPTED }
+            .mapNotNull { it.retryAfterEpochMillis }
+            .minOrNull()
+        val retryDelay = ((retryAt ?: 0L) - System.currentTimeMillis()).coerceIn(0L, 5 * 60_000L)
+        if (retryDelay > 0L) delay(retryDelay)
+        return Result.retry()
     }
 
     private fun isWifiConnected(context: Context): Boolean {
