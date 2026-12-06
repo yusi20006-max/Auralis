@@ -373,6 +373,7 @@ class LibraryRepository internal constructor(
         val taskDao = downloadTaskDao ?: return
         for (task in taskDao.getAll()) {
             val identity = task.identity()
+            if (_downloadingIdentities.value.contains(identity)) continue
             workerInterrupts.remove(identity)
             val now = System.currentTimeMillis()
             try {
