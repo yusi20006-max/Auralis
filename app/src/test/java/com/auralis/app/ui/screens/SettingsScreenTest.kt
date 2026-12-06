@@ -48,10 +48,10 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("۳").performClick()
         composeRule.runOnIdle { assertEquals(3, concurrency.get()) }
 
-        composeRule.onNodeWithContentDescription("فقط Wi-Fi").performTouchInput { click() }
+        composeRule.onNodeWithText("فقط Wi-Fi").performClick()
         composeRule.runOnIdle { assertFalse(wifiOnly) }
 
-        composeRule.onNodeWithContentDescription("ادامه خودکار").performTouchInput { click() }
+        composeRule.onNodeWithText("ادامه خودکار").performClick()
         composeRule.runOnIdle { assertFalse(autoResume) }
 
         composeRule.onNodeWithContentDescription("حداقل فضای آزاد").assertExists()

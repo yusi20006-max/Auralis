@@ -173,7 +173,7 @@ class DownloadsScreenTest {
                 onOpenDownloads = { calls.incrementAndGet() },
             )
         }
-        composeRule.onNodeWithText("دانلودها").performTouchInput { click() }
+        composeRule.onNodeWithText("دانلودها").performClick()
         composeRule.runOnIdle { assertEquals(1, calls.get()) }
     }
 
