@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.auralis.app.data.download.DownloadSettings
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
@@ -43,16 +44,16 @@ class SettingsScreenTest {
         }
 
         composeRule.onNodeWithText("دانلود همزمان").assertExists()
-        composeRule.onNodeWithText("۳").performClick()
+        composeRule.onNodeWithText("۳").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(3, concurrency.get()) }
 
-        composeRule.onNodeWithContentDescription("فقط Wi-Fi").performClick()
+        composeRule.onNodeWithContentDescription("فقط Wi-Fi").performScrollTo().performClick()
         composeRule.runOnIdle { assertFalse(wifiOnly) }
 
-        composeRule.onNodeWithContentDescription("ادامه خودکار").performClick()
+        composeRule.onNodeWithContentDescription("ادامه خودکار").performScrollTo().performClick()
         composeRule.runOnIdle { assertFalse(autoResume) }
 
-        composeRule.onNodeWithContentDescription("حداقل فضای آزاد").assertExists()
+        composeRule.onNodeWithContentDescription("حداقل فضای آزاد").performScrollTo().assertExists()
         composeRule.runOnIdle { assertEquals(DownloadSettings().minimumFreeSpaceBytes, minimumFreeSpace) }
     }
 }
