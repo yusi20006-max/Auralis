@@ -3,6 +3,7 @@ package com.auralis.app.ui.screens
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
 import java.util.concurrent.atomic.AtomicInteger
@@ -171,7 +172,7 @@ class DownloadsScreenTest {
                 onOpenDownloads = { calls.incrementAndGet() },
             )
         }
-        composeRule.onNodeWithText("دانلودها").performClick()
+        composeRule.onNodeWithText("دانلودها").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(1, calls.get()) }
     }
 
