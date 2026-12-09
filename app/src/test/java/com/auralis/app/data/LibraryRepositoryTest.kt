@@ -997,12 +997,13 @@ class LibraryRepositoryTest {
         assertNull(database.episodeDao().getBySourceAndRemoteId(identity.sourceId, identity.remoteId))
         assertTrue(testRepository.addDownloadedTaskToLibrary(identity))
 
-        val row = database.episodeDao().getBySourceAndRemoteId(identity.sourceId, identity.remoteId)
-        assertNotNull(row)
-        assertTrue(row!!.isInLibrary)
+        val row = requireNotNull(
+            database.episodeDao().getBySourceAndRemoteId(identity.sourceId, identity.remoteId),
+        )
+        assertTrue(row.isInLibrary)
         assertEquals(identity.sourceId, row.sourceId)
         assertEquals(identity.remoteId, row.remoteId)
-        val members = testRepository.libraryEpisodes.first { it.any { member -> member.id == row!!.id } }
+        val members = testRepository.libraryEpisodes.first { it.any { member -> member.id == row.id } }
         assertEquals(1, members.size)
     }
 
