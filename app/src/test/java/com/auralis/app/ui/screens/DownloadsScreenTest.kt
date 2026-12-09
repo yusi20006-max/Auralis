@@ -2,6 +2,7 @@ package com.auralis.app.ui.screens
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.auralis.app.data.db.DownloadTaskEntity
@@ -47,7 +48,7 @@ class DownloadsScreenTest {
         }
 
         composeRule.onNodeWithText("Episode completed").assertExists()
-        composeRule.onNodeWithText("افزودن به کتابخانه").assertExists().performClick()
+        composeRule.onNodeWithContentDescription("افزودن به کتابخانه").assertExists().performClick()
         composeRule.runOnIdle {
             assertEquals(1, addCalls.get())
             assertEquals(0, deleteCalls.get())
@@ -77,7 +78,7 @@ class DownloadsScreenTest {
             )
         }
 
-        composeRule.onNodeWithText("حذف فایل").performClick()
+        composeRule.onNodeWithContentDescription("حذف فایل دانلودشده").performClick()
         composeRule.onNodeWithText("حذف").assertExists()
         composeRule.runOnIdle { assertEquals(0, deleteCalls.get()) }
         composeRule.onNodeWithText("حذف").performClick()
@@ -134,8 +135,33 @@ class DownloadsScreenTest {
                 onAddToLibrary = {},
             )
         }
-        composeRule.onNodeWithText("ادامه").performClick()
+        composeRule.onNodeWithContentDescription("ادامه دانلود").performClick()
         composeRule.runOnIdle { assertEquals(1, resumeCalls.get()) }
+    }
+
+    @Test
+    fun queuedTaskExposesExplicitStartAction() {
+        val queued = task("queued-start", DownloadTaskStatus.QUEUED, "Queued episode")
+        val startCalls = AtomicInteger()
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = listOf(queued),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = false,
+                isOffline = false,
+                onBack = {},
+                onPause = {},
+                onResume = { startCalls.incrementAndGet() },
+                onRetry = {},
+                onDelete = {},
+                onPriorityChange = { _, _ -> },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+        composeRule.onNodeWithContentDescription("شروع دانلود").assertExists().performClick()
+        composeRule.runOnIdle { assertEquals(1, startCalls.get()) }
     }
 
     @Test
