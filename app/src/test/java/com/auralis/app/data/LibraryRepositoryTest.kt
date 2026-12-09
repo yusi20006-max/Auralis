@@ -1002,7 +1002,8 @@ class LibraryRepositoryTest {
         assertTrue(row!!.isInLibrary)
         assertEquals(identity.sourceId, row.sourceId)
         assertEquals(identity.remoteId, row.remoteId)
-        assertEquals(1, testRepository.libraryEpisodes.first().size)
+        val members = testRepository.libraryEpisodes.first { it.any { member -> member.id == row!!.id } }
+        assertEquals(1, members.size)
     }
 
     private class RecordingDownloadStore(
