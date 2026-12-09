@@ -24,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,6 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.auralis.app.data.Episode
@@ -246,7 +250,7 @@ private fun DownloadTaskCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AuralisSpacing.X4),
+                .padding(AuralisSpacing.X3),
             verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
         ) {
             Row(
@@ -258,14 +262,14 @@ private fun DownloadTaskCard(
                         model = task.artworkUri,
                         contentDescription = "تصویر ${task.podcastName}",
                         modifier = Modifier
-                            .size(72.dp)
+                            .size(56.dp)
                             .clip(RoundedCornerShape(AuralisCorners.Card)),
                         contentScale = ContentScale.Crop,
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(72.dp)
+                            .size(56.dp)
                             .clip(RoundedCornerShape(AuralisCorners.Card))
                             .background(AuralisColors.SurfaceElevated),
                         contentAlignment = Alignment.Center,
@@ -336,29 +340,56 @@ private fun DownloadTaskCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when (task.status) {
-                    DownloadTaskStatus.DOWNLOADING -> TextButton(onClick = onPause) { Text("مکث") }
+                    DownloadTaskStatus.QUEUED ->
+                        DownloadIconAction("▶", "شروع دانلود", onResume)
+                    DownloadTaskStatus.DOWNLOADING ->
+                        DownloadIconAction("Ⅱ", "توقف موقت دانلود", onPause, AuralisColors.PrimaryBlue)
                     DownloadTaskStatus.PAUSED, DownloadTaskStatus.INTERRUPTED ->
-                        TextButton(onClick = onResume) { Text("ادامه") }
-                    DownloadTaskStatus.FAILED -> TextButton(onClick = onRetry) { Text("تلاش دوباره") }
+                        DownloadIconAction("▶", "ادامه دانلود", onResume)
+                    DownloadTaskStatus.FAILED ->
+                        DownloadIconAction("↻", "تلاش دوباره برای دانلود", onRetry)
                     DownloadTaskStatus.COMPLETED -> {
-                        if (canPlay) TextButton(onClick = onPlay) { Text("پخش آفلاین") }
-                        if (isInLibrary) {
-                            Text("در کتابخانه", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
+                        if (canPlay) DownloadIconAction("▶", "پخش آفلاین", onPlay)
+                        if (!isInLibrary) {
+                            DownloadIconAction("＋", "افزودن به کتابخانه", onAddToLibrary, AuralisColors.AccentCyan)
                         } else {
-                            TextButton(onClick = onAddToLibrary) { Text("افزودن به کتابخانه") }
+                            Text("در کتابخانه", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
                         }
                     }
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 if (task.status != DownloadTaskStatus.COMPLETED) {
-                    TextButton(onClick = { onPriorityChange(1) }) { Text("اولویت +") }
-                    TextButton(onClick = { onPriorityChange(-1) }) { Text("اولویت −") }
+                    DownloadIconAction("↑", "افزایش اولویت", { onPriorityChange(1) })
+                    DownloadIconAction("↓", "کاهش اولویت", { onPriorityChange(-1) })
                 }
-                TextButton(onClick = onDelete) {
-                    Text(if (task.status == DownloadTaskStatus.COMPLETED) "حذف فایل" else "حذف از صف")
-                }
+                DownloadIconAction(
+                    "⌫",
+                    if (task.status == DownloadTaskStatus.COMPLETED) "حذف فایل دانلودشده" else "حذف از صف دانلود",
+                    onDelete,
+                    AuralisColors.Error,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun DownloadIconAction(
+    symbol: String,
+    description: String,
+    onClick: () -> Unit,
+    tint: Color = AuralisColors.TextSecondary,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.semantics { contentDescription = description },
+    ) {
+        Text(
+            text = symbol,
+            color = tint,
+            fontSize = AuralisTypeScale.TitleMediumMin,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
