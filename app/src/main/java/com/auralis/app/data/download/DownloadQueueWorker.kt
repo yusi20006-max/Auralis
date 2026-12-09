@@ -19,19 +19,12 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.selects.select
-import kotlinx.coroutines.withTimeoutOrNull
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.coroutines.resume
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -66,7 +59,6 @@ class DownloadQueueWorker(
         val taskDao = AuralisDatabase.get(context).downloadTaskDao()
         val activeIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
         val foregroundStarted = AtomicBoolean(false)
-        var wifiPolicyWaitResult: Boolean? = null
         createNotificationChannel(context)
 
         val connectivityManager =
@@ -114,64 +106,42 @@ class DownloadQueueWorker(
                         (latestTask.status == DownloadTaskStatus.INTERRUPTED && !currentSettings.autoResume)
                     ) {
                         false
+                    } else if (currentSettings.wifiOnly &&
+                        (!networkMonitorReady || !isWifiConnected(context))
+                    ) {
+                        taskDao.updateState(
+                            task.sourceId,
+                            task.remoteId,
+                            DownloadTaskStatus.QUEUED,
+                            latestTask.bytesDownloaded,
+                            latestTask.totalBytes ?: latestTask.expectedSizeBytes,
+                            "منتظر Wi-Fi؛ به شبکهٔ Wi-Fi وصل شوید یا گزینهٔ «فقط Wi-Fi» را در تنظیمات خاموش کنید.",
+                            null,
+                            System.currentTimeMillis(),
+                        )
+                        false
                     } else {
-                        val networkAllowed = if (currentSettings.wifiOnly) {
-                            if (!networkMonitorReady) {
-                                false
-                            } else {
-                                if (wifiPolicyWaitResult == null) {
-                                    val waitResult = withTimeoutOrNull(8 * 60_000L) {
-                                        awaitAllowedNetwork(context, preferences, latestTask)
-                                    } ?: false
-                                    wifiPolicyWaitResult = when {
-                                        waitResult -> true
-                                        latestTask.status == DownloadTaskStatus.INTERRUPTED &&
-                                            !preferences.current.autoResume -> null
-                                        else -> false
-                                    }
-                                    if (latestTask.status == DownloadTaskStatus.INTERRUPTED &&
-                                        !preferences.current.autoResume
-                                    ) {
-                                        false
-                                    } else {
-                                        wifiPolicyWaitResult == true || !preferences.current.wifiOnly
-                                    }
-                                } else {
-                                    wifiPolicyWaitResult == true || !preferences.current.wifiOnly
-                                }
-                            }
-                        } else {
-                            wifiPolicyWaitResult = null
-                            true
-                        }
-                        val latestSettings = preferences.current
-                        if (latestSettings.wifiOnly &&
-                            (!networkAllowed || !isWifiConnected(context))
+                        val freeBytes = runCatching {
+                            StatFs(context.filesDir.absolutePath).availableBytes
+                        }.getOrDefault(0L)
+                        if (!DownloadStoragePolicy.hasEnoughFreeSpace(
+                                freeBytes,
+                                currentSettings.minimumFreeSpaceBytes,
+                            )
                         ) {
+                            taskDao.updateState(
+                                task.sourceId,
+                                task.remoteId,
+                                DownloadTaskStatus.FAILED,
+                                latestTask.bytesDownloaded,
+                                latestTask.expectedSizeBytes,
+                                "فضای آزاد کمتر از حداقل تعیین‌شده است؛ پس از آزادسازی فضا دوباره تلاش کنید.",
+                                null,
+                                System.currentTimeMillis(),
+                            )
                             false
                         } else {
-                            val freeBytes = runCatching {
-                                StatFs(context.filesDir.absolutePath).availableBytes
-                            }.getOrDefault(0L)
-                            if (!DownloadStoragePolicy.hasEnoughFreeSpace(
-                                    freeBytes,
-                                    latestSettings.minimumFreeSpaceBytes,
-                                )
-                            ) {
-                                taskDao.updateState(
-                                    task.sourceId,
-                                    task.remoteId,
-                                    DownloadTaskStatus.FAILED,
-                                    task.bytesDownloaded,
-                                    task.expectedSizeBytes,
-                                    "فضای آزاد کمتر از حداقل تعیین‌شده است؛ پس از آزادسازی فضا دوباره تلاش کنید.",
-                                    null,
-                                    System.currentTimeMillis(),
-                                )
-                                false
-                            } else {
-                                true
-                            }
+                            true
                         }
                     }
                 },
@@ -239,65 +209,6 @@ class DownloadQueueWorker(
             return Result.retry()
         } finally {
             runCatching { connectivityManager.unregisterNetworkCallback(networkCallback) }
-        }
-    }
-
-    private suspend fun awaitAllowedNetwork(
-        context: Context,
-        preferences: DownloadPreferences,
-        task: DownloadTaskEntity,
-    ): Boolean = coroutineScope {
-        while (preferences.current.wifiOnly && !isWifiConnected(context)) {
-            val wifiAvailable = async { awaitWifi(context) }
-            val policyChanged = async {
-                preferences.settings.first {
-                    !it.wifiOnly ||
-                        (task.status == DownloadTaskStatus.INTERRUPTED && !it.autoResume)
-                }
-            }
-            val canProceed = select<Boolean> {
-                wifiAvailable.onAwait { it }
-                policyChanged.onAwait {
-                    !preferences.current.wifiOnly &&
-                        !(task.status == DownloadTaskStatus.INTERRUPTED && !preferences.current.autoResume)
-                }
-            }
-            wifiAvailable.cancel()
-            policyChanged.cancel()
-            if (!canProceed) return@coroutineScope false
-        }
-        true
-    }
-
-    private suspend fun awaitWifi(context: Context): Boolean {
-        if (isWifiConnected(context)) return true
-        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        return suspendCancellableCoroutine { continuation ->
-            val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onCapabilitiesChanged(
-                    network: android.net.Network,
-                    capabilities: NetworkCapabilities,
-                ) {
-                    if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-                        continuation.isActive
-                    ) {
-                        runCatching { manager.unregisterNetworkCallback(this) }
-                        continuation.resume(true)
-                    }
-                }
-            }
-            try {
-                manager.registerDefaultNetworkCallback(callback)
-                continuation.invokeOnCancellation {
-                    runCatching { manager.unregisterNetworkCallback(callback) }
-                }
-                if (isWifiConnected(context) && continuation.isActive) {
-                    runCatching { manager.unregisterNetworkCallback(callback) }
-                    continuation.resume(true)
-                }
-            } catch (_: Exception) {
-                if (continuation.isActive) continuation.resume(false)
-            }
         }
     }
 
