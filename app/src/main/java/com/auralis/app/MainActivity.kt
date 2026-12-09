@@ -625,6 +625,7 @@ class MainActivity : ComponentActivity() {
                                                         )
                                                         if (task != null) {
                                                             DownloadQueueScheduler.enqueue(applicationContext)
+                                                            showDownloads = true
                                                         }
                                                     }
                                                 },
