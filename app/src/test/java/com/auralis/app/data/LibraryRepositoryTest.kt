@@ -960,6 +960,51 @@ class LibraryRepositoryTest {
         })
     }
 
+    @Test
+    fun addDownloadedTaskToLibraryCreatesMissingEpisodeRow() = runBlocking {
+        val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id)
+        val store = RecordingDownloadStore(completedBytesValue = 512L).apply {
+            completed.add(identity)
+        }
+        val taskDao = database.downloadTaskDao()
+        val now = System.currentTimeMillis()
+        taskDao.upsert(
+            DownloadTaskEntity(
+                sourceId = identity.sourceId!!,
+                remoteId = identity.remoteId,
+                title = sampleEpisode.title,
+                podcastName = samplePodcast.title,
+                description = sampleEpisode.description,
+                durationMs = sampleEpisode.durationMs,
+                artworkUri = null,
+                audioUrl = sampleEpisode.audioUrl,
+                expectedSizeBytes = 512L,
+                expectedSha256 = null,
+                status = DownloadTaskStatus.COMPLETED,
+                bytesDownloaded = 512L,
+                totalBytes = 512L,
+                createdAtEpochMs = now,
+                updatedAtEpochMs = now,
+            ),
+        )
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+
+        assertNull(database.episodeDao().getBySourceAndRemoteId(identity.sourceId, identity.remoteId))
+        assertTrue(testRepository.addDownloadedTaskToLibrary(identity))
+
+        val row = database.episodeDao().getBySourceAndRemoteId(identity.sourceId, identity.remoteId)
+        assertNotNull(row)
+        assertTrue(row!!.isInLibrary)
+        assertEquals(identity.sourceId, row.sourceId)
+        assertEquals(identity.remoteId, row.remoteId)
+        assertEquals(1, testRepository.libraryEpisodes.first().size)
+    }
+
     private class RecordingDownloadStore(
         val started: CountDownLatch? = null,
         val release: CountDownLatch? = null,
