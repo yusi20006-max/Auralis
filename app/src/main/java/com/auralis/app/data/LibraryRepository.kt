@@ -464,9 +464,24 @@ class LibraryRepository internal constructor(
             return@withContext false
         }
         val localUri = downloadStore.uriForIdentity(identity)?.toString() ?: return@withContext false
-        val existing = dao.getBySourceAndRemoteId(sourceId, identity.remoteId) ?: return@withContext false
-        val member = existing.copy(localUri = localUri, isInLibrary = true)
-        if (member != existing) dao.upsert(member)
+        val existing = dao.getBySourceAndRemoteId(sourceId, identity.remoteId)
+        val member = existing?.copy(localUri = localUri, isInLibrary = true)
+            ?: EpisodeEntity.from(
+                Episode(
+                    id = UUID.randomUUID().toString(),
+                    title = task.title,
+                    podcastName = task.podcastName,
+                    description = task.description,
+                    durationMs = task.durationMs,
+                    artworkUri = task.artworkUri?.let(Uri::parse),
+                    localUri = Uri.parse(localUri),
+                    remoteId = task.remoteId,
+                    audioUrl = task.audioUrl,
+                    sourceId = sourceId,
+                    isInLibrary = true,
+                ),
+            )
+        dao.upsert(member)
         true
     }
 
