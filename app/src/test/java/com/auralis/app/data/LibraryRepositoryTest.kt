@@ -451,6 +451,14 @@ class LibraryRepositoryTest {
             }
         }
 
+        // The episode URI and download task live in separate DAO tables. Wait for
+        // both sides of the asynchronous delete before asserting the final state.
+        kotlinx.coroutines.withTimeout(5_000L) {
+            while (taskDao.getByIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id) != null) {
+                delay(10L)
+            }
+        }
+
         val retained = database.episodeDao().getById(added.id)
         assertNotNull(retained)
         assertTrue(retained!!.isInLibrary)
