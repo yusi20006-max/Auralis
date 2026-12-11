@@ -125,7 +125,7 @@ class DownloadQueueDuplicateReconnectTest {
             loadPending = { listOf(queued) },
             canStart = { _, current -> !current.wifiOnly },
             execute = { executed.incrementAndGet() },
-            hasRetryablePending = { true },
+            hasRetryablePending = { executed.get() == 0 },
         )
 
         assertTrue("Wi-Fi-only policy blocks the first attempt", engine.run())
