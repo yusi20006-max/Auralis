@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.auralis.app.data.catalog.CatalogCategory
@@ -132,6 +133,7 @@ fun ExploreScreen(
         modifier = modifier
             .fillMaxSize()
             .background(AuralisColors.BackgroundDeep)
+            .testTag("explore-list")
             .padding(horizontal = AuralisSpacing.X4),
         contentPadding = PaddingValues(bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
