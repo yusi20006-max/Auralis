@@ -78,3 +78,13 @@ Remaining Catalog work includes persistent cache policy, HTTP Range/resumable do
 - Validate remote URLs and metadata before use.
 - Keep local playback available when remote services are unavailable.
 - Production hosting, paid services, production signing and public distribution require separate owner approval.
+
+
+## Catalog API v2 — topic categories and collections
+
+- Catalog API v2 adds stable `CatalogCategory` records and many-to-many `categoryIds` on the existing `CatalogPodcast` collection model.
+- The UI labels `CatalogPodcast` as «مجموعه»; no broad model rename is required.
+- The v1 parser and legacy unversioned parser remain supported. Legacy single-category strings are adapted to display-only category IDs; publisher-assigned v2 IDs are never derived from titles.
+- V2 index and detail resources share `sourceId` and `catalogRevision`; detail category IDs must match the index, and episode count is checked when the index declares a positive count.
+- Category/collection browsing is in-memory Catalog metadata only. It does not create Room entities, Library membership or download tasks.
+- See [Catalog API v2 contract](CATALOG-API-V2.md). No hosting provider or production endpoint is selected by this change.
