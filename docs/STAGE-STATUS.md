@@ -1,5 +1,19 @@
 # Auralis stage status — evidence based
 
+
+## Current version verification — 2026-12-12 (authoritative update)
+
+- Latest `main` SHA: `a2fc125b7570bfc3dbd58b24a67d66e158c07bc1` (PR #96 merge).
+- Post-merge Android CI Run #48876188005 on the exact SHA: **SUCCESS**. `Unit tests` and `Build APKs` both completed successfully. The manual-dispatch-only loopback Debug APK build/upload steps were **SKIPPED** by design; no job failed.
+- PR #96 is documentation-only. It adds the bilingual ownership/copyright policy and reconciles asset-license documentation. It does not alter app behavior or owner-approved audio/icon assets.
+- Current app metadata remains versionName **0.2.2**, versionCode **4**, Room schema **4**.
+- Issue #85 / Explore v2: **CLOSED / OWNER ACCEPTED**. This acceptance covers categories, collections, episodes, playback and download flows only.
+- Android Auto: **DEFERRED TO NEXT APP VERSION** by owner decision. Further implementation and all DHU, physical-car and Play Console Android Auto acceptance are excluded from current-version scope. Issues #38/#44 remain open for next-version tracking. Android Auto DHU/car tests remain **NOT RUN**, not PASS.
+- Current version is **NOT YET RELEASE-READY**. Remaining items include broader owner-run physical playback/network/background verification; review of legacy sample-audio fallback reachability; exact font/runtime artifact and third-party dependency license inventory; production signing setup; and review/disposition of Draft PRs #77/#78.
+- Production hosting/provider, paid infrastructure, production publishing and public release remain **DEFERRED / NOT AUTHORIZED**. CI Release APKs using debug-keystore fallback are not production-signed.
+- The five owner-confirmed Download Manager physical scenarios on Redmi Note 12 / Android 15 remain limited to those scenarios; they do not establish production-origin Range, streaming seek, general background playback or Android Auto acceptance.
+
+
 Last updated 2026-12-11 against main SHA `04688122df22274457452f8044bfacedbae29e71` (PR #93 release-readiness documentation reconciliation merge; post-merge Android CI Run #48863582369 **SUCCESS** on this exact SHA). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
 
 ## Current build metadata
