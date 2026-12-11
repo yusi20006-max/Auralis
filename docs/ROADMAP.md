@@ -4,7 +4,7 @@
 
 - App version **0.2.2**, versionCode **4**.
 - Room schema version **4**; migrations 1→2, 2→3 and 3→4 are implemented.
-- Current main baseline after PR #92 documentation merge: `355933e423f913a9f6bd8c2b9b4b30032dfcb22d` (2026-12-11). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
+- Current main baseline after PR #93 release-readiness documentation merge: `04688122df22274457452f8044bfacedbae29e71` (2026-12-11). Post-merge Android CI Run #48863582369: Unit Tests + Build APKs **SUCCESS** on this exact SHA. Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
 - PR-head CI for PR #56, Run #425: Unit Tests and Build APKs **SUCCESS** on head SHA `18f89fef4f632b1728d48638e309716da29fe1a3`.
 - Post-merge Android CI Run #426: Unit Tests + Build APKs **SUCCESS** on merge SHA `3292e6434501c6b3bee916b987e83158bec41599`.
 - PR #58 head CI Run #440: Unit Tests + Build APKs **SUCCESS**; post-merge main CI Run #441: **SUCCESS** on merge SHA `6aeb9eb04d08f30c5278f0526d13059a42812cc8`.
@@ -50,7 +50,7 @@
 10. **#85 — Explore v2: COMPLETE; CLOSED AFTER OWNER ACCEPTANCE.**
    - PRs #87 and #90 delivered Explore v2; corrective PR #91 was squash-merged on 2026-12-11.
    - PR #91 head CI Run #801 passed on exact head SHA `17274f13e6858ce1e421fbe381f910537b4ad333`; its unit suite reported 241/241 passing, including Explore and Podcast Detail regressions.
-   - Main after merge: `3f719e12802d8c92247888b73f889367144f3c43`. Issue #85 was subsequently closed after owner-confirmed physical acceptance of categories, collections, episodes, playback and download flows. The current main baseline is `355933e423f913a9f6bd8c2b9b4b30032dfcb22d`. This does not imply Android Auto validation.
+   - Main after merge: `3f719e12802d8c92247888b73f889367144f3c43`. Issue #85 was subsequently closed after owner-confirmed physical acceptance of categories, collections, episodes, playback and download flows. The main baseline after PR #93 is `04688122df22274457452f8044bfacedbae29e71`; post-merge Android CI Run #48863582369 passed on this exact SHA. This does not imply Android Auto validation.
 
 ## Product and hosting boundary
 
@@ -73,3 +73,10 @@ Completing #15 and #16 means the product workflow is implemented and tested agai
 - Do not infer physical-device results from CI or Robolectric.
 - Do not create, expose or commit keystores/secrets.
 - Do not enable paid services or publish publicly without explicit approval.
+
+
+## Post-PR #93 main verification
+
+- PR #93 release-readiness documentation reconciliation was merged on 2026-12-11; merge commit / current main baseline: `04688122df22274457452f8044bfacedbae29e71`.
+- Post-merge Android CI Run #48863582369: **SUCCESS** on exact merge SHA `04688122df22274457452f8044bfacedbae29e71`; Unit Tests and Build APKs jobs both completed successfully.
+- This update records the verified main baseline only. It does not change application code, release-signing state, asset/license findings, production hosting status or outstanding physical-device validation.

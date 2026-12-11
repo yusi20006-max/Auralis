@@ -1,6 +1,6 @@
 # Auralis stage status — evidence based
 
-Last updated 2026-12-11 against main SHA `355933e423f913a9f6bd8c2b9b4b30032dfcb22d` (PR #92 documentation reconciliation merge). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
+Last updated 2026-12-11 against main SHA `04688122df22274457452f8044bfacedbae29e71` (PR #93 release-readiness documentation reconciliation merge; post-merge Android CI Run #48863582369 **SUCCESS** on this exact SHA). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
 
 ## Current build metadata
 
@@ -14,7 +14,7 @@ Last updated 2026-12-11 against main SHA `355933e423f913a9f6bd8c2b9b4b30032dfcb2
 | Room schema | 4 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3, 3→4 |
-| Latest main SHA | 355933e423f913a9f6bd8c2b9b4b30032dfcb22d |
+| Latest main SHA | 04688122df22274457452f8044bfacedbae29e71 |
 
 ## Phase status
 
@@ -142,6 +142,13 @@ Last updated 2026-12-11 against main SHA `355933e423f913a9f6bd8c2b9b4b30032dfcb2
 
 ## Documentation baseline reconciliation
 
-- PR #92 merge commit / current main baseline: `355933e423f913a9f6bd8c2b9b4b30032dfcb22d`.
+- PR #92 merge commit (historical baseline before PR #93): `355933e423f913a9f6bd8c2b9b4b30032dfcb22d`.
 - Post-merge main CI Run #48858620155: **SUCCESS** on that exact SHA. It ran Android unit tests, loopback Catalog validation, local publishing tests, Debug/Release APK builds and the Room schema artifact; manual-only loopback APK steps were skipped.
 - PRs #75 and #76 were closed as superseded because their functional changes are already present in main. Draft PRs #77 and #78 remain isolated external-audio test branches and are not production Catalog changes.
+
+
+## PR #93 release-readiness documentation reconciliation
+
+- Merge commit / current main baseline: `04688122df22274457452f8044bfacedbae29e71`.
+- Post-merge Android CI Run #48863582369: **SUCCESS** on exact merge SHA `04688122df22274457452f8044bfacedbae29e71`; Unit Tests and Build APKs jobs both completed successfully.
+- PR #93 reconciled release documentation only; it did not clear the asset/license blockers, configure production signing or hosting, or complete Android Auto / other outstanding physical-device validation.
