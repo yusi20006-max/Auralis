@@ -130,9 +130,24 @@ class ExploreScreenTest {
             composeRule.onNodeWithContentDescription("دسته‌بندی ادبیات")
                 .assertExists()
                 .performClick()
+            val loadedPodcast = repository.getPodcast("shahnameh")
+            assertEquals(
+                "Index v2 detailUrl must survive parsing",
+                "https://catalog.example/shahnameh.json",
+                loadedPodcast?.detailUrl,
+            )
+            println(
+                "INDEX_PODCAST_DETAIL_URL id=shahnameh detailUrl=${loadedPodcast?.detailUrl}",
+            )
+
             composeRule.onNodeWithText("شاهنامه نسخه دوم")
                 .assertExists()
                 .performClick()
+
+            // Prove the collection click switched Explore into the detail screen
+            // before waiting for its asynchronous HTTP request.
+            composeRule.onNodeWithText("اپیزودها").assertExists()
+            println("DETAIL_SCREEN_ENTERED podcastId=shahnameh")
 
             composeRule.waitUntil(5_000) { detailRequestCount.get() > 0 }
             composeRule.waitUntil(5_000) { detailResponseCount.get() > 0 }
