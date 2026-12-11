@@ -1,6 +1,6 @@
 # Auralis stage status — evidence based
 
-Last updated 2026-12-11 against main SHA `3f719e12802d8c92247888b73f889367144f3c43` (PR #91 squash merge). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
+Last updated 2026-12-11 against main SHA `355933e423f913a9f6bd8c2b9b4b30032dfcb22d` (PR #92 documentation reconciliation merge). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
 
 ## Current build metadata
 
@@ -11,10 +11,10 @@ Last updated 2026-12-11 against main SHA `3f719e12802d8c92247888b73f889367144f3c
 | versionCode | 4 |
 | minSdk | 26 |
 | compileSdk / targetSdk | 36 / 36 |
-| Room schema | 3 |
+| Room schema | 4 |
 | Room runtime/compiler | 2.7.2 |
-| Room migrations | 1→2, 2→3 |
-| Latest main SHA | 3f719e12802d8c92247888b73f889367144f3c43 |
+| Room migrations | 1→2, 2→3, 3→4 |
+| Latest main SHA | 355933e423f913a9f6bd8c2b9b4b30032dfcb22d |
 
 ## Phase status
 
@@ -27,9 +27,9 @@ Last updated 2026-12-11 against main SHA `3f719e12802d8c92247888b73f889367144f3c
 | #30 | Integrated Catalog/Library/Download/Playback regression | **MERGED** — PR #30 |
 | #31 | Documentation and release readiness | **MERGED** — PR #36 |
 | #14 | Provider-neutral Catalog API v1 contract | **IMPLEMENTATION BASELINE ESTABLISHED**; provider/hosting decision deferred |
-| #15 | Catalog v1 client, streaming and offline download | **IMPLEMENTATION COMPLETE; OWNER DEVICE VALIDATION PENDING** — PRs #54, #55, #56, #58, #59, #62 and #63 merged |
+| #15 | Catalog v1 client, streaming and offline download | **IMPLEMENTATION COMPLETE; SELECTED OWNER DEVICE TESTS CONFIRMED** — PRs #54, #55, #56, #58, #59, #62 and #63 merged |
 | #16 | Publishing workflow and content operations | **COMPLETE (LOCAL ONLY)** — PR #64 merged; 10 Python tests in CI; no production infrastructure |
-| #85 | Explore v2 categories, collections and episodes | **IMPLEMENTATION MERGED; OWNER ACCEPTANCE PENDING** — PR #91 merged; physical-device acceptance **NOT RUN** |
+| #85 | Explore v2 categories, collections and episodes | **CLOSED / OWNER ACCEPTED** — PR #91 merged; owner confirmed physical acceptance of categories, collections, episodes, playback and download flows. |
 
 ## Issue #15 merge and CI evidence
 
@@ -103,7 +103,8 @@ Last updated 2026-12-11 against main SHA `3f719e12802d8c92247888b73f889367144f3c
 ## Remaining work in Issue #15
 
 - Optional persistent Catalog cache across process restarts if product requirements justify it.
-- Perform owner-run physical-device tests for weak networks, background downloads, cancellation, retries, local playback, streaming seek and offline recovery. These are not established by CI.
+- Owner confirmed five Download Manager physical scenarios on Redmi Note 12 / Android 15 (Issue #72).
+- Remaining device validation not covered by that confirmation includes production-origin HTTP Range behavior, streaming seek, broader weak-network/background playback behavior and Android Auto. Do not infer these from CI.
 
 ## Issue #16 local publishing workflow — COMPLETE
 
@@ -116,7 +117,8 @@ Last updated 2026-12-11 against main SHA `3f719e12802d8c92247888b73f889367144f3c
 ## Device and release verification boundary
 
 - Android Auto DHU and physical-car validation: **NOT RUN**.
-- Physical-device and emulator end-to-end playback/background behavior: **NOT RUN**.
+- Selected physical Download Manager scenarios: **OWNER-CONFIRMED** on Redmi Note 12 / Android 15 (Issue #72).
+- Broad physical-device playback/background-policy matrix beyond the confirmed scenarios: **NOT RUN / NOT VERIFIED**.
 - Production keystore and production-signed APK: **NOT CONFIGURED / NOT VERIFIED**.
 - Production Catalog/CDN/object storage: **NOT CONFIGURED**.
 - External sample artwork/audio rights: see [Asset and license audit](ASSET-LICENSE-AUDIT.md); unresolved rights remain explicit.
@@ -136,4 +138,10 @@ Last updated 2026-12-11 against main SHA `3f719e12802d8c92247888b73f889367144f3c
   - PR head SHA: `17274f13e6858ce1e421fbe381f910537b4ad333`.
   - PR CI Run #801: **SUCCESS** on that exact head SHA; Unit Tests 241/241 passed, including 8/8 Podcast Detail tests and 3/3 Explore tests.
   - Squash merge commit on main: `3f719e12802d8c92247888b73f889367144f3c43`.
-  - Issue #85 remains open. Physical-device acceptance is **NOT RUN**. PR-head CI evidence must not be described as a separate post-merge main CI run.
+  - Issue #85 was subsequently closed after owner acceptance. The owner confirmed physical acceptance of categories, collections, episodes, playback and download flows; this does not imply Android Auto or unrelated background-policy validation.
+
+## Documentation baseline reconciliation
+
+- PR #92 merge commit / current main baseline: `355933e423f913a9f6bd8c2b9b4b30032dfcb22d`.
+- Post-merge main CI Run #48858620155: **SUCCESS** on that exact SHA. It ran Android unit tests, loopback Catalog validation, local publishing tests, Debug/Release APK builds and the Room schema artifact; manual-only loopback APK steps were skipped.
+- PRs #75 and #76 were closed as superseded because their functional changes are already present in main. Draft PRs #77 and #78 remain isolated external-audio test branches and are not production Catalog changes.
