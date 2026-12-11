@@ -2,7 +2,6 @@ package com.auralis.app.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
@@ -18,10 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
@@ -44,20 +40,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import com.auralis.app.data.download.DownloadIdentity
-import com.auralis.app.data.catalog.CatalogLoadState
+import coil.compose.AsyncImage
+import com.auralis.app.data.catalog.CatalogCategory
 import com.auralis.app.data.catalog.CatalogEpisode
+import com.auralis.app.data.catalog.CatalogLoadState
 import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.catalog.CatalogRepository
+import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.ui.components.AuralisErrorBanner
-import coil.compose.AsyncImage
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
 import com.auralis.app.ui.theme.AuralisTypeScale
-
-private val categories = listOf("همه", "فلسفه", "علم", "تکنولوژی")
+import kotlinx.coroutines.launch
 
 @Composable
 fun ExploreScreen(
@@ -76,10 +71,14 @@ fun ExploreScreen(
     catalogRepository: CatalogRepository = remember { CatalogRepository() },
     modifier: Modifier = Modifier,
 ) {
-    var selectedCategory by remember { mutableStateOf("همه") }
+    var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var selectedPodcast by remember { mutableStateOf<CatalogPodcast?>(null) }
-    val podcasts by catalogRepository.observePodcasts(selectedCategory)
-        .collectAsState(initial = emptyList())
+    val categories by catalogRepository.observeCategories().collectAsState(initial = emptyList())
+    val collectionsFlow = remember(selectedCategoryId, catalogRepository) {
+        selectedCategoryId?.let(catalogRepository::observeCategoryCollections)
+            ?: catalogRepository.observePodcasts()
+    }
+    val collections by collectionsFlow.collectAsState(initial = emptyList())
     val catalogLoadState by catalogRepository.loadState.collectAsState()
     val scope = rememberCoroutineScope()
     val retryCatalog: () -> Unit = {
@@ -87,14 +86,25 @@ fun ExploreScreen(
         Unit
     }
 
-    // Sample/last-known-good content stays visible while remote refresh runs.
     LaunchedEffect(catalogRepository) {
         catalogRepository.refresh()
+    }
+    LaunchedEffect(categories, selectedCategoryId) {
+        if (selectedCategoryId != null && categories.none { it.id == selectedCategoryId }) {
+            selectedCategoryId = null
+        }
+    }
+
+    BackHandler(enabled = selectedPodcast != null || selectedCategoryId != null) {
+        if (selectedPodcast != null) {
+            selectedPodcast = null
+        } else {
+            selectedCategoryId = null
+        }
     }
 
     val podcast = selectedPodcast
     if (podcast != null) {
-        BackHandler { selectedPodcast = null }
         CatalogPodcastDetailScreen(
             podcast = podcast,
             catalogRepository = catalogRepository,
@@ -117,12 +127,14 @@ fun ExploreScreen(
         return
     }
 
+    val selectedCategory = categories.firstOrNull { it.id == selectedCategoryId }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(AuralisColors.BackgroundDeep)
             .padding(horizontal = AuralisSpacing.X4),
         contentPadding = PaddingValues(bottom = 100.dp),
+        verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
     ) {
         item {
             Text(
@@ -130,101 +142,149 @@ fun ExploreScreen(
                 color = AuralisColors.TextPrimary,
                 fontSize = AuralisTypeScale.TitleLargeMax,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(vertical = AuralisSpacing.X4),
+                modifier = Modifier.padding(top = AuralisSpacing.X4),
             )
             Text(
-                text = "پادکست‌های AI · استریم یا دانلود",
+                text = "موضوع را انتخاب کنید و مجموعه‌های صوتی را مرور کنید.",
                 color = AuralisColors.TextSecondary,
                 fontSize = AuralisTypeScale.Caption,
-                modifier = Modifier.padding(bottom = AuralisSpacing.X4),
+                modifier = Modifier.padding(bottom = AuralisSpacing.X2),
             )
+            CatalogLoadStatus(loadState = catalogLoadState, onRetry = retryCatalog)
         }
 
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
-            ) {
-                categories.forEach { category ->
-                    val selected = selectedCategory == category
-                    FilterChip(
-                        selected = selected,
-                        onClick = { selectedCategory = category },
-                        label = { Text(category) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AuralisColors.PrimaryBlue,
-                            selectedLabelColor = AuralisColors.TextPrimary,
-                            containerColor = AuralisColors.Surface,
-                            labelColor = AuralisColors.TextSecondary,
-                        ),
+        if (selectedCategory == null) {
+            item {
+                Text(
+                    text = "دسته‌بندی‌های موضوعی",
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.TitleMediumMin,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(vertical = AuralisSpacing.X2),
+                )
+            }
+            if (categories.isEmpty()) {
+                item {
+                    EmptyExploreMessage("فعلاً دسته‌بندی‌ای برای نمایش وجود ندارد.")
+                }
+            } else {
+                items(categories, key = { it.id }) { category ->
+                    CategoryCard(
+                        category = category,
+                        onClick = { selectedCategoryId = category.id },
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(AuralisSpacing.X4))
-            CatalogLoadStatus(
-                loadState = catalogLoadState,
-                onRetry = retryCatalog,
-            )
-        }
-
-        if (podcasts.isEmpty()) {
             item {
-                Text(
-                    text = if (selectedCategory == "همه") {
-                        "فعلاً پادکستی برای نمایش وجود ندارد."
-                    } else {
-                        "در این دسته‌بندی پادکستی پیدا نشد."
-                    },
-                    color = AuralisColors.TextSecondary,
-                    fontSize = AuralisTypeScale.BodyMedium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = AuralisSpacing.X8),
-                )
-                if (selectedCategory != "همه") {
-                    TextButton(onClick = { selectedCategory = "همه" }) {
-                        Text("نمایش همه دسته‌ها")
+                Spacer(modifier = Modifier.height(AuralisSpacing.X3))
+                Surface(
+                    onClick = onImportClick,
+                    color = AuralisColors.Surface,
+                    shape = RoundedCornerShape(AuralisCorners.Card),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
+                        Text(
+                            text = "وارد کردن فایل صوتی",
+                            color = AuralisColors.TextPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "از حافظه دستگاه",
+                            color = AuralisColors.TextSecondary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
                     }
                 }
             }
-        } else items(podcasts, key = { it.id }) { item ->
-            PodcastCard(
-                podcast = item,
-                onClick = { selectedPodcast = item },
-            )
-            Spacer(modifier = Modifier.height(AuralisSpacing.X3))
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(AuralisSpacing.X4))
-            Surface(
-                onClick = onImportClick,
-                color = AuralisColors.Surface,
-                shape = RoundedCornerShape(AuralisCorners.Card),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
+        } else {
+            item {
+                TextButton(
+                    onClick = { selectedCategoryId = null },
+                    modifier = Modifier.semantics { contentDescription = "بازگشت به دسته‌بندی‌ها" },
+                ) {
+                    Text("‹ دسته‌بندی‌ها", color = AuralisColors.TextSecondary)
+                }
+                Text(
+                    text = selectedCategory.title,
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.TitleLargeMin,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (selectedCategory.description.isNotBlank()) {
                     Text(
-                        text = "وارد کردن فایل صوتی",
-                        color = AuralisColors.TextPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "از حافظه دستگاه",
+                        text = selectedCategory.description,
                         color = AuralisColors.TextSecondary,
-                        fontSize = AuralisTypeScale.Caption,
+                        fontSize = AuralisTypeScale.BodyMedium,
+                    )
+                }
+                Text(
+                    text = "مجموعه‌ها",
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.TitleMediumMin,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = AuralisSpacing.X3, bottom = AuralisSpacing.X1),
+                )
+            }
+            if (collections.isEmpty()) {
+                item { EmptyExploreMessage("در این دسته‌بندی مجموعه‌ای پیدا نشد.") }
+            } else {
+                items(collections, key = { it.id }) { collection ->
+                    CollectionCard(
+                        podcast = collection,
+                        onClick = { selectedPodcast = collection },
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(AuralisSpacing.X8))
         }
     }
 }
 
 @Composable
-private fun PodcastCard(
+private fun CategoryCard(
+    category: CatalogCategory,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        color = AuralisColors.Surface,
+        shape = RoundedCornerShape(AuralisCorners.Card),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "دسته‌بندی ${category.title}" },
+    ) {
+        Row(
+            modifier = Modifier.padding(AuralisSpacing.X4),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PodcastArtwork(
+                coverUrl = category.artworkUrl,
+                title = category.title,
+                modifier = Modifier.size(64.dp),
+            )
+            Spacer(modifier = Modifier.width(AuralisSpacing.X3))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = category.title,
+                    color = AuralisColors.TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (category.description.isNotBlank()) {
+                    Text(
+                        text = category.description,
+                        color = AuralisColors.TextSecondary,
+                        fontSize = AuralisTypeScale.Caption,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CollectionCard(
     podcast: CatalogPodcast,
     onClick: () -> Unit,
 ) {
@@ -241,7 +301,7 @@ private fun PodcastCard(
             PodcastArtwork(
                 coverUrl = podcast.coverUrl,
                 title = podcast.title,
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(64.dp),
             )
             Spacer(modifier = Modifier.width(AuralisSpacing.X3))
             Column(modifier = Modifier.weight(1f)) {
@@ -252,15 +312,17 @@ private fun PodcastCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (podcast.description.isNotBlank()) {
+                    Text(
+                        text = podcast.description,
+                        color = AuralisColors.TextSecondary,
+                        fontSize = AuralisTypeScale.Caption,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
-                    text = podcast.description,
-                    color = AuralisColors.TextSecondary,
-                    fontSize = AuralisTypeScale.Caption,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "${podcast.episodeCount} قسمت · ${podcast.category}",
+                    text = "${podcast.episodeCount} اپیزود",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
                 )
@@ -269,6 +331,17 @@ private fun PodcastCard(
     }
 }
 
+@Composable
+private fun EmptyExploreMessage(message: String) {
+    Text(
+        text = message,
+        color = AuralisColors.TextSecondary,
+        fontSize = AuralisTypeScale.BodyMedium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = AuralisSpacing.X8),
+    )
+}
 
 @Composable
 internal fun CatalogLoadStatus(
@@ -328,7 +401,7 @@ internal fun PodcastArtwork(
                     listOf(AuralisColors.PrimaryBlue, AuralisColors.PrimaryViolet),
                 ),
             )
-            .semantics { contentDescription = "جلد پادکست $title" },
+            .semantics { contentDescription = "جلد $title" },
         contentAlignment = Alignment.Center,
     ) {
         Text(
