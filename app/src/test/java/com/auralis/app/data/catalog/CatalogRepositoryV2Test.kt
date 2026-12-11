@@ -124,7 +124,7 @@ class CatalogRepositoryV2Test {
           "schemaVersion":2,"sourceId":"catalog:auralis","catalogRevision":$revision,
           "generatedAt":"2026-12-11T00:00:00Z",
           "podcast":{"id":"shahnameh","title":"شاهنامه فردوسی",
-            "categoryIds":["literature","history"],"episodeCount":2},
+            "categoryIds":["history","literature"],"episodeCount":2},
           "episodes":[
             {"id":"episode-1","podcastId":"shahnameh","title":"آغاز",
              "publishedAt":"2026-12-10T00:00:00Z","durationMs":100000,
