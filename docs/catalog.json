@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sourceId": "catalog:auralis",
-  "updatedAt": "2026-11-01T10:45:00Z",
+  "updatedAt": "2026-12-11T07:30:00Z",
   "podcasts": [
     {
       "id": "ai-philosophy",
@@ -38,6 +38,15 @@
       "isAiGenerated": true,
       "episodeCount": 1,
       "category": "فلسفه"
+    },
+    {
+      "id": "external-audio-tests",
+      "title": "آزمایش لینک‌های صوتی خارجی",
+      "description": "دو فایل واقعی برای بررسی دانلود، توقف، ادامه دانلود و پخش در Auralis.",
+      "coverUrl": null,
+      "isAiGenerated": false,
+      "episodeCount": 2,
+      "category": "تکنولوژی"
     }
   ],
   "episodes": [
@@ -90,6 +99,26 @@
       "durationMs": 0,
       "publishedAtEpochMs": 0,
       "isAiGenerated": true
+    },
+    {
+      "id": "ep-external-google-drive",
+      "podcastId": "external-audio-tests",
+      "title": "فایل آزمایشی Google Drive",
+      "description": "دانلود کامل؛ در صورت قطع ارتباط باید از ابتدای فایل شروع شود، چون منبع ETag قوی ارائه نمی‌کند.",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=1fEFzepdfLs4S0eSbP0GcPM7z5ZiT5aKE",
+      "durationMs": 0,
+      "publishedAtEpochMs": 0,
+      "isAiGenerated": false
+    },
+    {
+      "id": "ep-external-rozmusic",
+      "podcastId": "external-audio-tests",
+      "title": "Mahyar Pasandideh - Shahre Zard",
+      "description": "آزمایش دانلود و ادامه از محل توقف با ETag قوی.",
+      "audioUrl": "https://dl.rozmusic.com/Music/1405/09/19/Mahyar%20Pasandideh%20-%20Shahre%20Zard.mp3",
+      "durationMs": 0,
+      "publishedAtEpochMs": 0,
+      "isAiGenerated": false
     }
   ]
 }
