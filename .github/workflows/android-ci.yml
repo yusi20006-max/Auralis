@@ -2,9 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [main, "feat/**", "feature/**"]
+    branches: [main, "feat/**", "feature/**", "test/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**", "feature/**"]
   workflow_dispatch:
     inputs:
       loopback_catalog_url:
