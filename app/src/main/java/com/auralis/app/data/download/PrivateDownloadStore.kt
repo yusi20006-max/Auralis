@@ -308,6 +308,11 @@ class PrivateDownloadStore(
                 }
                 val responseEtag = connection.getHeaderField("ETag")
                 if (responseEtag != resumeMetadata?.etag) {
+                    // A 206 response with a different validator proves that the stored
+                    // prefix and returned suffix may belong to different representations.
+                    // Invalidate both so a later attempt must start again at byte zero.
+                    partial.delete()
+                    metadataFile.delete()
                     throw DownloadIntegrityException("Media ETag changed during resume")
                 }
                 val rangeLength = range.end - range.start + 1L
