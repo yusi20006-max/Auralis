@@ -1,49 +1,68 @@
 # Asset and license audit
+# ممیزی مالکیت محتوا و مجوزها
 
-Audit date: 2026-12-11  
-Scope: repository license declaration, launcher artwork, typography, Catalog sample audio and Android dependencies. This is a provenance/status audit, not a legal opinion.
+Audit date / تاریخ ممیزی: 2026-12-12  
+Scope: repository license, owner-created media and brand assets, typography, Catalog content, and Android dependencies. This is a project ownership record, not a legal opinion or independent verification of authorship.
 
-## Findings
+## Owner declaration / اعلام مالکیت
 
-| Asset / component | Evidence in repository | Status | Required action before public distribution |
+The project owner has expressly confirmed that the Auralis audio files, icons, covers, and other creative assets produced for the project are created by the owner and legally owned by the owner. The current Catalog audio and the committed official launcher PNG are not to be deleted or replaced as part of this documentation work.
+
+مالک پروژه صراحتاً اعلام کرده است که فایل‌های صوتی، آیکون‌ها، کاورها و سایر آثار خلاقانه‌ای که برای Auralis تولید کرده، ساخته خود او و از نظر حقوقی متعلق به او هستند. فایل‌های صوتی فعلی کاتالوگ و تصویر رسمی لانچر که در مخزن ثبت شده‌اند، در این اصلاح مستندات نباید حذف یا جایگزین شوند.
+
+This is an owner declaration recorded in the repository. It is not represented as an independent forensic or legal audit of authorship.
+
+این مورد ثبت اعلام مالک است و نباید به‌عنوان بررسی مستقل قضایی یا کارشناسیِ پدیدآورندگی تعبیر شود.
+
+## Findings / یافته‌ها
+
+| Asset / component | Current evidence / شواهد فعلی | Status / وضعیت | Notes / توضیحات |
 |---|---|---|---|
-| Project source and authored documentation | LICENSE declares All Rights Reserved | **DECLARED PROPRIETARY** | Keep the notice; confirm copyright ownership for all contributed material. |
-| In-repository vector launcher mark | app/src/main/res/drawable/ic_launcher_foreground.xml contains vector paths and comments describing the Auralis mark | **SOURCE PRESENT; AUTHORSHIP NOT FORMALLY RECORDED** | Record creator/assignment or owner approval. |
-| PNG launcher artwork fallback | scripts/install-brand-icons.sh downloads https://litter.catbox.moe/5mamgu.png when no local icon asset is available. scripts/icon-assets/README.md calls it an owner-approved crop, but no license/permission record or pinned checksum is present in the repository. | **UNVERIFIED / RELEASE BLOCKER** | Replace with an owner-controlled, committed asset and record provenance/permission; or remove remote fallback. Do not treat the script comment as documentary proof of rights. |
-| Vazirmatn typography | README describes Vazirmatn via Google Fonts; Gradle includes Compose Google Fonts support. The upstream Vazirmatn project identifies the font as SIL Open Font License 1.1. No bundled font file or license notice was verified in this repository. | **UPSTREAM LICENSE IDENTIFIED; PACKAGING NOTICE NOT VERIFIED** | Record the exact font version/source and include the applicable OFL notice if font software is bundled; verify the actual Google Fonts runtime/provider path used by the app. |
-| Catalog sample audio | docs/catalog.json and CatalogRepository.kt reference ExoPlayer test media and SoundHelix MP3 URLs. | **RIGHTS / ATTRIBUTION NOT VERIFIED** | Obtain and record permission/license/attribution for each exact track before distribution, or replace with content whose rights are documented. |
-| Sample Catalog metadata | Catalog entries mark sample tracks as AI-generated, while descriptions identify test/demo audio (Jazz in Paris and SoundHelix examples). | **METADATA / CONTENT MISMATCH** | Do not represent demo tracks as actual AI-generated podcast episodes. Replace the audio with matching cleared content or correct the metadata and product presentation. |
-| Artwork in remote Catalog | Current docs/catalog.json entries have coverUrl null. | **NO REMOTE COVER ART IN CURRENT JSON** | Audit any artwork added in later Catalog revisions before release. |
-| AndroidX, Kotlin, Compose, Media3, Room, Coil and other Gradle dependencies | Dependencies are declared in app/build.gradle.kts; this audit did not produce a complete transitive dependency/license inventory. | **THIRD-PARTY NOTICE INVENTORY INCOMPLETE** | Generate and review a dependency license inventory for the exact release build; include required notices and attribution. |
+| Software source and software documentation | Root `LICENSE` | **PROPRIETARY SOFTWARE** | The software remains All Rights Reserved. Its license scope is separated from owner-created creative media by `COPYRIGHT.md`. |
+| Content ownership policy | Root `COPYRIGHT.md` | **OWNER POLICY RECORDED** | Bilingual Persian and English policy. Attribution alone does not grant permission; prior written permission is required for use outside the owner's authorization. |
+| Official launcher PNG | `scripts/icon-assets/brand-icon.png`; owner confirms it is the final official icon and confirms ownership of project-created icons | **OWNER-DECLARED; CANONICAL ASSET PRESENT** | Do not delete or replace. The installer prefers this committed local PNG. The dormant CDN fallback remains in the script if the local asset is absent; this documentation change does not modify installer behavior. |
+| In-repository vector launcher mark | `app/src/main/res/drawable/ic_launcher_foreground.xml`; owner confirms project icons are owner-created | **OWNER-DECLARED** | No vector artwork was changed in this update. |
+| Current Catalog audio | `docs/catalog.json`: six “ماشاءالله خان” episodes, each marked `isAiGenerated: false`, with Google Drive download URLs; owner confirms these are final owner-created files | **OWNER-DECLARED; KEEP AS-IS** | Do not delete, replace, rewrite, or change the URLs as part of this policy update. Public availability in the Catalog does not grant third parties permission to reuse the recordings. |
+| Current remote cover art | Current Catalog podcast has `coverUrl: null` | **NO REMOTE COVER IN CURRENT JSON** | Any future owner-created cover is covered by `COPYRIGHT.md`. Audit third-party artwork separately if introduced. |
+| Legacy built-in sample audio in `CatalogRepository.kt` | The fallback `SAMPLE_EPISODES` still references ExoPlayer test media and three SoundHelix URLs | **LEGACY THIRD-PARTY TEST REFERENCES; NOT CURRENT CATALOG** | These references are distinct from the six owner-declared Catalog episodes. They were not changed or removed in this documentation-only update. Their inclusion/use in any public build needs separate review. |
+| Vazirmatn typography | README describes Vazirmatn via Google Fonts; Gradle includes Compose Google Fonts support. Upstream project identifies OFL 1.1. | **UPSTREAM LICENSE IDENTIFIED; EXACT RUNTIME/PACKAGING NOTICE NOT VERIFIED** | Record exact font version/source and include applicable notice if the font is bundled; verify the runtime/provider path. |
+| AndroidX, Kotlin, Compose, Media3, Room, Coil and other dependencies | Dependencies declared in `app/build.gradle.kts`; no complete transitive inventory in this audit | **THIRD-PARTY NOTICE INVENTORY INCOMPLETE** | Generate and review the license inventory for the exact release dependency graph. |
 
 ## External license references
 
 - Vazirmatn upstream project and OFL-1.1 declaration: https://github.com/rastikerdar/vazirmatn
 - SIL Open Font License 1.1 text and guidance: https://openfontlicense.org/
 
-The upstream font license identification does not prove which exact font binary/version the app loads at runtime; preserve the version/source and required notices with the release materials.
+The upstream font license identification does not prove which exact font binary/version the app loads at runtime.
 
 ## Catalog hosting distinction
 
-CatalogConfig.catalogUrl currently points to the repository's raw GitHub JSON file at docs/catalog.json. This is a GitHub-hosted static test/sample catalog, not a production backend, managed publishing service, object store, CDN contract or guarantee of production availability. The audio URLs in that JSON are separately hosted external sample media. A successful GitHub Pages workflow does not establish a production Catalog service.
+`CatalogConfig.catalogUrl` currently points to the repository's raw GitHub JSON file at `docs/catalog.json`. This is a GitHub-hosted static catalog, not a production backend, managed publishing service, object store, CDN contract, or guarantee of production availability. The audio URLs in the current JSON are separately hosted Google Drive files.
 
-Production Catalog/API, hosting provider, paid infrastructure and publishing operations remain separate decisions under Issues #14–#16 and require owner approval.
+Production Catalog/API, hosting provider, paid infrastructure, and publishing operations remain separate decisions under Issues #14–#16 and require owner approval.
 
-## Current release gate status (2026-12-11)
+## Current release gate status (2026-12-12)
 
-No new rights evidence was supplied by this documentation update. The previously identified blockers remain unresolved: remote fallback launcher PNG permission/provenance, exact sample-audio rights and attribution, sample metadata/content mismatch, complete dependency notices, and verification of the exact Vazirmatn runtime/package path and notices. Project-owned vector mark authorship/assignment also still needs a recorded owner/creator statement. None of these items is cleared by a passing CI run or by updating this document.
+The owner-created audio and brand assets listed above are recorded as owner-declared, not as third-party assets awaiting a license from another party. The owner has confirmed that the current six Catalog episodes and official launcher PNG are final and must be retained.
 
-Internal QA APK generation is distinct from public distribution. A CI Release APK without owner-provided signing configuration remains debug-signed. Production keystore, production Catalog hosting and public distribution remain unconfigured or deferred and require separate owner approval.
+The following items remain separate release checks:
+
+1. Legacy third-party test audio URLs remain in the built-in fallback in `CatalogRepository.kt`; their use in public builds has not been resolved by this documentation update.
+2. Exact Vazirmatn runtime/package version and required notices are not verified.
+3. Complete third-party dependency license/notice inventory is not yet available.
+4. Production signing configuration and owner-provided keystore are not configured.
+5. Production Catalog hosting, deployment, backups, and operational costs remain deferred.
+6. Android Auto DHU and physical car acceptance remain NOT RUN / DEFERRED.
+7. Broad physical Media3 playback/background/system-control validation remains outstanding unless separately confirmed.
+
+A passing CI run does not clear these independent release checks. A CI Release APK without owner-provided signing configuration remains debug-signed.
 
 ## Release gate
 
-The repository's All Rights Reserved notice applies to project-owned material; it does not grant rights to third-party fonts, audio, remote images or dependencies. Any item marked UNVERIFIED must remain visibly unresolved and must not be described as cleared for public distribution.
+- Keep the software license and creative-content ownership policy separate.
+- Do not delete or replace the owner-confirmed Catalog audio or official launcher icon without explicit owner approval.
+- Do not treat attribution as permission to reuse owner-created media.
+- Keep third-party materials under their actual respective licenses.
+- Review the legacy test-audio fallback, font notices, dependency notices, signing, hosting, and deferred device acceptance before any public production release.
 
-Before public distribution:
-1. Pin and document the approved launcher asset; remove unverified remote asset fallback.
-2. Verify font license and ship required notices.
-3. Verify exact rights/attribution for every sample audio track and replace demo content that is mislabeled as AI-generated.
-4. Generate a complete dependency license/notice inventory for the release dependency graph.
-5. Record owner approval for any project-owned artwork or third-party material whose rights are not already documented.
-
-No asset was downloaded, republished, relicensed or modified as part of this audit.
+No Catalog JSON, audio file, cover, icon image, installer script, or application source file was modified as part of this documentation update.
