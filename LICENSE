@@ -1,14 +1,30 @@
 Copyright (c) 2026 yusi20006-max
 
-All Rights Reserved.
+ALL RIGHTS RESERVED.
 
-This software and associated documentation files (the "Software"), including
-but not limited to source code, design assets, and documentation in this
-repository, are the proprietary property of the copyright holder.
+## Scope
+
+This notice applies to the Auralis software source code and its associated
+software documentation, except for creative media and brand assets that are
+expressly governed by the separate repository policy in
+[ COPYRIGHT.md ](COPYRIGHT.md).
+
+The separate content policy covers owner-created audio recordings, music,
+cover artwork, icons, logos, illustrations, and other creative assets. Those
+materials are not granted an open-source or reusable license by this file,
+by their presence in this repository, or by attribution.
+
+## Permission
 
 Permission is NOT granted to copy, modify, merge, publish, distribute,
-sublicense, and/or sell copies of the Software, or to permit others to do so,
+sublicense, and/or sell copies of the software, or to permit others to do so,
 except with prior written permission from the copyright holder.
+
+Third-party components (including AndroidX, Kotlin, Compose, Media3, fonts,
+and other dependencies) remain under their respective licenses. This notice
+does not replace or override those licenses.
+
+## Disclaimer
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -16,6 +32,3 @@ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-Third-party components (e.g. AndroidX, Media3, fonts distributed by their
-providers) remain under their respective licenses.
