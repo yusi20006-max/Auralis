@@ -474,8 +474,8 @@ class PrivateDownloadStoreTest {
                 assertThrows(Exception::class.java) {
                     storeWithoutResume.download(identity, server.url, payload.size.toLong(), sha256(payload))
                 }
-                assertEquals(128L, partial.length())
-                assertFalse("a partial without a strong ETag must not be resumable", metadata.exists())
+                assertFalse("partial bytes without a strong ETag must be discarded", partial.exists())
+                assertFalse("resume metadata must not exist without a strong ETag", metadata.exists())
 
                 val uri = storeWithoutResume.download(identity, server.url, payload.size.toLong(), sha256(payload))
 
