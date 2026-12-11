@@ -11,6 +11,15 @@
       "isAiGenerated": false,
       "episodeCount": 6,
       "category": "رمان / ایرانی"
+    },
+    {
+      "id": "fahrenheit-451",
+      "title": "فارنهایت ۴۵۱",
+      "description": "مجموعه پنج قسمتی دربارهٔ رمان فارنهایت ۴۵۱.",
+      "coverUrl": null,
+      "isAiGenerated": false,
+      "episodeCount": 5,
+      "category": "ادبیات / داستان"
     }
   ],
   "episodes": [
@@ -70,6 +79,56 @@
       "title": "06 - Dadgahe Tehran o Raze Angoshtare Khalife",
       "description": "",
       "audioUrl": "https://drive.google.com/uc?export=download&id=1debql0o4M0xKdepTuWBqa_nE6aLIfc8C",
+      "durationMs": 0,
+      "publishedAtEpochMs": 0,
+      "isAiGenerated": false
+    },
+    {
+      "id": "fahrenheit-451-00",
+      "podcastId": "fahrenheit-451",
+      "title": "00 - Tavallode Montag az Khakestar",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=19JHOpJdIKlEauOnQ3k5Tr4wNmTryQ7LN",
+      "durationMs": 0,
+      "publishedAtEpochMs": 0,
+      "isAiGenerated": false
+    },
+    {
+      "id": "fahrenheit-451-01",
+      "podcastId": "fahrenheit-451",
+      "title": "01 - Darde Agahi dar Alak va Maseh",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=1d5W1SCWftO8OAAgpbvbcWWZd79f5Dqg_",
+      "durationMs": 0,
+      "publishedAtEpochMs": 0,
+      "isAiGenerated": false
+    },
+    {
+      "id": "fahrenheit-451-02",
+      "podcastId": "fahrenheit-451",
+      "title": "02 - Hekayate Negareshe Fahrenheit 451 dar Zirzamin",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=1pM8MBANDFZTrqspb5EamZ5Ga06zHl04X",
+      "durationMs": 0,
+      "publishedAtEpochMs": 0,
+      "isAiGenerated": false
+    },
+    {
+      "id": "fahrenheit-451-03",
+      "podcastId": "fahrenheit-451",
+      "title": "03 - Chera Atashneshanha Ketab Misozanand",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=1SjeYk8y5wMXQSGEWpruKH4NrzRmL8PA_",
+      "durationMs": 0,
+      "publishedAtEpochMs": 0,
+      "isAiGenerated": false
+    },
+    {
+      "id": "fahrenheit-451-04",
+      "podcastId": "fahrenheit-451",
+      "title": "04 - Chera dar Fahrenheit 451 Ketabha Misozand",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=14HkvVkVuAXcirVYtH7ykqiaD20J6gOFF",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
       "isAiGenerated": false
