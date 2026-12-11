@@ -1,8 +1,8 @@
 # Auralis — Catalog API v1 and Infrastructure Decision
 
-**Status:** provider-neutral API contract and local publishing workflow implemented; owner device validation and production hosting remain deferred; no provider selected, no production service created, no deployment authorized.  
+**Status:** provider-neutral API v1 contract and local publishing workflow implemented; app-side Explore v2 is also merged; owner device validation and production hosting remain deferred; no provider selected, no production service created, no deployment authorized.  
 **Issue:** #14  
-**Revision date:** 2026-12-05
+**Revision date:** 2026-12-11
 
 ## 1. Decision boundary
 
@@ -14,7 +14,7 @@ The current app remains offline-first. Local import, Library, playback and priva
 
 ## 2. Existing implementation facts
 
-Verified against main after PRs #54, #55, #56, #62 and #63; merge baseline 7acce221a50e1766e2f4247b706a3c9d1bdd0435:
+Verified against main after PRs #54, #55, #56, #62, #63, #64 and #91; current main SHA at this documentation update: 3f719e12802d8c92247888b73f889367144f3c43. Earlier Issue #15 implementation baseline after PR #63: 7acce221a50e1766e2f4247b706a3c9d1bdd0435.
 
 - `CatalogConfig.SOURCE_ID` is `catalog:auralis`.
 - `CatalogConfig.catalogUrl` currently points to the repository's raw `docs/catalog.json` sample document.
@@ -269,3 +269,13 @@ Only after the product's feature set and device testing are complete:
 5. Obtain explicit owner approval before creating accounts, activating paid services or deploying production content.
 
 Until then, no provider or production infrastructure is selected or authorized.
+
+
+## 10. Status reconciliation — 2026-12-11
+
+- PR #91 was squash-merged to main as `3f719e12802d8c92247888b73f889367144f3c43`. Its corrective scope was Explore v2 category-ID comparison, Podcast Detail loading/failure state handling, and fixture-backed Compose regression tests.
+- PR #91 CI Run #801 succeeded on head SHA `17274f13e6858ce1e421fbe381f910537b4ad333`: 241/241 unit tests passed, including the targeted Explore and Podcast Detail tests. This is PR-head evidence, not a claim that a separate post-merge main workflow ran.
+- Issue #85 remains open pending owner acceptance and physical-device validation. Physical-device validation is **NOT RUN**.
+- Issue #14's provider-neutral API direction and app-side contract implementation remain established. Provider, region, budget, paid account, bucket, database, domain, production deployment and real-content migration remain explicitly deferred.
+- Issue #15 client implementation and Issue #16 local publishing workflow do not imply production-origin verification. Production HTTP Range behavior, physical-device streaming seek, weak-network/background behavior and persistent Catalog caching remain unverified or deferred as described above.
+- This document records implementation evidence and decision boundaries; it does not authorize provisioning, spending or deployment.

@@ -69,7 +69,7 @@ The regression suite verifies local URI resolution and persistence boundaries. I
 - Remote Catalog is supplemental. Local imports, Library membership, playback history and private downloaded files remain usable without Catalog connectivity.
 - No provider, production account, bucket, database, domain, paid plan or deployment has been selected or created.
 
-Remaining Catalog work includes persistent cache policy, HTTP Range/resumable downloads, dedicated Retry-After handling, and physical-device weak-network/background verification. Same-origin redirect enforcement and Catalog revision consistency are implemented. See [Catalog API v1 and hosting decision](CATALOG-API-DECISION.md).
+Current Catalog implementation status: conditional GET with ETag/Last-Modified, HTTP Range/Resume, Retry-After handling, same-origin redirect enforcement, and Catalog revision consistency are implemented and covered by CI/local HTTP tests. The in-memory Catalog cache is not persisted across process restarts. Production-origin HTTP Range behavior, physical-device streaming seek, and weak-network/background playback/download behavior remain owner-run and unverified. See [Catalog API v1 and hosting decision](CATALOG-API-DECISION.md) and [MVP test plan](MVP-TEST-PLAN.md).
 
 ## Security and operational constraints
 

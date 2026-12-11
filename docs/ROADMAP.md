@@ -4,7 +4,7 @@
 
 - App version **0.2.2**, versionCode **4**.
 - Room schema version **3**; migrations 1→2 and 2→3 are implemented.
-- Current implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a` (PR #64).
+- Documentation reconciliation branch base: `3f719e12802d8c92247888b73f889367144f3c43` (main after PR #91 squash merge, 2026-12-11). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
 - PR-head CI for PR #56, Run #425: Unit Tests and Build APKs **SUCCESS** on head SHA `18f89fef4f632b1728d48638e309716da29fe1a3`.
 - Post-merge Android CI Run #426: Unit Tests + Build APKs **SUCCESS** on merge SHA `3292e6434501c6b3bee916b987e83158bec41599`.
 - PR #58 head CI Run #440: Unit Tests + Build APKs **SUCCESS**; post-merge main CI Run #441: **SUCCESS** on merge SHA `6aeb9eb04d08f30c5278f0526d13059a42812cc8`.
@@ -24,11 +24,13 @@
 
 ## Current phase
 
-7. **#14 — Provider-neutral Catalog API v1 contract: IMPLEMENTATION BASELINE ESTABLISHED; production hosting deferred.**
+7. **#14 — Provider-neutral Catalog API v1 contract: CLIENT CONTRACT AND LOCAL PUBLISHING BASELINE ESTABLISHED; production decisions deferred.**
    - Versioned JSON index and podcast-detail resources.
    - Stable source/episode identity and immutable HTTPS media metadata.
    - ETag/Last-Modified conditional cache behavior.
    - Hosting provider, account, domain, bucket, database, paid plan and deployment remain deferred until product completion and publication readiness.
+   - PR #37 established the owner-approved provider-neutral direction; PRs #54–#64 implemented the client and local publishing workflow. No production provider or spending decision is approved.
+   - Remaining work for #14 is publication-stage operational decision-making: provider/region/cost, production-origin validation, backup/retention, RPO/RTO and restore ownership. Do not provision infrastructure now.
    - See [Catalog API v1 and hosting decision](CATALOG-API-DECISION.md).
 
 8. **#15 — Hosted Catalog client, streaming and offline download: IMPLEMENTATION COMPLETE; OWNER DEVICE VALIDATION PENDING.**
@@ -37,13 +39,18 @@
    - PR #56 merged: ETag/Last-Modified conditional GET and cached-body reuse after HTTP 304.
    - PR #62 merged: Retry-After delta-seconds and HTTP-date parsing, actionable download wait state, and localhost HTTP 503 coverage. PR CI Run #462 and post-merge Run #463 passed.
    - PR #63 merged: strong-ETag Range/If-Range resume, exact Content-Range validation, safe restart on 200, fail-closed 416 handling, whole-file SHA-256 validation, metadata cleanup and offline/network regression tests. PR CI Run #483 and post-merge Run #484 passed on merge SHA `7acce221a50e1766e2f4247b706a3c9d1bdd0435`.
-   - Remaining: optional persistent Catalog cache across process restarts and owner-run physical-device/network/background verification. Same-origin redirect enforcement and Catalog revision consistency are implemented.
+   - Remaining: optional persistent Catalog cache across process restarts and owner-run physical-device/network/background verification. Production-origin Range behavior and physical-device streaming seek have not been verified. Same-origin redirect enforcement and Catalog revision consistency are implemented.
    - All implementation and tests must remain independent of a paid or production hosting service.
 
 9. **#16 — Publishing workflow and content operations: COMPLETE (LOCAL ONLY).**
    - PR #64 merged: local-only CLI supports draft, validate, separate review approval, publish/unpublish, monotonic rollback, backup/restore and media integrity checks.
    - Ten Python standard-library tests run alongside Android unit tests in CI; PR and post-merge CI passed.
    - No network server, provider, production credential, upload destination, paid resource or real publication was created.
+
+10. **#85 — Explore v2: IMPLEMENTATION MERGED; OWNER ACCEPTANCE / DEVICE VALIDATION PENDING.**
+   - PRs #87 and #90 delivered Explore v2; corrective PR #91 was squash-merged on 2026-12-11.
+   - PR #91 head CI Run #801 passed on exact head SHA `17274f13e6858ce1e421fbe381f910537b4ad333`; its unit suite reported 241/241 passing, including Explore and Podcast Detail regressions.
+   - Main after merge: `3f719e12802d8c92247888b73f889367144f3c43`. Physical-device acceptance remains **NOT RUN**; Issue #85 remains open pending owner/device acceptance.
 
 ## Product and hosting boundary
 
