@@ -202,6 +202,112 @@ class DownloadsScreenTest {
         composeRule.runOnIdle { assertEquals(1, calls.get()) }
     }
 
+    @Test
+    fun downloadingTaskExposesPauseAction() {
+        val downloading = task("downloading", DownloadTaskStatus.DOWNLOADING, "Downloading episode")
+        val pauseCalls = AtomicInteger()
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = listOf(downloading),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = false,
+                isOffline = false,
+                onBack = {},
+                onPause = { pauseCalls.incrementAndGet() },
+                onResume = {},
+                onRetry = {},
+                onDelete = {},
+                onPriorityChange = { _, _ -> },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+        composeRule.onNodeWithContentDescription("توقف موقت دانلود").performClick()
+        composeRule.runOnIdle { assertEquals(1, pauseCalls.get()) }
+    }
+
+    @Test
+    fun failedTaskExposesRetryAction() {
+        val failed = task("failed-retry", DownloadTaskStatus.FAILED, "Failed episode")
+        val retryCalls = AtomicInteger()
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = listOf(failed),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = false,
+                isOffline = false,
+                onBack = {},
+                onPause = {},
+                onResume = {},
+                onRetry = { retryCalls.incrementAndGet() },
+                onDelete = {},
+                onPriorityChange = { _, _ -> },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+        composeRule.onNodeWithContentDescription("تلاش دوباره برای دانلود").performClick()
+        composeRule.runOnIdle { assertEquals(1, retryCalls.get()) }
+    }
+
+    @Test
+    fun interruptedTaskExposesResumeAction() {
+        val interrupted = task("interrupted", DownloadTaskStatus.INTERRUPTED, "Interrupted episode")
+        val resumeCalls = AtomicInteger()
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = listOf(interrupted),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = false,
+                isOffline = false,
+                onBack = {},
+                onPause = {},
+                onResume = { resumeCalls.incrementAndGet() },
+                onRetry = {},
+                onDelete = {},
+                onPriorityChange = { _, _ -> },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+        composeRule.onNodeWithContentDescription("ادامه دانلود").performClick()
+        composeRule.runOnIdle { assertEquals(1, resumeCalls.get()) }
+    }
+
+    @Test
+    fun queuedTaskPriorityActionsUseTheExactIdentityAndClampInScreenLayer() {
+        val queued = task("priority", DownloadTaskStatus.QUEUED, "Priority episode")
+        val changes = mutableListOf<Pair<com.auralis.app.data.download.DownloadIdentity, Int>>()
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = listOf(queued.copy(priority = 100)),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = false,
+                isOffline = false,
+                onBack = {},
+                onPause = {},
+                onResume = {},
+                onRetry = {},
+                onDelete = {},
+                onPriorityChange = { identity, priority -> changes += identity to priority },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+        composeRule.onNodeWithContentDescription("افزایش اولویت").performClick()
+        composeRule.onNodeWithContentDescription("کاهش اولویت").performClick()
+        composeRule.runOnIdle {
+            assertEquals(2, changes.size)
+            assertEquals(com.auralis.app.data.download.DownloadIdentity("catalog:auralis", "priority"), changes[0].first)
+            assertEquals(100, changes[0].second)
+            assertEquals(99, changes[1].second)
+        }
+    }
+
     private fun task(remoteId: String, status: String, title: String) = DownloadTaskEntity(
         sourceId = "catalog:auralis",
         remoteId = remoteId,
