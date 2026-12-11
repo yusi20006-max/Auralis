@@ -76,11 +76,11 @@ class DownloadEtagChangeTest {
                     while (reader.readLine()?.isNotEmpty() == true) Unit
                     socket.getOutputStream().apply {
                         write(
-                            ("HTTP/1.1 200 OK\\r\\n" +
-                                "Content-Type: audio/mpeg\\r\\n" +
-                                "ETag: \"v1\"\\r\\n" +
-                                "Content-Length: ${firstVersion.size}\\r\\n" +
-                                "Connection: close\\r\\n\\r\\n").toByteArray(Charsets.UTF_8),
+                            ("HTTP/1.1 200 OK\r\n" +
+                                "Content-Type: audio/mpeg\r\n" +
+                                "ETag: \"v1\"\r\n" +
+                                "Content-Length: ${firstVersion.size}\r\n" +
+                                "Connection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
                         )
                         write(firstVersion, 0, 128)
                         flush()
@@ -104,12 +104,12 @@ class DownloadEtagChangeTest {
                     secondIfRange = headers["if-range"]
                     socket.getOutputStream().apply {
                         write(
-                            ("HTTP/1.1 206 Partial Content\\r\\n" +
-                                "Content-Type: audio/mpeg\\r\\n" +
-                                "ETag: \"v2\"\\r\\n" +
-                                "Content-Range: bytes 128-255/256\\r\\n" +
-                                "Content-Length: 128\\r\\n" +
-                                "Connection: close\\r\\n\\r\\n").toByteArray(Charsets.UTF_8),
+                            ("HTTP/1.1 206 Partial Content\r\n" +
+                                "Content-Type: audio/mpeg\r\n" +
+                                "ETag: \"v2\"\r\n" +
+                                "Content-Range: bytes 128-255/256\r\n" +
+                                "Content-Length: 128\r\n" +
+                                "Connection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
                         )
                         write(secondVersion, 128, 128)
                         flush()
