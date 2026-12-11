@@ -70,15 +70,24 @@ fun CatalogPodcastDetailScreen(
     val scope = rememberCoroutineScope()
     LaunchedEffect(podcast.id, podcast.detailUrl) {
         if (podcast.detailUrl != null && episodes.isEmpty()) {
-            catalogRepository.refreshPodcastDetail(podcast.id)
+            detailRequestState = CatalogLoadState.Loading
+            detailRequestState = catalogRepository.refreshPodcastDetail(podcast.id)
         }
     }
     val retryCatalog: () -> Unit = {
         if (podcast.detailUrl != null) {
-            scope.launch { catalogRepository.refreshPodcastDetail(podcast.id) }
+            scope.launch {
+                detailRequestState = CatalogLoadState.Loading
+                detailRequestState = catalogRepository.refreshPodcastDetail(podcast.id)
+            }
         } else {
             onRetryCatalog()
         }
+    }
+    var detailRequestState by remember(podcast.id) {
+        mutableStateOf<CatalogLoadState?>(
+            if (podcast.detailUrl != null && episodes.isEmpty()) CatalogLoadState.Loading else null,
+        )
     }
     var pendingLibraryActions by remember { mutableStateOf(emptySet<DownloadIdentity>()) }
     var libraryActionErrors by remember { mutableStateOf(emptyMap<DownloadIdentity, String>()) }
@@ -182,8 +191,15 @@ fun CatalogPodcastDetailScreen(
         ) {
             if (episodes.isEmpty()) {
                 item {
+                    val emptyMessage = when {
+                        podcast.detailUrl != null && detailRequestState == CatalogLoadState.Loading ->
+                            "در حال دریافت اپیزودها…"
+                        podcast.detailUrl != null && detailRequestState is CatalogLoadState.Error ->
+                            "دریافت اپیزودها ناموفق بود؛ برای تلاش دوباره اقدام کنید."
+                        else -> "برای این پادکست هنوز اپیزودی ثبت نشده است."
+                    }
                     Text(
-                        text = "برای این پادکست هنوز اپیزودی ثبت نشده است.",
+                        text = emptyMessage,
                         color = AuralisColors.TextSecondary,
                         fontSize = AuralisTypeScale.BodyMedium,
                         modifier = Modifier
