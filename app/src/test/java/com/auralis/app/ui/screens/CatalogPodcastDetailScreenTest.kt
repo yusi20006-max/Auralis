@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.Modifier
@@ -68,6 +69,7 @@ class CatalogPodcastDetailScreenTest {
         }
 
         composeRule.onNodeWithContentDescription("دانلود خصوصی " + episode.title)
+            .performScrollTo()
             .assertExists()
             .performClick()
         composeRule.runOnIdle {
@@ -193,6 +195,7 @@ class CatalogPodcastDetailScreenTest {
         }
 
         composeRule.onNodeWithContentDescription("تلاش دوباره برای دانلود " + episode.title)
+            .performScrollTo()
             .assertExists()
             .performClick()
         composeRule.runOnIdle { assertEquals(1, downloadCalls.get()) }

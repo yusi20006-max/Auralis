@@ -26,6 +26,7 @@ fun ProfileScreen(
     versionName: String,
     versionCode: Int,
     onOpenSettings: () -> Unit,
+    onOpenDownloads: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -101,7 +102,7 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(AuralisSpacing.X3))
 
         ProfileRow(title = "علاقه‌مندی‌ها", subtitle = "به زودی")
-        ProfileRow(title = "دانلودها", subtitle = "به زودی")
+        ProfileRow(title = "دانلودها", subtitle = "مدیریت صف و فایل‌های آفلاین", onClick = onOpenDownloads)
         ProfileRow(title = "تاریخچه گوش دادن", subtitle = "$episodeCount قسمت")
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
@@ -205,35 +206,59 @@ private fun ProfileRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = AuralisSpacing.X2)
-            .then(
-                if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
-            ),
+            .padding(bottom = AuralisSpacing.X2),
         color = AuralisColors.Surface,
         shape = RoundedCornerShape(AuralisCorners.Card),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(AuralisSpacing.X4),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column {
-                Text(
-                    text = title,
-                    color = AuralisColors.TextPrimary,
-                    fontSize = AuralisTypeScale.BodyMedium,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    text = subtitle,
-                    color = AuralisColors.TextSecondary,
-                    fontSize = AuralisTypeScale.Caption,
-                )
+        if (onClick != null) {
+            TextButton(
+                onClick = onClick,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(AuralisSpacing.X4),
+                colors = ButtonDefaults.textButtonColors(contentColor = AuralisColors.TextPrimary),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text(
+                            text = title,
+                            color = AuralisColors.TextPrimary,
+                            fontSize = AuralisTypeScale.BodyMedium,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = subtitle,
+                            color = AuralisColors.TextSecondary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                    }
+                    Text("›", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.TitleMediumMax)
+                }
             }
-            if (onClick != null) {
-                Text("›", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.TitleMediumMax)
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AuralisSpacing.X4),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(
+                        text = title,
+                        color = AuralisColors.TextPrimary,
+                        fontSize = AuralisTypeScale.BodyMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = subtitle,
+                        color = AuralisColors.TextSecondary,
+                        fontSize = AuralisTypeScale.Caption,
+                    )
+                }
             }
         }
     }

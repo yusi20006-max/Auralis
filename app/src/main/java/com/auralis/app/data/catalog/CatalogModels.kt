@@ -1,7 +1,20 @@
 package com.auralis.app.data.catalog
 
 /**
- * Phase 3 — hosted catalog models (offline-first: stream or download later).
+ * A stable, catalog-owned topic. Category IDs are provider data, never derived
+ * from display titles for schema v2.
+ */
+data class CatalogCategory(
+    val id: String,
+    val title: String,
+    val description: String = "",
+    val artworkUrl: String? = null,
+    val sortOrder: Int = 0,
+)
+
+/**
+ * A podcast collection. The product UI calls this a "مجموعه" to distinguish it
+ * from a music album; the established Kotlin name remains for compatibility.
  */
 data class CatalogPodcast(
     val id: String,
@@ -10,10 +23,14 @@ data class CatalogPodcast(
     val coverUrl: String? = null,
     val isAiGenerated: Boolean = true,
     val episodeCount: Int = 0,
-    /** Used by Explore filter chips (e.g. فلسفه، علم). */
+    /** Legacy v0/v1 single-category display field. */
     val category: String = "همه",
-    /** Versioned API v1 resource for loading this podcast and its episodes. */
+    /** Versioned API resource for loading this collection and its episodes. */
     val detailUrl: String? = null,
+    /** Stable category IDs supplied by Catalog API v2. */
+    val categoryIds: List<String> = emptyList(),
+    /** Stable display ordering within category collections. */
+    val sortOrder: Int = 0,
 )
 
 data class CatalogEpisode(
@@ -25,8 +42,12 @@ data class CatalogEpisode(
     val durationMs: Long = 0L,
     val publishedAtEpochMs: Long = 0L,
     val isAiGenerated: Boolean = true,
-    /** Immutable media metadata supplied by Catalog API v1. */
+    /** Immutable media metadata supplied by versioned Catalog APIs. */
     val mimeType: String? = null,
     val sizeBytes: Long? = null,
     val sha256: String? = null,
+    /** Optional editorial number, independent from the stable episode ID. */
+    val episodeNumber: Int? = null,
+    /** Explicit order in the collection; source array order is the fallback. */
+    val sortOrder: Int = 0,
 )

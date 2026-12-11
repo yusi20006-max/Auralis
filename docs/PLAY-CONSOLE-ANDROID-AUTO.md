@@ -2,8 +2,8 @@
 
 **Issue:** [#44](https://github.com/yusi20006-max/Auralis/issues/44)  
 **Scope:** Android Auto media category only. This document does not claim Android Automotive OS (AAOS) support.  
-**Audit date:** 2026-12-04  
-**Audited baseline:** `main` at `8f85260b25698e0f5c613bccfd69bfe6ae11571d`
+**Audit date:** 2026-12-11  
+**Audited baseline:** `feature/combined-download-external-test` at `548e008ab364ebf88805522c27546bf3428afee1` (derived from `main` at `a1f113ebe8a19190fce708dcfab20690fb1f19c7`)
 
 ## Decision
 
@@ -11,13 +11,14 @@
 
 The repository contains the Android Auto media declaration and a Media3 `MediaLibraryService` browse/play implementation. However, the physical DHU run recorded under Issue #43 is **BLOCKED**, and several current Media quality criteria still need implementation evidence or timed/device validation. This is a readiness audit and checklist, not permission to publish.
 
-No Play Console form factor has been enabled, no testing-track artifact has been uploaded, no production signing key has been created or used, and no public release has been made as part of this Issue.
+No Android Auto-compatible artifact has been uploaded to a Play testing or production track as part of this Issue. No production signing key has been created or used, and no public release has been made. Android Auto enrollment is automatic after a compatible artifact declaring support is released to a testing or production track; it is not a manual form-factor opt-in.
 
 ## Verified implementation evidence
 
 | Requirement | Evidence in repository | Status |
 |---|---|---|
 | Android Auto media capability declaration | `app/src/main/AndroidManifest.xml` declares `com.google.android.gms.car.application` and references `@xml/automotive_app_desc`; XML declares `<uses name="media" />` | **PASS — code** |
+| Google Play target API level | `app/build.gradle.kts` sets `targetSdk = 36`; Google's requirement for new apps and updates from 2026-08-31 is API 36 or higher | **PASS — code (recheck before submission)** |
 | Standard media architecture | `PlaybackService` extends Media3 `MediaLibraryService` and exposes `MediaLibrarySession` | **PASS — code** |
 | Browse and playback path | Root, Library, Downloads and Recently Played are exposed through MediaLibrary callbacks; episode resolution prefers local URI before remote audio URL | **PASS — code** |
 | Artwork access boundary | Private artwork uses the app FileProvider authority; controller receives temporary read grant. PR #48 corrected app-package validation and added a regression test | **PASS — code + unit test** |
@@ -68,13 +69,13 @@ These are owner-operated console steps. Repository changes cannot complete or ve
 - [ ] Prepare an accurate store description for Android Auto, including the supported Library / Downloads / Recently Played browse paths and the v1 limitation that the full online Catalog is not exposed in the car browse tree.
 - [ ] Review the app's privacy policy and Play Console Data safety declarations against the actual offline-first behavior and optional network Catalog. Do not assume the declarations are complete.
 - [ ] Confirm the final app bundle/APK is signed with the owner-approved upload key. CI's current Release APK may use the debug-signing fallback and is **not a production upload artifact**.
-- [ ] In Play Console, open **Advanced settings → Form factors**, add **Android Auto**, and follow the current Android Auto requirements.
+- [ ] After the owner explicitly approves a compatible artifact and it is released to any testing or production track, verify that Google Play automatically opts the app into Android Auto and that Android Auto appears under **Advanced settings → Form factors**. There is no separate manual Android Auto opt-in step.
 - [ ] Upload a compatible Android Auto App Bundle or APK to a testing track as required by Play Console.
 - [ ] Provide reviewer instructions or access details only if the app actually requires them; do not create dummy credentials.
 - [ ] Review the additional car app quality review outcome and resolve any rejection before widening distribution.
 - [ ] Obtain explicit owner approval before any testing-track submission that changes distribution, and separate explicit approval before open testing or production rollout.
 
-The Play Console form-factor flow above is for **Android Auto**. Do not opt in to Android Automotive OS or claim AAOS support as part of this Issue.
+The automatic enrollment described above is for **Android Auto**. Android Automotive OS (AAOS) has a separate form-factor and distribution process; do not opt in to AAOS or claim AAOS support as part of this Issue.
 
 ## Evidence still required before “ready to submit”
 
@@ -96,6 +97,7 @@ The Play Console form-factor flow above is for **Android Auto**. Do not opt in t
 
 - [Car app quality guidelines — filter to Media](https://developer.android.com/develop/adaptive-apps/quality-guidelines/car-app-quality)
 - [Distribute to cars — Play Console form factors and testing tracks](https://developer.android.com/training/cars/distribute)
+- [Google Play target API level requirements](https://developer.android.com/google/play/requirements/target-sdk)
 - [Extend your media app to Android for Cars — MediaLibraryService and Android Auto declaration](https://developer.android.com/media/implement/surfaces/cars)
 - [Support voice actions for media apps](https://developer.android.com/training/cars/media/voice-actions)
 - [Media3 MediaSession.Callback — legacy playFromSearch interoperability and playback resumption](https://developer.android.com/reference/androidx/media3/session/MediaSession.Callback)

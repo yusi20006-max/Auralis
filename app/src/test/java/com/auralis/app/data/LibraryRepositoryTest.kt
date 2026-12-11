@@ -451,6 +451,14 @@ class LibraryRepositoryTest {
             }
         }
 
+        // The episode URI and download task live in separate DAO tables. Wait for
+        // both sides of the asynchronous delete before asserting the final state.
+        kotlinx.coroutines.withTimeout(5_000L) {
+            while (taskDao.getByIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id) != null) {
+                delay(10L)
+            }
+        }
+
         val retained = database.episodeDao().getById(added.id)
         assertNotNull(retained)
         assertTrue(retained!!.isInLibrary)
@@ -487,7 +495,7 @@ class LibraryRepositoryTest {
     }
 
     @Test
-    fun completedDownloadLifecycleIsPersistedWithoutAddingLibraryMembership() = runBlocking {
+    fun completedDownloadCanBeExplicitlyAddedToLibraryWithoutDuplicates() = runBlocking {
         val store = RecordingDownloadStore()
         val taskDao = database.downloadTaskDao()
         val testRepository = LibraryRepository(
@@ -509,6 +517,15 @@ class LibraryRepositoryTest {
         assertEquals(false, database.episodeDao()
             .getBySourceAndRemoteId(CatalogConfig.SOURCE_ID, sampleEpisode.id)?.isInLibrary)
         assertTrue(testRepository.libraryEpisodes.first().isEmpty())
+
+        val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id)
+        assertTrue(testRepository.addDownloadedTaskToLibrary(identity))
+        assertEquals(true, database.episodeDao()
+            .getBySourceAndRemoteId(CatalogConfig.SOURCE_ID, sampleEpisode.id)?.isInLibrary)
+        assertEquals(1, testRepository.libraryEpisodes.first { it.size == 1 }.size)
+
+        assertTrue(testRepository.addDownloadedTaskToLibrary(identity))
+        assertEquals(1, testRepository.libraryEpisodes.first { it.size == 1 }.size)
     }
 
     @Test
@@ -949,6 +966,53 @@ class LibraryRepositoryTest {
         assertEquals(1, database.episodeDao().observeAll().first().count {
             it.sourceId == identity.sourceId && it.remoteId == identity.remoteId
         })
+    }
+
+    @Test
+    fun addDownloadedTaskToLibraryCreatesMissingEpisodeRow() = runBlocking {
+        val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id)
+        val store = RecordingDownloadStore(completedBytesValue = 512L).apply {
+            completed.add(identity)
+        }
+        val taskDao = database.downloadTaskDao()
+        val now = System.currentTimeMillis()
+        taskDao.upsert(
+            DownloadTaskEntity(
+                sourceId = identity.sourceId!!,
+                remoteId = identity.remoteId,
+                title = sampleEpisode.title,
+                podcastName = samplePodcast.title,
+                description = sampleEpisode.description,
+                durationMs = sampleEpisode.durationMs,
+                artworkUri = null,
+                audioUrl = sampleEpisode.audioUrl,
+                expectedSizeBytes = 512L,
+                expectedSha256 = null,
+                status = DownloadTaskStatus.COMPLETED,
+                bytesDownloaded = 512L,
+                totalBytes = 512L,
+                createdAtEpochMs = now,
+                updatedAtEpochMs = now,
+            ),
+        )
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+
+        assertNull(database.episodeDao().getBySourceAndRemoteId(identity.sourceId, identity.remoteId))
+        assertTrue(testRepository.addDownloadedTaskToLibrary(identity))
+
+        val row = requireNotNull(
+            database.episodeDao().getBySourceAndRemoteId(identity.sourceId, identity.remoteId),
+        )
+        assertTrue(row.isInLibrary)
+        assertEquals(identity.sourceId, row.sourceId)
+        assertEquals(identity.remoteId, row.remoteId)
+        val members = testRepository.libraryEpisodes.first { it.any { member -> member.id == row.id } }
+        assertEquals(1, members.size)
     }
 
     private class RecordingDownloadStore(

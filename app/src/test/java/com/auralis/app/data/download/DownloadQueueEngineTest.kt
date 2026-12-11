@@ -14,6 +14,23 @@ import java.util.concurrent.atomic.AtomicInteger
 
 class DownloadQueueEngineTest {
     @Test
+    fun blockedQueuedTaskRemainsRetryableWithoutStartingTransfer() = runBlocking {
+        val settings = MutableStateFlow(DownloadSettings(wifiOnly = true))
+        val queued = task("waiting-for-wifi")
+        val executed = AtomicInteger()
+        val engine = DownloadQueueEngine(
+            settings = settings,
+            loadPending = { listOf(queued) },
+            canStart = { _, current -> !current.wifiOnly },
+            execute = { executed.incrementAndGet() },
+            hasRetryablePending = { true },
+        )
+
+        assertEquals(true, engine.run())
+        assertEquals(0, executed.get())
+    }
+
+    @Test
     fun respectsConfiguredConcurrencyOneTwoAndThree() = runBlocking {
         for (limit in 1..3) {
             val settings = MutableStateFlow(DownloadSettings(maxConcurrentDownloads = limit))

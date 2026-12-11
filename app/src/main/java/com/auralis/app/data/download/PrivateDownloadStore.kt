@@ -308,6 +308,11 @@ class PrivateDownloadStore(
                 }
                 val responseEtag = connection.getHeaderField("ETag")
                 if (responseEtag != resumeMetadata?.etag) {
+                    // A 206 response with a different validator proves that the stored
+                    // prefix and returned suffix may belong to different representations.
+                    // Invalidate both so a later attempt must start again at byte zero.
+                    partial.delete()
+                    metadataFile.delete()
                     throw DownloadIntegrityException("Media ETag changed during resume")
                 }
                 val rangeLength = range.end - range.start + 1L
@@ -577,7 +582,9 @@ class PrivateDownloadStore(
                 candidate.disconnect()
                 throw DownloadIntegrityException("Media redirect URL is invalid")
             }
-            if (!isAllowedDownloadUrl(next) || !sameOrigin(initial, next)) {
+            if (!isAllowedDownloadUrl(next) ||
+                (!sameOrigin(initial, next) && !isAllowedGoogleDriveRedirect(initial, next))
+            ) {
                 candidate.disconnect()
                 throw DownloadIntegrityException("Media redirect must remain on the original HTTPS origin")
             }
@@ -641,6 +648,25 @@ class PrivateDownloadStore(
             307,
             308,
         )
+
+        /** Permit only the observed HTTPS Google Drive download-host handoff. */
+        internal fun isAllowedGoogleDriveRedirect(initial: URL, next: URL): Boolean = try {
+            val initialUri = initial.toURI()
+            val nextUri = next.toURI()
+            initialUri.userInfo == null &&
+                nextUri.userInfo == null &&
+                initial.protocol.equals("https", ignoreCase = true) &&
+                initial.host.equals("drive.google.com", ignoreCase = true) &&
+                effectiveHttpsPort(initial) == 443 &&
+                next.protocol.equals("https", ignoreCase = true) &&
+                next.host.equals("drive.usercontent.google.com", ignoreCase = true) &&
+                effectiveHttpsPort(next) == 443
+        } catch (_: Exception) {
+            false
+        }
+
+        private fun effectiveHttpsPort(url: URL): Int =
+            if (url.port >= 0) url.port else url.defaultPort
 
         private fun opaqueName(key: String): String {
             val digest = MessageDigest.getInstance("SHA-256")

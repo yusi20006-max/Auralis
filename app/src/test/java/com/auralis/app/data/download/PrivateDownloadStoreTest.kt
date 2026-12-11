@@ -19,6 +19,7 @@ import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
 import java.net.ServerSocket
+import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -123,6 +124,34 @@ class PrivateDownloadStoreTest {
         val b = store.fileForRemoteId("episode-b")
         assertTrue(a.name != b.name)
         assertTrue(a.name.startsWith("a_"))
+    }
+
+    @Test
+    fun lowStorageRejectsDownloadBeforeOpeningNetworkConnection() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val lowStorageStore = PrivateDownloadStore(context) { 0L }
+        val identity = DownloadIdentity("catalog:auralis", "low-space-${System.nanoTime()}")
+
+        ServerSocket(0).use { server ->
+            server.soTimeout = 250
+            assertThrows(InsufficientSpaceException::class.java) {
+                lowStorageStore.download(
+                    identity,
+                    "http://127.0.0.1:${server.localPort}/episode.mp3",
+                    expectedSizeBytes = 256L,
+                    expectedSha256 = "a".repeat(64),
+                )
+            }
+            assertThrows(SocketTimeoutException::class.java) {
+                server.accept().use { socket ->
+                    // Any accepted connection would mean the storage guard ran too late.
+                }
+            }
+        }
+
+        assertFalse(lowStorageStore.partialFileForIdentity(identity.sourceId, identity.remoteId).exists())
+        assertFalse(lowStorageStore.resumeMetadataFileForIdentity(identity.sourceId, identity.remoteId).exists())
+        assertFalse(lowStorageStore.fileForIdentity(identity.sourceId, identity.remoteId).exists())
     }
 
     @Test
@@ -426,6 +455,72 @@ class PrivateDownloadStoreTest {
     }
 
     @Test
+    fun googleDriveRedirectAllowlistAcceptsOnlyExactHttpsHostPair() {
+        assertTrue(
+            PrivateDownloadStore.isAllowedGoogleDriveRedirect(
+                java.net.URL("https://drive.google.com/uc?export=download&id=test"),
+                java.net.URL("https://drive.usercontent.google.com/download?id=test&export=download"),
+            ),
+        )
+        assertFalse(
+            PrivateDownloadStore.isAllowedGoogleDriveRedirect(
+                java.net.URL("https://drive.google.com/uc?id=test"),
+                java.net.URL("https://evil.example/download"),
+            ),
+        )
+        assertFalse(
+            PrivateDownloadStore.isAllowedGoogleDriveRedirect(
+                java.net.URL("https://drive.google.com/uc?id=test"),
+                java.net.URL("http://drive.usercontent.google.com/download?id=test"),
+            ),
+        )
+        assertFalse(
+            PrivateDownloadStore.isAllowedGoogleDriveRedirect(
+                java.net.URL("https://drive.google.com:8443/uc?id=test"),
+                java.net.URL("https://drive.usercontent.google.com/download?id=test"),
+            ),
+        )
+        assertFalse(
+            PrivateDownloadStore.isAllowedGoogleDriveRedirect(
+                java.net.URL("https://drive.google.com/uc?id=test"),
+                java.net.URL("https://user@drive.usercontent.google.com/download?id=test"),
+            ),
+        )
+    }
+
+    @Test
+    fun interruptedDownloadWithoutStrongEtagRestartsFromZero() {
+        val payload = ByteArray(256) { index -> (index % 113).toByte() }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val storeWithoutResume = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+        val identity = DownloadIdentity("catalog:auralis", "no-etag-${System.nanoTime()}")
+        val partial = storeWithoutResume.partialFileForIdentity(identity.sourceId, identity.remoteId)
+        val metadata = storeWithoutResume.resumeMetadataFileForIdentity(identity.sourceId, identity.remoteId)
+        val target = storeWithoutResume.fileForIdentity(identity.sourceId, identity.remoteId)
+
+        try {
+            RangeAudioServer(payload, secondMode = "full", includeEtag = false).use { server ->
+                assertThrows(Exception::class.java) {
+                    storeWithoutResume.download(identity, server.url, payload.size.toLong(), sha256(payload))
+                }
+                assertFalse("partial bytes without a strong ETag must be discarded", partial.exists())
+                assertFalse("resume metadata must not exist without a strong ETag", metadata.exists())
+
+                val uri = storeWithoutResume.download(identity, server.url, payload.size.toLong(), sha256(payload))
+
+                assertNotNull(uri)
+                assertNull(server.secondRangeHeader)
+                assertNull(server.secondIfRangeHeader)
+                assertArrayEquals(payload, target.readBytes())
+                assertFalse(partial.exists())
+                assertFalse(metadata.exists())
+            }
+        } finally {
+            storeWithoutResume.delete(identity.sourceId, identity.remoteId)
+        }
+    }
+
+    @Test
     fun interruptedDownloadResumesUsingRangeAndStrongEtag() {
         val payload = ByteArray(256) { index -> (index % 127).toByte() }
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -541,6 +636,7 @@ class PrivateDownloadStoreTest {
     private class RangeAudioServer(
         private val payload: ByteArray,
         private val secondMode: String,
+        private val includeEtag: Boolean = true,
     ) : java.io.Closeable {
         private val server = ServerSocket(0)
         val url = "http://127.0.0.1:${server.localPort}/episode.mp3"
@@ -559,7 +655,7 @@ class PrivateDownloadStoreTest {
                     output.write(
                         ("HTTP/1.1 200 OK\r\n" +
                             "Content-Type: audio/mpeg\r\n" +
-                            "ETag: \"v1\"\r\n" +
+                            (if (includeEtag) "ETag: \"v1\"\r\n" else "") +
                             "Content-Length: ${payload.size}\r\n" +
                             "Connection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
                     )
@@ -617,7 +713,7 @@ class PrivateDownloadStoreTest {
                         }
                         append("HTTP/1.1 $status $reason\r\n")
                         append("Content-Type: audio/mpeg\r\n")
-                        append("ETag: \"v1\"\r\n")
+                        if (includeEtag) append("ETag: \"v1\"\r\n")
                         if (contentRange != null) append("Content-Range: $contentRange\r\n")
                         append("Content-Length: ${body.size}\r\n")
                         append("Connection: close\r\n\r\n")
