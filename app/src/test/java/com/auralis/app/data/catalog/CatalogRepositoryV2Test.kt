@@ -53,6 +53,30 @@ class CatalogRepositoryV2Test {
     }
 
     @Test
+    fun newCatalogRevisionInvalidatesPreviouslyLoadedEpisodes() = runBlocking {
+        val previousUrl = CatalogConfig.catalogUrl
+        try {
+            var revision = 7
+            CatalogConfig.catalogUrl = "https://catalog.example/index.json"
+            val repository = CatalogRepository(
+                CatalogHttpClient { url ->
+                    if (url.endsWith("index.json")) indexJson(revision)
+                    else detailJson(revision)
+                },
+            )
+            assertTrue(repository.refresh() is CatalogLoadState.Success)
+            assertTrue(repository.refreshPodcastDetail("shahnameh") is CatalogLoadState.Success)
+            assertEquals(2, repository.observeEpisodes("shahnameh").first().size)
+
+            revision = 8
+            assertTrue(repository.refresh() is CatalogLoadState.Success)
+            assertTrue(repository.observeEpisodes("shahnameh").first().isEmpty())
+        } finally {
+            CatalogConfig.catalogUrl = previousUrl
+        }
+    }
+
+    @Test
     fun failedV2RefreshKeepsPreviousCategoriesAndCollections() = runBlocking {
         val previousUrl = CatalogConfig.catalogUrl
         try {
@@ -76,10 +100,10 @@ class CatalogRepositoryV2Test {
         }
     }
 
-    private fun indexJson(): String =
+    private fun indexJson(revision: Int = 7): String =
         """
         {
-          "schemaVersion":2,"sourceId":"catalog:auralis","catalogRevision":7,
+          "schemaVersion":2,"sourceId":"catalog:auralis","catalogRevision":$revision,
           "generatedAt":"2026-12-11T00:00:00Z",
           "categories":[
             {"id":"literature","title":"ادبیات و داستان","sortOrder":10},
@@ -94,10 +118,10 @@ class CatalogRepositoryV2Test {
         }
         """.trimIndent()
 
-    private fun detailJson(): String =
+    private fun detailJson(revision: Int = 7): String =
         """
         {
-          "schemaVersion":2,"sourceId":"catalog:auralis","catalogRevision":7,
+          "schemaVersion":2,"sourceId":"catalog:auralis","catalogRevision":$revision,
           "generatedAt":"2026-12-11T00:00:00Z",
           "podcast":{"id":"shahnameh","title":"شاهنامه فردوسی",
             "categoryIds":["literature","history"],"episodeCount":2},
