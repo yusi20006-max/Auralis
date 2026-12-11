@@ -1,6 +1,6 @@
 # Auralis Catalog API v2
 
-Status: client contract implemented on the isolated Issue #85 branch. This document does not select or deploy a hosting provider.
+Status: client contract implemented and integrated into `main` as of 2026-12-11. Follow-up correctness and UI coverage fixes are tracked in the Issue #85 review branch until merged. This document does not select or deploy a hosting provider.
 
 ## Purpose
 
