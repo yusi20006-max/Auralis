@@ -99,9 +99,15 @@ class DownloadTaskRestartRecoveryTest {
             )
             assertEquals(0L, interrupted?.bytesDownloaded)
             assertEquals(7, interrupted?.priority)
-            assertEquals(DownloadTaskStatus.PAUSED, reconciled[paused.remoteId]?.status)
-            assertEquals(64L, reconciled[paused.remoteId]?.bytesDownloaded)
+
+            // PAUSED remains paused, but stale byte counts are cleared when no
+            // verified partial file exists. The user's pause intent and priority survive.
+            val restoredPaused = reconciled[paused.remoteId]
+            assertEquals(DownloadTaskStatus.PAUSED, restoredPaused?.status)
+            assertEquals(0L, restoredPaused?.bytesDownloaded)
+            assertEquals(3, restoredPaused?.priority)
             assertEquals(DownloadTaskStatus.QUEUED, reconciled[queued.remoteId]?.status)
+            assertEquals(1, reconciled[queued.remoteId]?.priority)
         } finally {
             scope.cancel()
             reopenedDatabase.close()
