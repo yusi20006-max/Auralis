@@ -151,6 +151,13 @@ fun CatalogPodcastDetailScreen(
             color = AuralisColors.TextSecondary,
             fontSize = AuralisTypeScale.BodyMedium,
         )
+        if (podcast.episodeCount > 0) {
+            Text(
+                text = "${podcast.episodeCount} اپیزود",
+                color = AuralisColors.TextTertiary,
+                fontSize = AuralisTypeScale.Caption,
+            )
+        }
         Spacer(modifier = Modifier.height(AuralisSpacing.X2))
         Text(
             text = "دانلود خصوصی فقط داخل Auralis ذخیره می‌شود.",
@@ -258,6 +265,14 @@ private fun EpisodeRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (episode.episodeNumber != null) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "قسمت ${episode.episodeNumber}",
+                    color = AuralisColors.AccentCyan,
+                    fontSize = AuralisTypeScale.Caption,
+                )
+            }
             if (episode.description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
