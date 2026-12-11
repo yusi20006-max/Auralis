@@ -22,13 +22,10 @@ object CatalogJsonParser {
     fun parse(jsonText: String): ParsedCatalog {
         val root = JSONObject(jsonText)
         if (root.has("schemaVersion")) {
-            return when (root.opt("schemaVersion")) {
-                is Number -> when ((root.opt("schemaVersion") as Number).toInt()) {
-                    1 -> CatalogApiV1Parser.parseIndex(jsonText)
-                    2 -> CatalogApiV2Parser.parseIndex(jsonText)
-                    else -> throw JSONException("Unsupported Catalog schemaVersion")
-                }
-                else -> throw JSONException("schemaVersion must be an integer")
+            return when (root.requiredSchemaVersion()) {
+                1 -> CatalogApiV1Parser.parseIndex(jsonText)
+                2 -> CatalogApiV2Parser.parseIndex(jsonText)
+                else -> throw JSONException("Unsupported Catalog schemaVersion")
             }
         }
         val podcasts = readArray(root, "podcasts")?.let(::parsePodcasts).orEmpty()
@@ -38,15 +35,25 @@ object CatalogJsonParser {
 
     fun parsePodcastDetail(jsonText: String): CatalogApiV1Parser.PodcastDetail {
         val root = JSONObject(jsonText)
-        return when (root.opt("schemaVersion")) {
-            is Number -> when ((root.opt("schemaVersion") as Number).toInt()) {
+        return if (!root.has("schemaVersion")) {
+            CatalogApiV1Parser.parsePodcastDetail(jsonText)
+        } else {
+            when (root.requiredSchemaVersion()) {
                 1 -> CatalogApiV1Parser.parsePodcastDetail(jsonText)
                 2 -> CatalogApiV2Parser.parsePodcastDetail(jsonText)
                 else -> throw JSONException("Unsupported Catalog schemaVersion")
             }
-            null -> CatalogApiV1Parser.parsePodcastDetail(jsonText)
-            else -> throw JSONException("schemaVersion must be an integer")
         }
+    }
+
+    private fun JSONObject.requiredSchemaVersion(): Int {
+        val value = opt("schemaVersion")
+        if (value !is Number) throw JSONException("schemaVersion must be an integer")
+        val number = value.toDouble()
+        if (!number.isFinite() || number % 1.0 != 0.0 ||
+            number < Int.MIN_VALUE || number > Int.MAX_VALUE
+        ) throw JSONException("schemaVersion must be an integer")
+        return number.toInt()
     }
 
     private fun readArray(root: JSONObject, key: String): JSONArray? {
