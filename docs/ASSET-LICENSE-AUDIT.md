@@ -1,6 +1,6 @@
 # Asset and license audit
 
-Audit date: 2026-11-02  
+Audit date: 2026-12-11  
 Scope: repository license declaration, launcher artwork, typography, Catalog sample audio and Android dependencies. This is a provenance/status audit, not a legal opinion.
 
 ## Findings
@@ -28,6 +28,12 @@ The upstream font license identification does not prove which exact font binary/
 CatalogConfig.catalogUrl currently points to the repository's raw GitHub JSON file at docs/catalog.json. This is a GitHub-hosted static test/sample catalog, not a production backend, managed publishing service, object store, CDN contract or guarantee of production availability. The audio URLs in that JSON are separately hosted external sample media. A successful GitHub Pages workflow does not establish a production Catalog service.
 
 Production Catalog/API, hosting provider, paid infrastructure and publishing operations remain separate decisions under Issues #14–#16 and require owner approval.
+
+## Current release gate status (2026-12-11)
+
+No new rights evidence was supplied by this documentation update. The previously identified blockers remain unresolved: remote fallback launcher PNG permission/provenance, exact sample-audio rights and attribution, sample metadata/content mismatch, complete dependency notices, and verification of the exact Vazirmatn runtime/package path and notices. Project-owned vector mark authorship/assignment also still needs a recorded owner/creator statement. None of these items is cleared by a passing CI run or by updating this document.
+
+Internal QA APK generation is distinct from public distribution. A CI Release APK without owner-provided signing configuration remains debug-signed. Production keystore, production Catalog hosting and public distribution remain unconfigured or deferred and require separate owner approval.
 
 ## Release gate
 

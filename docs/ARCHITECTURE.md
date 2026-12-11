@@ -27,10 +27,11 @@ Room has a unique index on (sourceId, remoteId). Upsert behavior must not replac
 
 ## Room persistence and migrations
 
-- Current Room database version: **3**.
-- Exported schema: app/schemas/com.auralis.app.data.db.AuralisDatabase/3.json.
+- Current Room database version: **4**.
+- Exported schema: app/schemas/com.auralis.app.data.db.AuralisDatabase/4.json.
 - Migration 1→2 adds nullable sourceId and the unique composite index.
 - Migration 2→3 adds non-null isInLibrary with default 1, preserving prior Library visibility of existing rows.
+- Migration 3→4 creates persistent download_tasks records and indexes, then backfills only source-aware remote downloads with valid local and remote media locations.
 - The current entity schema includes isInLibrary; download-only records can exist without becoming Library members.
 
 The committed schema JSON is source-controlled. CI also exports the schema during the Android build; compare both when schema-related code changes.

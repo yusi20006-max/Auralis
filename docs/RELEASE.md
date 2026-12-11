@@ -1,4 +1,4 @@
-# Auralis v0.2.1 — internal release candidate notes
+# Auralis v0.2.2 — internal release candidate notes
 
 This document describes the current CI/build baseline. It does **not** announce a public or production release.
 
@@ -6,16 +6,16 @@ This document describes the current CI/build baseline. It does **not** announce 
 
 | Field | Value |
 |---|---|
-| versionName | 0.2.1 |
-| versionCode | 3 |
+| versionName | 0.2.2 |
+| versionCode | 4 |
 | applicationId | com.auralis.app |
 | Debug application ID | com.auralis.app.debug |
 | minSdk | 26 |
 | compileSdk / targetSdk | 36 / 36 |
-| Room schema | 3 |
+| Room schema | 4 |
 | Room runtime/compiler | 2.7.2 |
 
-Sources of truth: app/build.gradle.kts, app/src/main/java/com/auralis/app/data/db/AuralisDatabase.kt, and app/schemas/com.auralis.app.data.db.AuralisDatabase/3.json.
+Sources of truth: app/build.gradle.kts, app/src/main/java/com/auralis/app/data/db/AuralisDatabase.kt, and app/schemas/com.auralis.app.data.db.AuralisDatabase/4.json.
 
 ## Included functionality
 
@@ -59,8 +59,10 @@ The Debug variant has application ID suffix .debug and can coexist with the non-
 ## Upgrade and database compatibility
 
 - Install an update with the same application ID using adb install -r.
-- Current Room schema is version 3.
-- Supported in-app migrations are 1→2 and 2→3; the latter adds isInLibrary with default value 1 to preserve existing membership.
+- Current Room schema is version 4.
+- Supported in-app migrations are 1→2, 2→3 and 3→4.
+- Migration 2→3 adds isInLibrary with default value 1 to preserve existing membership.
+- Migration 3→4 creates the persistent download_tasks table and indexes, then backfills only source-aware remote downloads with a valid local file and audio URL.
 - The app's normal migration path is forward-only. Installing an older APK against a newer Room database may fail because no downgrade migration is defined.
 - Do **not** clear app data as a rollback shortcut: that can delete the local database and app-private downloaded media.
 - Before attempting rollback, preserve user-owned media outside the app and confirm a tested backup/restore path. A safe database downgrade procedure is not currently provided.
@@ -70,7 +72,7 @@ The Debug variant has application ID suffix .debug and can coexist with the non-
 1. Stop distribution of the candidate build.
 2. Preserve the candidate APK, its SHA-256, CI run URL and logs.
 3. Do not uninstall or clear app data if local downloads/library data must be retained.
-4. Do not install an older version over a schema-v3 database unless a compatible downgrade/restore procedure has been implemented and tested.
+4. Do not install an older version over a schema-v4 database unless a compatible downgrade/restore procedure has been implemented and tested.
 5. Record the affected app version, database version, device and failure evidence; prepare a forward-fix or a separately tested data restore.
 
 ## Release checklist
