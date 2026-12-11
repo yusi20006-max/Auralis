@@ -3,22 +3,22 @@
 ## Current baseline
 
 - App version **0.2.2**, versionCode **4**.
-- Room schema version **3**; migrations 1→2 and 2→3 are implemented.
-- Documentation reconciliation branch base: `3f719e12802d8c92247888b73f889367144f3c43` (main after PR #91 squash merge, 2026-12-11). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
+- Room schema version **4**; migrations 1→2, 2→3 and 3→4 are implemented.
+- Current main baseline after PR #92 documentation merge: `355933e423f913a9f6bd8c2b9b4b30032dfcb22d` (2026-12-11). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
 - PR-head CI for PR #56, Run #425: Unit Tests and Build APKs **SUCCESS** on head SHA `18f89fef4f632b1728d48638e309716da29fe1a3`.
 - Post-merge Android CI Run #426: Unit Tests + Build APKs **SUCCESS** on merge SHA `3292e6434501c6b3bee916b987e83158bec41599`.
 - PR #58 head CI Run #440: Unit Tests + Build APKs **SUCCESS**; post-merge main CI Run #441: **SUCCESS** on merge SHA `6aeb9eb04d08f30c5278f0526d13059a42812cc8`.
 - PR #59 head CI Run #445: Unit Tests + Build APKs **SUCCESS** on head SHA `4faa5fc05dfbde016cb2e499c7080ee48f769719`; post-merge main CI Run #446: Unit Tests + Build APKs **SUCCESS** on merge SHA `4dba40f5311692fe05528f9f8b10a612e0c2092f`.
 - PR #60 documentation update: PR CI Run #449 and post-merge main CI Run #450 both **SUCCESS**; merge SHA `8b1fac7d0d366e76447af6e85dcf1e452b5c0db1`.
 - CI Release APKs use the debug-keystore fallback unless owner signing configuration is supplied; they are not production-signed.
-- Physical-device playback, Android Auto DHU and weak-network/background validation remain owner-run and are not inferred from CI.
+- Selected Download Manager physical scenarios were owner-confirmed on Redmi Note 12 / Android 15 (Issue #72). Broader physical playback/background-policy checks and Android Auto DHU/car validation remain separately unverified; Android Auto is deferred by owner decision.
 
 ## Completed implementation phases
 
 1. **#26 — Offline file ownership:** merged in PR #32. Library membership removal is separate from explicit downloaded-file deletion.
 2. **#27 — Source-aware download concurrency:** merged in PR #33. State, progress, errors, cancellation and mutexes use source identity.
 3. **#28 — Catalog parser and HTTP behavior:** merged in PR #34. Legacy parser and repository tests cover valid/invalid JSON, local HTTP responses and failure behavior.
-4. **#29 — Catalog UI and explicit Library action:** merged in PR #35. Play, Add to Library and Download have independent semantics; Room schema v3 records membership.
+4. **#29 — Catalog UI and explicit Library action:** merged in PR #35. Play, Add to Library and Download have independent semantics; Room schema v3 records membership; schema v4 adds persistent download task records and indexes.
 5. **#30 — Integrated Catalog/Library/Download/Playback regression:** merged in PR #30. Cross-layer tests cover browse/Play/Add/reopen, download failure/retry/delete, cancellation, partial transfer cleanup, low-storage guard, source collision and local import.
 6. **#31 — Documentation, versioning and release readiness:** merged in PR #36. Release signing and device-test limitations remain explicit.
 
@@ -47,10 +47,10 @@
    - Ten Python standard-library tests run alongside Android unit tests in CI; PR and post-merge CI passed.
    - No network server, provider, production credential, upload destination, paid resource or real publication was created.
 
-10. **#85 — Explore v2: IMPLEMENTATION MERGED; OWNER ACCEPTANCE / DEVICE VALIDATION PENDING.**
+10. **#85 — Explore v2: COMPLETE; CLOSED AFTER OWNER ACCEPTANCE.**
    - PRs #87 and #90 delivered Explore v2; corrective PR #91 was squash-merged on 2026-12-11.
    - PR #91 head CI Run #801 passed on exact head SHA `17274f13e6858ce1e421fbe381f910537b4ad333`; its unit suite reported 241/241 passing, including Explore and Podcast Detail regressions.
-   - Main after merge: `3f719e12802d8c92247888b73f889367144f3c43`. Physical-device acceptance remains **NOT RUN**; Issue #85 remains open pending owner/device acceptance.
+   - Main after merge: `3f719e12802d8c92247888b73f889367144f3c43`. Physical-device acceptance remains **NOT RUN**; Issue #85 is closed after owner-confirmed physical acceptance of categories, collections, episodes, playback and download flows. This does not imply Android Auto validation.ns open pending owner/device acceptance.
 
 ## Product and hosting boundary
 
