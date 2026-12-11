@@ -5,11 +5,8 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Strictly parses the public catalog document into domain models.
- *
- * Malformed individual entries are skipped so one bad row does not discard
- * otherwise usable catalog data. Invalid document structure still fails the
- * parse and is surfaced by CatalogRepository as a load error.
+ * Parses legacy catalogs and dispatches explicitly versioned documents to
+ * their immutable API parser. A malformed document never silently downgrades.
  */
 object CatalogJsonParser {
 
@@ -19,18 +16,38 @@ object CatalogJsonParser {
         val sourceId: String? = null,
         val schemaVersion: Int? = null,
         val catalogRevision: Long? = null,
+        val categories: List<CatalogCategory> = emptyList(),
     )
 
     fun parse(jsonText: String): ParsedCatalog {
         val root = JSONObject(jsonText)
-        if (root.has("schemaVersion")) return CatalogApiV1Parser.parseIndex(jsonText)
+        if (root.has("schemaVersion")) {
+            return when (root.opt("schemaVersion")) {
+                is Number -> when ((root.opt("schemaVersion") as Number).toInt()) {
+                    1 -> CatalogApiV1Parser.parseIndex(jsonText)
+                    2 -> CatalogApiV2Parser.parseIndex(jsonText)
+                    else -> throw JSONException("Unsupported Catalog schemaVersion")
+                }
+                else -> throw JSONException("schemaVersion must be an integer")
+            }
+        }
         val podcasts = readArray(root, "podcasts")?.let(::parsePodcasts).orEmpty()
         val episodes = readArray(root, "episodes")?.let(::parseEpisodes).orEmpty()
         return ParsedCatalog(podcasts = podcasts, episodes = episodes)
     }
 
-    fun parsePodcastDetail(jsonText: String): CatalogApiV1Parser.PodcastDetail =
-        CatalogApiV1Parser.parsePodcastDetail(jsonText)
+    fun parsePodcastDetail(jsonText: String): CatalogApiV1Parser.PodcastDetail {
+        val root = JSONObject(jsonText)
+        return when (root.opt("schemaVersion")) {
+            is Number -> when ((root.opt("schemaVersion") as Number).toInt()) {
+                1 -> CatalogApiV1Parser.parsePodcastDetail(jsonText)
+                2 -> CatalogApiV2Parser.parsePodcastDetail(jsonText)
+                else -> throw JSONException("Unsupported Catalog schemaVersion")
+            }
+            null -> CatalogApiV1Parser.parsePodcastDetail(jsonText)
+            else -> throw JSONException("schemaVersion must be an integer")
+        }
+    }
 
     private fun readArray(root: JSONObject, key: String): JSONArray? {
         if (!root.has(key) || root.isNull(key)) return null
