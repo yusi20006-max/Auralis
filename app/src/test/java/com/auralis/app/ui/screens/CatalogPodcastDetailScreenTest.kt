@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.catalog.CatalogHttpClient
 import com.auralis.app.data.catalog.CatalogLoadState
 import com.auralis.app.data.catalog.CatalogRepository
@@ -19,6 +20,7 @@ import com.auralis.app.data.download.DownloadIdentity
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -120,48 +122,102 @@ class CatalogPodcastDetailScreenTest {
 
     @Test
     fun detailFetchShowsLoadingInsteadOfFalseEmptyState() {
-        val started = CountDownLatch(1)
-        val release = CountDownLatch(1)
+        val previousUrl = CatalogConfig.catalogUrl
+        CatalogConfig.catalogUrl = "https://catalog.example/index.json"
+
+        val requestEntered = CountDownLatch(1)
+        val releaseRequest = CountDownLatch(1)
+        val requestExited = CountDownLatch(1)
+        val detailRequestCount = AtomicInteger()
+
+        val indexJson = """
+            {
+              "schemaVersion": 2,
+              "sourceId": "catalog:auralis",
+              "catalogRevision": 7,
+              "generatedAt": "2026-12-11T00:00:00Z",
+              "categories": [
+                {"id": "literature", "title": "ادبیات", "sortOrder": 10}
+              ],
+              "podcasts": [
+                {
+                  "id": "remote-empty",
+                  "title": "Remote podcast",
+                  "description": "Remote detail pending",
+                  "categoryIds": ["literature"],
+                  "episodeCount": 1,
+                  "sortOrder": 10,
+                  "detailUrl": "https://catalog.example/remote-empty.json"
+                }
+              ]
+            }
+        """.trimIndent()
+
         val repository = CatalogRepository(
-            CatalogHttpClient {
-                started.countDown()
-                release.await(5, TimeUnit.SECONDS)
-                error("network unavailable")
+            CatalogHttpClient { url ->
+                if (url.endsWith("index.json")) {
+                    indexJson
+                } else {
+                    detailRequestCount.incrementAndGet()
+                    requestEntered.countDown()
+                    try {
+                        check(releaseRequest.await(5, TimeUnit.SECONDS)) {
+                            "Test did not release the controlled detail HTTP response"
+                        }
+                        error("simulated detail HTTP failure after release")
+                    } finally {
+                        requestExited.countDown()
+                    }
+                }
             },
-        )
-        val remotePodcast = CatalogPodcast(
-            id = "remote-empty",
-            title = "Remote podcast",
-            description = "Remote detail pending",
-            detailUrl = "https://catalog.example/remote-empty.json",
         )
 
         try {
+            // Register the podcast through the real Catalog v2 Index parser.
+            val indexResult = runBlocking { repository.refresh() }
+            assertTrue(
+                "Catalog v2 Index refresh failed: $indexResult",
+                indexResult is CatalogLoadState.Success,
+            )
+
+            val registeredPodcast = repository.getPodcast("remote-empty")
+            assertTrue("Index did not register remote-empty", registeredPodcast != null)
+            val podcast = requireNotNull(registeredPodcast)
+
             composeRule.setContent {
                 CatalogPodcastDetailScreen(
-                    podcast = remotePodcast,
+                    podcast = podcast,
                     catalogRepository = repository,
-                    loadState = CatalogLoadState.Idle,
                     onBack = {},
                 )
             }
 
-            composeRule.waitUntil(5_000) { started.count == 0L }
+            // Evidence 1: the Detail request must enter the injected HTTP client.
+            composeRule.waitUntil(5_000) { requestEntered.count == 0L }
+            assertEquals("Exactly one Detail request must enter HTTP", 1, detailRequestCount.get())
+
+            // Evidence 2: while the HTTP response is held, Loading must be visible,
+            // and the screen must not claim that the collection is truly empty.
             composeRule.onNodeWithText("در حال دریافت اپیزودها…").assertExists()
             composeRule.onNodeWithText("برای این پادکست هنوز اپیزودی ثبت نشده است.")
                 .assertDoesNotExist()
 
-            release.countDown()
+            // Evidence 3: release the controlled response and observe HTTP exit.
+            releaseRequest.countDown()
+            composeRule.waitUntil(5_000) { requestExited.count == 0L }
+
+            // Evidence 4: Repository must publish the terminal Error after HTTP exits.
             composeRule.waitUntil(5_000) {
                 repository.loadState.value is CatalogLoadState.Error
             }
-            composeRule.waitForIdle()
             composeRule.onNodeWithText("دریافت اپیزودها ناموفق بود؛ برای تلاش دوباره اقدام کنید.")
                 .assertExists()
             composeRule.onNodeWithText("برای این پادکست هنوز اپیزودی ثبت نشده است.")
                 .assertDoesNotExist()
+            assertEquals("Detail HTTP request count changed unexpectedly", 1, detailRequestCount.get())
         } finally {
-            release.countDown()
+            releaseRequest.countDown()
+            CatalogConfig.catalogUrl = previousUrl
         }
     }
 
