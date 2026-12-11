@@ -19,6 +19,7 @@ import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
 import java.net.ServerSocket
+import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -123,6 +124,34 @@ class PrivateDownloadStoreTest {
         val b = store.fileForRemoteId("episode-b")
         assertTrue(a.name != b.name)
         assertTrue(a.name.startsWith("a_"))
+    }
+
+    @Test
+    fun lowStorageRejectsDownloadBeforeOpeningNetworkConnection() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val lowStorageStore = PrivateDownloadStore(context) { 0L }
+        val identity = DownloadIdentity("catalog:auralis", "low-space-${System.nanoTime()}")
+
+        ServerSocket(0).use { server ->
+            server.soTimeout = 250
+            assertThrows(InsufficientSpaceException::class.java) {
+                lowStorageStore.download(
+                    identity,
+                    "http://127.0.0.1:${server.localPort}/episode.mp3",
+                    expectedSizeBytes = 256L,
+                    expectedSha256 = "a".repeat(64),
+                )
+            }
+            assertThrows(SocketTimeoutException::class.java) {
+                server.accept().use { socket ->
+                    // Any accepted connection would mean the storage guard ran too late.
+                }
+            }
+        }
+
+        assertFalse(lowStorageStore.partialFileForIdentity(identity.sourceId, identity.remoteId).exists())
+        assertFalse(lowStorageStore.resumeMetadataFileForIdentity(identity.sourceId, identity.remoteId).exists())
+        assertFalse(lowStorageStore.fileForIdentity(identity.sourceId, identity.remoteId).exists())
     }
 
     @Test
