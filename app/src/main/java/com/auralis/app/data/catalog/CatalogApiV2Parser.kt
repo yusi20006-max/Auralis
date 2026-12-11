@@ -16,8 +16,8 @@ object CatalogApiV2Parser {
         val root = JSONObject(jsonText)
         val revision = validateEnvelope(root)
         val categoryRows = root.requiredArray("categories")
-        val categories = categoryRows.mapIndexed { index, value ->
-            val item = value as? JSONObject
+        val categories = (0 until categoryRows.length()).map { index ->
+            val item = categoryRows.optJSONObject(index)
                 ?: throw JSONException("categories[$index] must be an object")
             parseCategory(item, index)
         }
@@ -27,8 +27,8 @@ object CatalogApiV2Parser {
         val categoryIds = categories.map { it.id }.toSet()
 
         val podcastRows = root.requiredArray("podcasts")
-        val podcasts = podcastRows.mapIndexed { index, value ->
-            val item = value as? JSONObject
+        val podcasts = (0 until podcastRows.length()).map { index ->
+            val item = podcastRows.optJSONObject(index)
                 ?: throw JSONException("podcasts[$index] must be an object")
             parsePodcast(item, index, requireDetailUrl = true)
         }
@@ -62,8 +62,8 @@ object CatalogApiV2Parser {
             ?: throw JSONException("podcast must be an object")
         val podcast = parsePodcast(podcastObject, 0, requireDetailUrl = false)
         val rows = root.requiredArray("episodes")
-        val episodes = rows.mapIndexed { index, value ->
-            val item = value as? JSONObject
+        val episodes = (0 until rows.length()).map { index ->
+            val item = rows.optJSONObject(index)
                 ?: throw JSONException("episodes[$index] must be an object")
             parseEpisode(item, podcast.id, index)
         }
@@ -160,7 +160,9 @@ object CatalogApiV2Parser {
         val sha256 = media.requiredString("sha256")
         if (!SHA256.matches(sha256)) throw JSONException("media.sha256 must be lowercase SHA-256 hex")
         val episodeNumber = item.optionalNonNegativeInt("episodeNumber")
-            ?.takeIf { it > 0 }
+        if (episodeNumber != null && episodeNumber <= 0) {
+            throw JSONException("episodeNumber must be positive")
+        }
         return CatalogEpisode(
             id = id,
             podcastId = podcastId,
