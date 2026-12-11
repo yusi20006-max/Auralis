@@ -39,7 +39,7 @@ android {
         buildConfigField(
             "String",
             "CATALOG_URL",
-            "\"https://raw.githubusercontent.com/yusi20006-max/Auralis/main/docs/catalog.json\"",
+            "\"https://raw.githubusercontent.com/yusi20006-max/Auralis/test/external-audio-catalog/docs/catalog.json\"",
         )
     }
     signingConfigs {
