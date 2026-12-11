@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performScrollTo
 import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.catalog.CatalogHttpClient
 import com.auralis.app.data.catalog.CatalogRepository
+import com.auralis.app.data.catalog.CatalogLoadState
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,9 +93,15 @@ class ExploreScreenTest {
               ]
             }
         """.trimIndent()
+        val detailRequestCount = AtomicInteger()
         val repository = CatalogRepository(
             CatalogHttpClient { url ->
-                if (url.endsWith("index.json")) indexJson else detailJson
+                if (url.endsWith("index.json")) {
+                    indexJson
+                } else {
+                    detailRequestCount.incrementAndGet()
+                    detailJson
+                }
             },
         )
 
@@ -111,7 +119,16 @@ class ExploreScreenTest {
                 .assertExists()
                 .performClick()
 
-            composeRule.waitUntil(5_000) { repository.getEpisode("shahnameh-001") != null }
+            composeRule.waitUntil(5_000) { detailRequestCount.get() > 0 }
+            composeRule.waitUntil(5_000) {
+                repository.getEpisode("shahnameh-001") != null ||
+                    repository.loadState.value is CatalogLoadState.Error
+            }
+            assertEquals(
+                "Catalog v2 detail request failed: ${repository.loadState.value}",
+                true,
+                repository.getEpisode("shahnameh-001") != null,
+            )
             composeRule.waitForIdle()
             composeRule.onNodeWithText("اپیزود نسخه دوم").assertExists()
 
