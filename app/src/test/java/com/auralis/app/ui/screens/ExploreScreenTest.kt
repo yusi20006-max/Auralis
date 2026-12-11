@@ -12,6 +12,7 @@ import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.catalog.CatalogHttpClient
 import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.catalog.CatalogLoadState
+import com.auralis.app.data.catalog.CatalogTestFixtures
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -28,10 +29,8 @@ class ExploreScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun exploreNavigatesCategoriesCollectionsAndEpisodesWithoutNetwork() {
-        val repository = CatalogRepository(
-            CatalogHttpClient { error("Network must not be required for seeded content") },
-        )
+    fun exploreNavigatesCategoriesCollectionsAndEpisodesFromExplicitFixture() {
+        val repository = CatalogTestFixtures.loadedRepository()
 
         composeRule.setContent {
             ExploreScreen(
@@ -46,12 +45,12 @@ class ExploreScreenTest {
             .performClick()
 
         composeRule.onNodeWithText("مجموعه‌ها").assertExists()
-        composeRule.onNodeWithText("فلسفه با هوش مصنوعی")
+        composeRule.onNodeWithText(CatalogTestFixtures.PODCAST_TITLE)
             .assertExists()
             .performClick()
 
         composeRule.onNodeWithText("اپیزودها").assertExists()
-        composeRule.onNodeWithText("آیا ماشین می‌تواند بفهمد؟").assertExists()
+        composeRule.onNodeWithText(CatalogTestFixtures.EPISODE_TITLE).assertExists()
 
         composeRule.onNodeWithText("بازگشت").performClick()
         composeRule.onNodeWithText("مجموعه‌ها").assertExists()
