@@ -1,95 +1,78 @@
 {
   "version": 1,
   "sourceId": "catalog:auralis",
-  "updatedAt": "2026-11-01T10:45:00Z",
+  "updatedAt": "2026-12-12T00:00:00Z",
   "podcasts": [
     {
-      "id": "ai-philosophy",
-      "title": "فلسفه با هوش مصنوعی (تست ریموت)",
-      "description": "گفت‌وگوهای کوتاه تولیدشده با AI درباره معنا، اخلاق و آگاهی.",
+      "id": "mashallah-khan",
+      "title": "ماشاءالله خان",
+      "description": "مجموعه شش قسمتی ماشاءالله خان.",
       "coverUrl": null,
-      "isAiGenerated": true,
-      "episodeCount": 2,
-      "category": "فلسفه"
-    },
-    {
-      "id": "ai-science",
-      "title": "علم به زبان ساده",
-      "description": "اپیزودهای علمی کوتاه با روایت AI.",
-      "coverUrl": null,
-      "isAiGenerated": true,
-      "episodeCount": 1,
-      "category": "علم"
-    },
-    {
-      "id": "ai-tech",
-      "title": "مرزهای تکنولوژی",
-      "description": "نگاهی به آینده ابزارها و مدل‌های زبانی.",
-      "coverUrl": null,
-      "isAiGenerated": true,
-      "episodeCount": 1,
-      "category": "تکنولوژی"
-    },
-    {
-      "id": "karamazov-brothers",
-      "title": "برادران کارامازوف — نسخه ۲",
-      "description": "روایت و گفت‌وگو پیرامون رمان برادران کارامازوف — تست دوم catalog ریموت.",
-      "coverUrl": null,
-      "isAiGenerated": true,
-      "episodeCount": 1,
-      "category": "فلسفه"
+      "isAiGenerated": false,
+      "episodeCount": 6,
+      "category": "رمان / ایرانی"
     }
   ],
   "episodes": [
     {
-      "id": "ep-philo-1",
-      "podcastId": "ai-philosophy",
-      "title": "آیا ماشین می‌تواند بفهمد؟",
-      "description": "نمونه استریم HTTPS برای تست پخش آنلاین.",
-      "audioUrl": "https://storage.googleapis.com/exoplayer-test-media-0/Jazz_In_Paris.mp3",
+      "id": "mashallah-khan-01",
+      "podcastId": "mashallah-khan",
+      "title": "01 - Az Banke Tehran Ta Darvazeye Baghdad",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=1fEFzepdfLs4S0eSbP0GcPM7z5ZiT5aKE",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": true
+      "isAiGenerated": false
     },
     {
-      "id": "ep-philo-2",
-      "podcastId": "ai-philosophy",
-      "title": "اخلاق تولید محتوا با AI",
-      "description": "نمونه استریم — SoundHelix 1.",
-      "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      "id": "mashallah-khan-02",
+      "podcastId": "mashallah-khan",
+      "title": "02 - Sefareshe Pepsi Dar Baghdad o Royaroyi Ba Jallad",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=1t3tCn75wHVBFhd1NMlho-Dz7F5myvpjG",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": true
+      "isAiGenerated": false
     },
     {
-      "id": "ep-sci-1",
-      "podcastId": "ai-science",
-      "title": "سیاه‌چاله‌ها در ده دقیقه",
-      "description": "نمونه استریم — SoundHelix 2.",
-      "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      "id": "mashallah-khan-03",
+      "podcastId": "mashallah-khan",
+      "title": "03 - Bloof Dar Darbare Khalife o Shekare Shir",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=1Be-wDL6bf4z85imRtsn1UpRv4XF5hEL4",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": true
+      "isAiGenerated": false
     },
     {
-      "id": "ep-tech-1",
-      "podcastId": "ai-tech",
-      "title": "مدل‌های زبانی چه چیزی را بلدند؟",
-      "description": "نمونه استریم — SoundHelix 3.",
-      "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      "id": "mashallah-khan-04",
+      "podcastId": "mashallah-khan",
+      "title": "04 - Razhaye Haremsara o Poosheshe Zananeh",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=1yeGjerXJtVg6saXfJhojnMWY4rgmaKr_",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": true
+      "isAiGenerated": false
     },
     {
-      "id": "ep-karamazov-1",
-      "podcastId": "karamazov-brothers",
-      "title": "مقدمه: برادران و پدر",
-      "description": "اپیزود تست برای پادکست برادران کارامازوف.",
-      "audioUrl": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      "id": "mashallah-khan-05",
+      "podcastId": "mashallah-khan",
+      "title": "05 - Ghafase Shir o Refaghat Ba Aboojangal",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=1ZzUsiprY9-2R14exvV9GQkIEnI0jDyfw",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": true
+      "isAiGenerated": false
+    },
+    {
+      "id": "mashallah-khan-06",
+      "podcastId": "mashallah-khan",
+      "title": "06 - Dadgahe Tehran o Raze Angoshtare Khalife",
+      "description": "",
+      "audioUrl": "https://drive.google.com/uc?export=download&id=1debql0o4M0xKdepTuWBqa_nE6aLIfc8C",
+      "durationMs": 0,
+      "publishedAtEpochMs": 0,
+      "isAiGenerated": false
     }
   ]
 }
