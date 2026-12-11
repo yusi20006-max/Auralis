@@ -68,6 +68,11 @@ fun CatalogPodcastDetailScreen(
 ) {
     val episodes by catalogRepository.observeEpisodes(podcast.id).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
+    var detailRequestState by remember(podcast.id) {
+        mutableStateOf<CatalogLoadState?>(
+            if (podcast.detailUrl != null && episodes.isEmpty()) CatalogLoadState.Loading else null,
+        )
+    }
     LaunchedEffect(podcast.id, podcast.detailUrl) {
         if (podcast.detailUrl != null && episodes.isEmpty()) {
             detailRequestState = CatalogLoadState.Loading
@@ -83,11 +88,6 @@ fun CatalogPodcastDetailScreen(
         } else {
             onRetryCatalog()
         }
-    }
-    var detailRequestState by remember(podcast.id) {
-        mutableStateOf<CatalogLoadState?>(
-            if (podcast.detailUrl != null && episodes.isEmpty()) CatalogLoadState.Loading else null,
-        )
     }
     var pendingLibraryActions by remember { mutableStateOf(emptySet<DownloadIdentity>()) }
     var libraryActionErrors by remember { mutableStateOf(emptyMap<DownloadIdentity, String>()) }
