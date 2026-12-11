@@ -12,6 +12,7 @@ import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.catalog.CatalogHttpClient
 import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.catalog.CatalogLoadState
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
