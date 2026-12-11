@@ -11,10 +11,13 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.auralis.app.data.catalog.CatalogHttpClient
 import com.auralis.app.data.catalog.CatalogLoadState
 import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.download.DownloadIdentity
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -113,6 +116,53 @@ class CatalogPodcastDetailScreenTest {
         composeRule.onNodeWithText("دریافت آنلاین غیرفعال است؛ محتوای موجود نمایش داده می‌شود.")
             .assertExists()
         composeRule.onNodeWithText(podcast.title).assertExists()
+    }
+
+    @Test
+    fun detailFetchShowsLoadingInsteadOfFalseEmptyState() {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val repository = CatalogRepository(
+            CatalogHttpClient {
+                started.countDown()
+                release.await(5, TimeUnit.SECONDS)
+                error("network unavailable")
+            },
+        )
+        val remotePodcast = CatalogPodcast(
+            id = "remote-empty",
+            title = "Remote podcast",
+            description = "Remote detail pending",
+            detailUrl = "https://catalog.example/remote-empty.json",
+        )
+
+        try {
+            composeRule.setContent {
+                CatalogPodcastDetailScreen(
+                    podcast = remotePodcast,
+                    catalogRepository = repository,
+                    loadState = CatalogLoadState.Idle,
+                    onBack = {},
+                )
+            }
+
+            assertTrue("Detail request should start", started.await(5, TimeUnit.SECONDS))
+            composeRule.onNodeWithText("در حال دریافت اپیزودها…").assertExists()
+            composeRule.onNodeWithText("برای این پادکست هنوز اپیزودی ثبت نشده است.")
+                .assertDoesNotExist()
+
+            release.countDown()
+            composeRule.waitUntil(5_000) {
+                repository.loadState.value is CatalogLoadState.Error
+            }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText("دریافت اپیزودها ناموفق بود؛ برای تلاش دوباره اقدام کنید.")
+                .assertExists()
+            composeRule.onNodeWithText("برای این پادکست هنوز اپیزودی ثبت نشده است.")
+                .assertDoesNotExist()
+        } finally {
+            release.countDown()
+        }
     }
 
     @Test
