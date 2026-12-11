@@ -159,13 +159,16 @@ class CatalogPodcastDetailScreenTest {
                     indexJson
                 } else {
                     detailRequestCount.incrementAndGet()
+                    println("HTTP_DETAIL_ENTER url=$url")
                     requestEntered.countDown()
                     try {
                         check(releaseRequest.await(5, TimeUnit.SECONDS)) {
                             "Test did not release the controlled detail HTTP response"
                         }
+                        println("HTTP_DETAIL_RESPONSE_RELEASED url=$url")
                         error("simulated detail HTTP failure after release")
                     } finally {
+                        println("HTTP_DETAIL_EXIT url=$url")
                         requestExited.countDown()
                     }
                 }
@@ -175,6 +178,7 @@ class CatalogPodcastDetailScreenTest {
         try {
             // Register the podcast through the real Catalog v2 Index parser.
             val indexResult = runBlocking { repository.refresh() }
+            println("CATALOG_INDEX_REFRESH state=$indexResult")
             assertTrue(
                 "Catalog v2 Index refresh failed: $indexResult",
                 indexResult is CatalogLoadState.Success,
@@ -210,6 +214,7 @@ class CatalogPodcastDetailScreenTest {
             composeRule.waitUntil(5_000) {
                 repository.loadState.value is CatalogLoadState.Error
             }
+            println("CATALOG_DETAIL_TERMINAL_STATE state=${repository.loadState.value}")
             composeRule.onNodeWithText("دریافت اپیزودها ناموفق بود؛ برای تلاش دوباره اقدام کنید.")
                 .assertExists()
             composeRule.onNodeWithText("برای این پادکست هنوز اپیزودی ثبت نشده است.")
