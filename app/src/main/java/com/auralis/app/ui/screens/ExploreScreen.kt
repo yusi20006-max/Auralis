@@ -223,7 +223,7 @@ fun ExploreScreen(
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleMediumMin,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = AuralisSpacing.X3, bottom = AuralisSpacing.X1),
+                    modifier = Modifier.padding(top = AuralisSpacing.X3, bottom = AuralisSpacing.Base),
                 )
             }
             if (collections.isEmpty()) {
