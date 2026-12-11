@@ -94,13 +94,19 @@ class ExploreScreenTest {
               ]
             }
         """.trimIndent()
+        val indexRequestCount = AtomicInteger()
         val detailRequestCount = AtomicInteger()
+        val detailResponseCount = AtomicInteger()
         val repository = CatalogRepository(
             CatalogHttpClient { url ->
                 if (url.endsWith("index.json")) {
+                    indexRequestCount.incrementAndGet()
                     indexJson
                 } else {
                     detailRequestCount.incrementAndGet()
+                    println("DETAIL_HTTP_ENTER url=$url")
+                    detailResponseCount.incrementAndGet()
+                    println("DETAIL_HTTP_RESPONSE_RETURNED url=$url")
                     detailJson
                 }
             },
@@ -111,20 +117,50 @@ class ExploreScreenTest {
                 ExploreScreen(onImportClick = {}, catalogRepository = repository)
             }
 
-            composeRule.waitUntil(5_000) { repository.getCategory("literature") != null }
+            composeRule.waitUntil(5_000) {
+                repository.loadState.value is CatalogLoadState.Success &&
+                    repository.getCategory("literature") != null &&
+                    repository.getPodcast("shahnameh") != null
+            }
+            println(
+                "INDEX_REFRESH_TERMINAL state=${repository.loadState.value} " +
+                    "indexRequests=${indexRequestCount.get()}",
+            )
             composeRule.waitForIdle()
             composeRule.onNodeWithContentDescription("دسته‌بندی ادبیات")
                 .assertExists()
                 .performClick()
+            val loadedPodcast = repository.getPodcast("shahnameh")
+            assertEquals(
+                "Index v2 detailUrl must survive parsing",
+                "https://catalog.example/shahnameh.json",
+                loadedPodcast?.detailUrl,
+            )
+            println(
+                "INDEX_PODCAST_DETAIL_URL id=shahnameh detailUrl=${loadedPodcast?.detailUrl}",
+            )
+
             composeRule.onNodeWithText("شاهنامه نسخه دوم")
                 .assertExists()
                 .performClick()
 
+            // Prove the collection click switched Explore into the detail screen
+            // before waiting for its asynchronous HTTP request.
+            composeRule.onNodeWithText("اپیزودها").assertExists()
+            println("DETAIL_SCREEN_ENTERED podcastId=shahnameh")
+
             composeRule.waitUntil(5_000) { detailRequestCount.get() > 0 }
+            composeRule.waitUntil(5_000) { detailResponseCount.get() > 0 }
             composeRule.waitUntil(5_000) {
                 repository.getEpisode("shahnameh-001") != null ||
                     repository.loadState.value is CatalogLoadState.Error
             }
+            println(
+                "DETAIL_REPOSITORY_TERMINAL state=${repository.loadState.value} " +
+                    "episodePresent=${repository.getEpisode("shahnameh-001") != null} " +
+                    "httpEntries=${detailRequestCount.get()} " +
+                    "httpResponses=${detailResponseCount.get()}",
+            )
             assertEquals(
                 "Catalog v2 detail request failed: ${repository.loadState.value}",
                 true,
