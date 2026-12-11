@@ -192,7 +192,7 @@ class CatalogRepositoryTest {
                 assertTrue(result is CatalogLoadState.Error)
                 assertTrue((result as CatalogLoadState.Error).message.contains("SocketTimeoutException"))
                 assertEquals(before, repository.observePodcasts().first())
-                assertNull(repository.getPodcast("$1"))
+                assertNull(repository.getPodcast("ai-philosophy"))
             } finally {
                 CatalogConfig.catalogUrl = previousUrl
             }
@@ -212,7 +212,7 @@ class CatalogRepositoryTest {
 
                 assertTrue(result is CatalogLoadState.Error)
                 assertEquals(before, repository.observeEpisodes().first())
-                assertNull(repository.getEpisode("$1"))
+                assertNull(repository.getEpisode("ep-philo-1"))
             } finally {
                 CatalogConfig.catalogUrl = previousUrl
             }
@@ -233,7 +233,7 @@ class CatalogRepositoryTest {
 
                     assertTrue(result is CatalogLoadState.Error)
                     assertEquals(before, repository.observePodcasts().first())
-                    assertNull(repository.getPodcast("$1"))
+                    assertNull(repository.getPodcast("ai-philosophy"))
                 }
             }
         } finally {
@@ -270,7 +270,7 @@ class CatalogRepositoryTest {
             val result = repository.refresh()
 
             assertEquals(CatalogLoadState.Skipped("catalogUrl empty"), result)
-            assertNull(repository.getPodcast("$1"))
+            assertNull(repository.getPodcast("ai-philosophy"))
         } finally {
             CatalogConfig.catalogUrl = previousUrl
         }
