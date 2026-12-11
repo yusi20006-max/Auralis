@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.auralis.app.data.catalog.CatalogHttpClient
 import com.auralis.app.data.catalog.CatalogRepository
 import org.junit.Rule
@@ -59,7 +60,7 @@ class ExploreScreenTest {
         composeRule.setContent {
             ExploreScreen(onImportClick = {}, catalogRepository = repository)
         }
-        composeRule.onNodeWithText("وارد کردن فایل صوتی").assertExists()
-        composeRule.onNodeWithText("از حافظه دستگاه").assertExists()
+        composeRule.onNodeWithText("وارد کردن فایل صوتی").performScrollTo().assertExists()
+        composeRule.onNodeWithText("از حافظه دستگاه").performScrollTo().assertExists()
     }
 }
