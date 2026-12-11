@@ -401,7 +401,7 @@ internal fun PodcastArtwork(
                     listOf(AuralisColors.PrimaryBlue, AuralisColors.PrimaryViolet),
                 ),
             )
-            .semantics { contentDescription = "جلد $title" },
+            .semantics { contentDescription = "جلد پادکست $title" },
         contentAlignment = Alignment.Center,
     ) {
         Text(
