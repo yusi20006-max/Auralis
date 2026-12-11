@@ -236,7 +236,7 @@ class CatalogRepository(
                 throw IllegalStateException("Catalog detail episodeCount does not match the index")
             }
             if (detail.podcast.categoryIds.isNotEmpty() &&
-                detail.podcast.categoryIds != podcast.categoryIds
+                detail.podcast.categoryIds.toSet() != podcast.categoryIds.toSet()
             ) {
                 throw IllegalStateException("Catalog detail category IDs do not match the index")
             }
@@ -251,11 +251,9 @@ class CatalogRepository(
             val mergedPodcast = detail.podcast.copy(
                 detailUrl = detailUrl,
                 episodeCount = detail.episodes.size,
-                categoryIds = if (detail.podcast.categoryIds.isEmpty()) {
-                    podcast.categoryIds
-                } else {
-                    detail.podcast.categoryIds
-                },
+                // The index is the canonical source for category ordering.
+                // Detail may contain the same relationship IDs in a different order.
+                categoryIds = podcast.categoryIds.ifEmpty { detail.podcast.categoryIds },
                 sortOrder = podcast.sortOrder,
             )
             podcasts.value = podcasts.value.map { if (it.id == podcastId) mergedPodcast else it }
