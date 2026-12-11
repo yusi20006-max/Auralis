@@ -146,7 +146,7 @@ class CatalogPodcastDetailScreenTest {
                 )
             }
 
-            assertTrue("Detail request should start", started.await(5, TimeUnit.SECONDS))
+            composeRule.waitUntil(5_000) { started.count == 0L }
             composeRule.onNodeWithText("در حال دریافت اپیزودها…").assertExists()
             composeRule.onNodeWithText("برای این پادکست هنوز اپیزودی ثبت نشده است.")
                 .assertDoesNotExist()
