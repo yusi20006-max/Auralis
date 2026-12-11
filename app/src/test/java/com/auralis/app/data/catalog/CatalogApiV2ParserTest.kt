@@ -55,6 +55,13 @@ class CatalogApiV2ParserTest {
     }
 
     @Test
+    fun rejectsFractionalSchemaVersionInsteadOfCoercingIt() {
+        assertThrows(JSONException::class.java) {
+            CatalogJsonParser.parse("""{"schemaVersion":2.5}""")
+        }
+    }
+
+    @Test
     fun legacyAndV1CatalogsStillUseTheirExistingParsers() {
         val legacy = CatalogJsonParser.parse(
             """{"podcasts":[{"id":"p","title":"Legacy","category":"علم"}],"episodes":[]}""",
