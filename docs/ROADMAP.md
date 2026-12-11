@@ -50,7 +50,7 @@
 10. **#85 — Explore v2: COMPLETE; CLOSED AFTER OWNER ACCEPTANCE.**
    - PRs #87 and #90 delivered Explore v2; corrective PR #91 was squash-merged on 2026-12-11.
    - PR #91 head CI Run #801 passed on exact head SHA `17274f13e6858ce1e421fbe381f910537b4ad333`; its unit suite reported 241/241 passing, including Explore and Podcast Detail regressions.
-   - Main after merge: `3f719e12802d8c92247888b73f889367144f3c43`. Physical-device acceptance remains **NOT RUN**; Issue #85 is closed after owner-confirmed physical acceptance of categories, collections, episodes, playback and download flows. This does not imply Android Auto validation.ns open pending owner/device acceptance.
+   - Main after merge: `3f719e12802d8c92247888b73f889367144f3c43`. Issue #85 was subsequently closed after owner-confirmed physical acceptance of categories, collections, episodes, playback and download flows. The current main baseline is `355933e423f913a9f6bd8c2b9b4b30032dfcb22d`. This does not imply Android Auto validation.
 
 ## Product and hosting boundary
 
