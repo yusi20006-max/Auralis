@@ -1,6 +1,6 @@
 # Auralis stage status — evidence based
 
-Last updated 2026-12-05 against PR #64 implementation merge baseline `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
+Last updated 2026-12-11 against main SHA `3f719e12802d8c92247888b73f889367144f3c43` (PR #91 squash merge). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
 
 ## Current build metadata
 
@@ -14,7 +14,7 @@ Last updated 2026-12-05 against PR #64 implementation merge baseline `89ad7f0b55
 | Room schema | 3 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3 |
-| Latest implementation SHA | 89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a |
+| Latest main SHA | 3f719e12802d8c92247888b73f889367144f3c43 |
 
 ## Phase status
 
@@ -29,6 +29,7 @@ Last updated 2026-12-05 against PR #64 implementation merge baseline `89ad7f0b55
 | #14 | Provider-neutral Catalog API v1 contract | **IMPLEMENTATION BASELINE ESTABLISHED**; provider/hosting decision deferred |
 | #15 | Catalog v1 client, streaming and offline download | **IMPLEMENTATION COMPLETE; OWNER DEVICE VALIDATION PENDING** — PRs #54, #55, #56, #58, #59, #62 and #63 merged |
 | #16 | Publishing workflow and content operations | **COMPLETE (LOCAL ONLY)** — PR #64 merged; 10 Python tests in CI; no production infrastructure |
+| #85 | Explore v2 categories, collections and episodes | **IMPLEMENTATION MERGED; OWNER ACCEPTANCE PENDING** — PR #91 merged; physical-device acceptance **NOT RUN** |
 
 ## Issue #15 merge and CI evidence
 
@@ -126,3 +127,13 @@ Last updated 2026-12-05 against PR #64 implementation merge baseline `89ad7f0b55
 - CI Release APKs use the debug-keystore fallback unless owner signing configuration is supplied; these artifacts are not production-signed.
 - No production signing secrets or keystore are created or committed by these implementation phases.
 - Public distribution and Play Store publication remain out of scope until separately approved.
+
+
+## Explore v2 corrective merge evidence
+
+- PR #91: https://github.com/yusi20006-max/Auralis/pull/91
+  - Corrects category ID comparison, Podcast Detail loading/failure states, and tests Explore using the real v2 fixture.
+  - PR head SHA: `17274f13e6858ce1e421fbe381f910537b4ad333`.
+  - PR CI Run #801: **SUCCESS** on that exact head SHA; Unit Tests 241/241 passed, including 8/8 Podcast Detail tests and 3/3 Explore tests.
+  - Squash merge commit on main: `3f719e12802d8c92247888b73f889367144f3c43`.
+  - Issue #85 remains open. Physical-device acceptance is **NOT RUN**. PR-head CI evidence must not be described as a separate post-merge main CI run.
