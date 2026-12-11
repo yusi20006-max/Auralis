@@ -150,16 +150,16 @@ class UrlConnectionCatalogHttpClient(
 class CatalogHttpException(val statusCode: Int) : IllegalStateException("HTTP " + statusCode)
 
 /**
- * The built-in sample remains available as initial/offline content. A failed
- * refresh never replaces the last known lists. Categories are Catalog metadata,
- * not Room entities, so browsing them has no Library persistence side effects.
+ * The repository starts empty until a valid remote Catalog is loaded. A failed
+ * refresh never replaces the last known valid lists. Categories are Catalog
+ * metadata, not Room entities, so browsing them has no Library persistence side effects.
  */
 class CatalogRepository(
     private val httpClient: CatalogHttpClient = UrlConnectionCatalogHttpClient(),
 ) {
-    private val podcasts = MutableStateFlow(SAMPLE_PODCASTS)
-    private val episodes = MutableStateFlow(SAMPLE_EPISODES)
-    private val categories = MutableStateFlow(legacyCategories(SAMPLE_PODCASTS))
+    private val podcasts = MutableStateFlow<List<CatalogPodcast>>(emptyList())
+    private val episodes = MutableStateFlow<List<CatalogEpisode>>(emptyList())
+    private val categories = MutableStateFlow<List<CatalogCategory>>(emptyList())
 
     private data class CachedResponse(
         val body: String,
@@ -351,80 +351,6 @@ class CatalogRepository(
     }
 
     companion object {
-        private const val STREAM_1 =
-            "https://storage.googleapis.com/exoplayer-test-media-0/Jazz_In_Paris.mp3"
-        private const val STREAM_2 =
-            "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
-        private const val STREAM_3 =
-            "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"
-        private const val STREAM_4 =
-            "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"
-
-        private val SAMPLE_PODCASTS = listOf(
-            CatalogPodcast(
-                id = "ai-philosophy",
-                title = "فلسفه با هوش مصنوعی",
-                description = "گفت‌وگوهای کوتاه تولیدشده با AI درباره معنا، اخلاق و آگاهی.",
-                isAiGenerated = true,
-                episodeCount = 2,
-                category = "فلسفه",
-            ),
-            CatalogPodcast(
-                id = "ai-science",
-                title = "علم به زبان ساده",
-                description = "اپیزودهای علمی کوتاه با روایت AI.",
-                isAiGenerated = true,
-                episodeCount = 1,
-                category = "علم",
-            ),
-            CatalogPodcast(
-                id = "ai-tech",
-                title = "مرزهای تکنولوژی",
-                description = "نگاهی به آینده ابزارها و مدل‌های زبانی.",
-                isAiGenerated = true,
-                episodeCount = 1,
-                category = "تکنولوژی",
-            ),
-        )
-
-        private val SAMPLE_EPISODES = listOf(
-            CatalogEpisode(
-                id = "ep-philo-1",
-                podcastId = "ai-philosophy",
-                title = "آیا ماشین می‌تواند بفهمد؟",
-                description = "نمونه استریم HTTPS برای تست پخش آنلاین.",
-                audioUrl = STREAM_1,
-                durationMs = 0L,
-                isAiGenerated = true,
-            ),
-            CatalogEpisode(
-                id = "ep-philo-2",
-                podcastId = "ai-philosophy",
-                title = "اخلاق تولید محتوا با AI",
-                description = "نمونه استریم — SoundHelix 1.",
-                audioUrl = STREAM_2,
-                durationMs = 0L,
-                isAiGenerated = true,
-            ),
-            CatalogEpisode(
-                id = "ep-sci-1",
-                podcastId = "ai-science",
-                title = "سیاه‌چاله‌ها در ده دقیقه",
-                description = "نمونه استریم — SoundHelix 2.",
-                audioUrl = STREAM_3,
-                durationMs = 0L,
-                isAiGenerated = true,
-            ),
-            CatalogEpisode(
-                id = "ep-tech-1",
-                podcastId = "ai-tech",
-                title = "مدل‌های زبانی چه چیزی را بلدند؟",
-                description = "نمونه استریم — SoundHelix 3.",
-                audioUrl = STREAM_4,
-                durationMs = 0L,
-                isAiGenerated = true,
-            ),
-        )
     }
 }
 
