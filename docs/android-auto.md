@@ -138,3 +138,14 @@ The detailed, evidence-based readiness audit and submission checklist now lives 
 **Current result: NOT READY TO SUBMIT.** The code-side Media declaration and MediaLibraryService path are present, but physical DHU validation remains BLOCKED under Issue #43. The current Google Media quality checklist also requires Gemini and Google Assistant voice-command support; this has not yet been demonstrated for Auralis. Play Console setup, upload-key signing, testing-track upload and any public rollout remain owner-controlled actions requiring explicit approval.
 
 No keystore, paid service, or public production release is implied by this documentation.
+
+
+## Google Play distribution boundary — Android Auto
+
+- Auralis declares the Android Auto **Media** capability through `com.google.android.gms.car.application` and `automotive_app_desc.xml`.
+- Google Play automatically opts an app into Android Auto after a compatible artifact declaring Android Auto support is released to a testing or production track. There is no separate manual Android Auto opt-in step. After the artifact is active, Android Auto appears under **Advanced settings → Form factors**.
+- This automatic Android Auto enrollment does not enable Android Automotive OS (AAOS). AAOS has a separate form-factor and distribution process and remains out of scope.
+- No Play testing-track upload, production signing, or public release is authorized by this documentation update.
+- Current Play target API policy: new apps and updates submitted from 2026-08-31 must target API 36 or higher; the current app configuration uses `targetSdk = 36`. Recheck Google's policy immediately before any submission.
+
+See [PLAY-CONSOLE-ANDROID-AUTO.md](PLAY-CONSOLE-ANDROID-AUTO.md) for the evidence-based readiness audit and owner-controlled checklist.
