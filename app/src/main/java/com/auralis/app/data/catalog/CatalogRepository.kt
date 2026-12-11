@@ -17,11 +17,9 @@ data class CatalogHttpResponse(
     val notModified: Boolean = false,
 )
 
-/** Injectable boundary for deterministic CatalogRepository tests. */
 fun interface CatalogHttpClient {
     fun get(url: String): String
 
-    /** Conditional GET; simple test transports remain source-compatible. */
     fun getResponse(
         url: String,
         ifNoneMatch: String?,
@@ -29,7 +27,6 @@ fun interface CatalogHttpClient {
     ): CatalogHttpResponse = CatalogHttpResponse(body = get(url))
 }
 
-/** Production HTTP implementation; timeouts are configurable for local-server tests. */
 class UrlConnectionCatalogHttpClient(
     private val connectTimeoutMs: Int = DEFAULT_TIMEOUT_MS,
     private val readTimeoutMs: Int = DEFAULT_TIMEOUT_MS,
@@ -75,7 +72,9 @@ class UrlConnectionCatalogHttpClient(
         ifModifiedSince: String?,
     ): HttpURLConnection {
         val initial = URL(url)
-        require(isAllowedCatalogUrl(initial)) { "Catalog URLs must be HTTPS; HTTP is allowed only for loopback tests" }
+        require(isAllowedCatalogUrl(initial)) {
+            "Catalog URLs must be HTTPS; HTTP is allowed only for loopback tests"
+        }
         var current = initial
         repeat(MAX_REDIRECTS + 1) {
             val candidate = (current.openConnection() as HttpURLConnection).apply {
@@ -152,13 +151,16 @@ class CatalogHttpException(val statusCode: Int) : IllegalStateException("HTTP " 
 
 /**
  * The built-in sample remains available as initial/offline content. A failed
- * refresh never replaces the last known lists and is always reported as Error.
+ * refresh never replaces the last known lists. Categories are Catalog metadata,
+ * not Room entities, so browsing them has no Library persistence side effects.
  */
 class CatalogRepository(
     private val httpClient: CatalogHttpClient = UrlConnectionCatalogHttpClient(),
 ) {
     private val podcasts = MutableStateFlow(SAMPLE_PODCASTS)
     private val episodes = MutableStateFlow(SAMPLE_EPISODES)
+    private val categories = MutableStateFlow(legacyCategories(SAMPLE_PODCASTS))
+
     private data class CachedResponse(
         val body: String,
         val etag: String?,
@@ -174,7 +176,6 @@ class CatalogRepository(
     private val _loadState = MutableStateFlow<CatalogLoadState>(CatalogLoadState.Idle)
     val loadState = _loadState.asStateFlow()
 
-    /** Return a cached body for HTTP 304, retrying unconditionally after a cold-cache 304. */
     private fun fetchCached(url: String, cached: CachedResponse?): CachedResponse {
         var response = httpClient.getResponse(url, cached?.etag, cached?.lastModified)
         if (response.notModified && cached == null) {
@@ -187,8 +188,19 @@ class CatalogRepository(
         return CachedResponse(body, response.etag, response.lastModified)
     }
 
+    fun observeCategories(): Flow<List<CatalogCategory>> = categories.asStateFlow()
+
+    fun observeCategoryCollections(categoryId: String): Flow<List<CatalogPodcast>> =
+        podcasts.map { list ->
+            list.filter { podcast ->
+                categoryId in podcast.categoryIds ||
+                    (podcast.categoryIds.isEmpty() && legacyCategoryId(podcast.category) == categoryId)
+            }.sortedBy { it.sortOrder }
+        }
+
     fun observePodcasts(): Flow<List<CatalogPodcast>> = podcasts.asStateFlow()
 
+    /** Compatibility query retained for existing v0/v1 callers and tests. */
     fun observePodcasts(category: String): Flow<List<CatalogPodcast>> =
         podcasts.map { list ->
             if (category == "همه") list else list.filter { it.category == category }
@@ -199,13 +211,10 @@ class CatalogRepository(
         return episodes.map { list -> list.filter { it.podcastId == podcastId } }
     }
 
+    fun getCategory(id: String): CatalogCategory? = categories.value.find { it.id == id }
     fun getPodcast(id: String): CatalogPodcast? = podcasts.value.find { it.id == id }
     fun getEpisode(id: String): CatalogEpisode? = episodes.value.find { it.id == id }
 
-    /**
-     * Fetch one podcast detail resource without making the catalog index depend on
-     * network availability. Existing cached episodes remain visible on failure.
-     */
     suspend fun refreshPodcastDetail(podcastId: String): CatalogLoadState = withContext(Dispatchers.IO) {
         val podcast = getPodcast(podcastId)
             ?: return@withContext CatalogLoadState.Error("podcast not found")
@@ -223,8 +232,13 @@ class CatalogRepository(
             if (expectedRevision != null && detail.catalogRevision != expectedRevision) {
                 throw IllegalStateException("Catalog detail revision does not match the current index")
             }
-            if (detail.episodes.size != podcast.episodeCount) {
+            if (podcast.episodeCount > 0 && detail.episodes.size != podcast.episodeCount) {
                 throw IllegalStateException("Catalog detail episodeCount does not match the index")
+            }
+            if (detail.podcast.categoryIds.isNotEmpty() &&
+                detail.podcast.categoryIds != podcast.categoryIds
+            ) {
+                throw IllegalStateException("Catalog detail category IDs do not match the index")
             }
             val existingEpisodeIds = episodes.value
                 .asSequence()
@@ -237,6 +251,12 @@ class CatalogRepository(
             val mergedPodcast = detail.podcast.copy(
                 detailUrl = detailUrl,
                 episodeCount = detail.episodes.size,
+                categoryIds = if (detail.podcast.categoryIds.isEmpty()) {
+                    podcast.categoryIds
+                } else {
+                    detail.podcast.categoryIds
+                },
+                sortOrder = podcast.sortOrder,
             )
             podcasts.value = podcasts.value.map { if (it.id == podcastId) mergedPodcast else it }
             episodes.value = episodes.value.filterNot { it.podcastId == podcastId } + detail.episodes
@@ -255,7 +275,6 @@ class CatalogRepository(
         }
     }
 
-    /** Fetch, parse, and atomically replace the in-memory catalog only on success. */
     suspend fun refresh(): CatalogLoadState = withContext(Dispatchers.IO) {
         val url = CatalogConfig.catalogUrl.trim()
         if (url.isEmpty()) {
@@ -274,9 +293,9 @@ class CatalogRepository(
                 return@withContext state
             }
 
-            if (parsed.schemaVersion == 1) {
+            if (parsed.schemaVersion == 1 || parsed.schemaVersion == 2) {
                 val revision = parsed.catalogRevision
-                    ?: throw IllegalStateException("Catalog v1 revision is missing")
+                    ?: throw IllegalStateException("Catalog revision is missing")
                 val previousRevision = indexRevision
                 if (previousRevision != null && revision < previousRevision) {
                     throw IllegalStateException("Catalog revision moved backwards")
@@ -290,8 +309,24 @@ class CatalogRepository(
                 synchronized(detailCaches) { detailCaches.clear() }
             }
 
-            podcasts.value = parsed.podcasts
-            episodes.value = if (parsed.schemaVersion == 1) {
+            val normalizedPodcasts = if (parsed.schemaVersion == 2) {
+                parsed.podcasts
+            } else {
+                parsed.podcasts.map { podcast ->
+                    if (podcast.categoryIds.isEmpty()) {
+                        podcast.copy(categoryIds = listOf(legacyCategoryId(podcast.category)))
+                    } else {
+                        podcast
+                    }
+                }
+            }
+            categories.value = if (parsed.schemaVersion == 2) {
+                parsed.categories.sortedBy { it.sortOrder }
+            } else {
+                legacyCategories(normalizedPodcasts)
+            }
+            podcasts.value = normalizedPodcasts.sortedBy { it.sortOrder }
+            episodes.value = if (parsed.schemaVersion == 1 || parsed.schemaVersion == 2) {
                 val validPodcastIds = parsed.podcasts.map { it.id }.toSet()
                 episodes.value.filter { it.podcastId in validPodcastIds } + parsed.episodes
             } else {
@@ -304,7 +339,6 @@ class CatalogRepository(
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
-            // Do not expose raw URLs, response bodies, or arbitrary server text to UI state.
             val detail = (failure as? CatalogHttpException)?.message
                 ?: "Catalog request or parsing failed (" + failure.javaClass.simpleName + ")"
             val state = CatalogLoadState.Error(detail)
@@ -390,6 +424,20 @@ class CatalogRepository(
         )
     }
 }
+
+private fun legacyCategoryId(category: String): String = "legacy:" + category
+
+private fun legacyCategories(podcasts: List<CatalogPodcast>): List<CatalogCategory> =
+    podcasts.map { it.category.trim().ifBlank { "همه" } }
+        .distinct()
+        .mapIndexed { index, title ->
+            CatalogCategory(
+                id = legacyCategoryId(title),
+                title = title,
+                description = "",
+                sortOrder = index,
+            )
+        }
 
 sealed class CatalogLoadState {
     data object Idle : CatalogLoadState()
