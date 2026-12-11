@@ -94,13 +94,19 @@ class ExploreScreenTest {
               ]
             }
         """.trimIndent()
+        val indexRequestCount = AtomicInteger()
         val detailRequestCount = AtomicInteger()
+        val detailResponseCount = AtomicInteger()
         val repository = CatalogRepository(
             CatalogHttpClient { url ->
                 if (url.endsWith("index.json")) {
+                    indexRequestCount.incrementAndGet()
                     indexJson
                 } else {
                     detailRequestCount.incrementAndGet()
+                    println("DETAIL_HTTP_ENTER url=$url")
+                    detailResponseCount.incrementAndGet()
+                    println("DETAIL_HTTP_RESPONSE_RETURNED url=$url")
                     detailJson
                 }
             },
@@ -111,7 +117,15 @@ class ExploreScreenTest {
                 ExploreScreen(onImportClick = {}, catalogRepository = repository)
             }
 
-            composeRule.waitUntil(5_000) { repository.getCategory("literature") != null }
+            composeRule.waitUntil(5_000) {
+                repository.loadState.value is CatalogLoadState.Success &&
+                    repository.getCategory("literature") != null &&
+                    repository.getPodcast("shahnameh") != null
+            }
+            println(
+                "INDEX_REFRESH_TERMINAL state=${repository.loadState.value} " +
+                    "indexRequests=${indexRequestCount.get()}",
+            )
             composeRule.waitForIdle()
             composeRule.onNodeWithContentDescription("دسته‌بندی ادبیات")
                 .assertExists()
@@ -121,10 +135,17 @@ class ExploreScreenTest {
                 .performClick()
 
             composeRule.waitUntil(5_000) { detailRequestCount.get() > 0 }
+            composeRule.waitUntil(5_000) { detailResponseCount.get() > 0 }
             composeRule.waitUntil(5_000) {
                 repository.getEpisode("shahnameh-001") != null ||
                     repository.loadState.value is CatalogLoadState.Error
             }
+            println(
+                "DETAIL_REPOSITORY_TERMINAL state=${repository.loadState.value} " +
+                    "episodePresent=${repository.getEpisode("shahnameh-001") != null} " +
+                    "httpEntries=${detailRequestCount.get()} " +
+                    "httpResponses=${detailResponseCount.get()}",
+            )
             assertEquals(
                 "Catalog v2 detail request failed: ${repository.loadState.value}",
                 true,
