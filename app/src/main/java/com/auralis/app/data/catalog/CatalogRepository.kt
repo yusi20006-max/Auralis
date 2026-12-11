@@ -293,6 +293,7 @@ class CatalogRepository(
                 return@withContext state
             }
 
+            var catalogRevisionChanged = false
             if (parsed.schemaVersion == 1 || parsed.schemaVersion == 2) {
                 val revision = parsed.catalogRevision
                     ?: throw IllegalStateException("Catalog revision is missing")
@@ -300,7 +301,8 @@ class CatalogRepository(
                 if (previousRevision != null && revision < previousRevision) {
                     throw IllegalStateException("Catalog revision moved backwards")
                 }
-                if (previousRevision != null && revision > previousRevision) {
+                catalogRevisionChanged = previousRevision != null && revision > previousRevision
+                if (catalogRevisionChanged) {
                     synchronized(detailCaches) { detailCaches.clear() }
                 }
                 indexRevision = revision
@@ -328,7 +330,10 @@ class CatalogRepository(
             podcasts.value = normalizedPodcasts.sortedBy { it.sortOrder }
             episodes.value = if (parsed.schemaVersion == 1 || parsed.schemaVersion == 2) {
                 val validPodcastIds = parsed.podcasts.map { it.id }.toSet()
-                episodes.value.filter { it.podcastId in validPodcastIds } + parsed.episodes
+                val retainedDetails = episodes.value.filter { it.podcastId in validPodcastIds }
+                    .takeUnless { parsed.schemaVersion == 2 && catalogRevisionChanged }
+                    .orEmpty()
+                retainedDetails + parsed.episodes
             } else {
                 parsed.episodes
             }
