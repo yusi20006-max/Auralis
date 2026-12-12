@@ -32,6 +32,7 @@ fun SettingsScreen(
     onWifiOnlyChange: (Boolean) -> Unit,
     onAutoResumeChange: (Boolean) -> Unit,
     onMinimumFreeSpaceChange: (Long) -> Unit,
+    onOpenLicenses: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var notificationsEnabled by remember { mutableStateOf(true) }
@@ -196,6 +197,9 @@ fun SettingsScreen(
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
                 )
+                TextButton(onClick = onOpenLicenses) {
+                    Text("مجوزهای متن‌باز")
+                }
             }
         }
 
