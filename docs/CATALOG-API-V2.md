@@ -16,7 +16,7 @@ Catalog API v2 adds stable, first-class topic categories and many-to-many collec
 
 | Input document | Parser | Category behavior |
 |---|---|---|
-| Legacy unversioned JSON | Legacy parser | Existing single `category` string is retained. The client exposes a display-only legacy category adapter. |
+| Legacy unversioned JSON | Legacy parser | Existing single `category` string is retained. The client exposes a display-only legacy category adapter and reports `schemaVersion = 0`. Optional flat integrity fields must be complete and valid when present. |
 | API v1 (`schemaVersion: 1`) | `CatalogApiV1Parser` | Existing single `category` field remains unchanged. |
 | API v2 (`schemaVersion: 2`) | `CatalogApiV2Parser` | Explicit `categories[]` and stable `categoryIds[]` are required. |
 

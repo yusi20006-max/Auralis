@@ -333,6 +333,30 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun enqueueDownloadCarriesCatalogIntegrityMetadataIntoTheDurableTask() = runBlocking {
+        val sha = "c".repeat(64)
+        val episode = sampleEpisode.copy(
+            mimeType = "audio/mpeg",
+            sizeBytes = 4_096L,
+            sha256 = sha,
+        )
+        val taskDao = database.downloadTaskDao()
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            RecordingDownloadStore(),
+            repositoryScope,
+            taskDao,
+        )
+
+        val queued = testRepository.enqueueDownload(episode, samplePodcast)
+
+        assertNotNull(queued)
+        assertEquals(4_096L, queued?.expectedSizeBytes)
+        assertEquals(sha, queued?.expectedSha256)
+        assertEquals(4_096L, queued?.totalBytes)
+    }
+
+    @Test
     fun cancellingQueuedTaskDeletesItsPersistentRecordWithoutStartingNetwork() = runBlocking {
         val store = RecordingDownloadStore()
         val taskDao = database.downloadTaskDao()
