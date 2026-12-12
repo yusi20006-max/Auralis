@@ -6,7 +6,7 @@
 - PR #110 bundled pinned, unmodified Vazirmatn v33.003 (Regular, Medium, SemiBold, Bold) and packaged OFL-1.1 plus AUTHORS. PR-head Run #853 and post-merge Run #854 passed.
 - PR #112 implemented streaming network recovery and Pause-safe cancellation. PR-head Run #867 and post-merge Run #868 passed; owner physically accepted three recovery assertions on the Run #868 APK.
 - PR #113 recorded that physical acceptance. PR-head Run #869 passed Unit tests and Build APKs; CodeRabbit was skipped. Post-merge Run #870 passed all five checks.
-- PRs #77 and #78 were reviewed against current `main` and closed without merge as superseded test-fixture branches. Google Drive redirect allowlisting and no-strong-ETag restart logic/tests already exist in current `main`; the two PRs only added temporary catalog fixtures and a test Catalog URL override.
+- PRs #77 and #78 were reviewed against current `main` and closed without merge as superseded test-fixture branches. Their old base carried PR #76 redirect changes that are already implemented and tested in current `main`; the PR-specific changes were temporary catalog fixtures and a test Catalog URL override.
 - Run #868 Release APK: SHA-256 `aa09e4e8cb8b724060a7c876bf588a15c938199388a65b12f972b06625eac20b`; artifact ZIP SHA-256 `bf6057d5be60018404f8cd6eb1f95587689d51049b612ca8c8ae864d09670f55`. ZIP/APK integrity checks passed.
 - Run #868 APK manifest was decoded and confirms package `com.auralis.app`, versionName `0.2.2`, versionCode `4`. APK v2 signature digest and RSA signature were independently checked with a local parser and OpenSSL: **PASS**. Certificate is self-signed Debug (`CN=Android Debug, O=Android, C=US`), not a production certificate. The official `apksigner` utility was unavailable and was **NOT RUN**.
 - Run #868 APK contains four TTF font resources and the full OFL-1.1/AUTHORS text. The same run's dependency inventory has 133 entries; all 133 carry Apache-2.0 metadata. The OkHttp Public Suffix List NOTICE identifies that data as MPL-2.0. This is metadata/packaging evidence, not independent legal approval.
@@ -22,7 +22,7 @@
 
 
 
-## Previous verified status — superseded by the 2026-12-12 PR #101 update above
+## Historical roadmap snapshot — superseded by the current audit above
 
 ## Current baseline
 
