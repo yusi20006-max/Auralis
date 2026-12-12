@@ -1,16 +1,17 @@
-## Current version verification — 2026-12-12 (authoritative update)
+## Current version verification — 2026-12-12 (authoritative update after PR #101)
 
-- Latest `main` SHA: `26b33fb8ef37fcd507021d08ff10d820a57ce894` (PR #98 merge).
-- Post-merge Android CI Run #48920914707 (#823) on the exact SHA: **SUCCESS**. `Unit tests` and `Build APKs` both completed successfully. Debug and Release APK build/upload steps succeeded; manual-dispatch-only loopback Debug APK steps were **SKIPPED** by design.
-- PR #98 head CI Run #822 passed on PR head SHA `d295551f4f302da34687e77086e7eef377b20583`: 240 unit tests, 0 failures, 0 ignored; Debug and Release APK builds passed. This is PR-head evidence, not post-merge evidence.
-- PR #98 removes legacy sample data from production initial state. `CatalogRepository` starts empty until a valid Catalog is loaded; explicit fixtures are test-only under `app/src/test`.
-- Current approved Catalog content remains 2 collections / 11 episodes: `mashallah-khan` (6) and `fahrenheit-451` (5). Audio URLs/content and official launcher icon were not modified by PR #98.
+- Latest `main` SHA: `2618b665bb61f2631c44e13c829b8b8438452f05` (PR #101 squash merge).
+- Post-merge Android CI Run #48922136598 (workflow run #827) on the exact SHA: **SUCCESS**. `Unit tests` and `Build APKs` both completed successfully. Debug and Release APK build/upload steps succeeded; manual-dispatch-only loopback Debug APK steps were **SKIPPED** by design.
+- PR #101 changed only `docs/CATALOG-API-DECISION.md`; no application source, Catalog JSON, approved audio, artwork, launcher icon, hosting or credentials changed.
+- PR #98 removed legacy sample data from production initial state. `CatalogRepository` starts empty until a valid Catalog is loaded; explicit fixtures are test-only under `app/src/test`.
+- Current approved Catalog content remains 2 collections / 11 episodes: `mashallah-khan` (6) and `fahrenheit-451` (5). Audio URLs/content and official launcher icon remain unchanged and protected.
 - App metadata remains versionName **0.2.2**, versionCode **4**, Room schema **4**.
 - Issue #85 / Explore v2: **CLOSED / OWNER ACCEPTED** for categories, collections, episodes, playback and download flows.
 - Android Auto: **DEFERRED TO NEXT APP VERSION**. Issues #38/#44 remain open. DHU/car tests remain **NOT RUN**, not PASS.
 - Current version is **NOT YET RELEASE-READY**. Remaining items include broader owner-run physical playback/network/background verification; review/disposition of Draft PRs #77/#78; exact font/runtime artifact and third-party dependency license inventory; and production signing setup.
 - Production hosting/provider, paid infrastructure, production publishing and public release remain **DEFERRED / NOT AUTHORIZED**. CI Release APKs using debug-keystore fallback are not production-signed.
 - The five owner-confirmed Download Manager physical scenarios on Redmi Note 12 / Android 15 remain limited to those scenarios; they do not establish production-origin Range, streaming seek, general background playback or Android Auto acceptance.
+- Issue #17 is the central roadmap tracker; Issue #24 remains the architecture contract reference. This status is based on the exact post-merge SHA above and does not infer physical-device validation from CI.
 
 # Auralis stage status — evidence based
 
