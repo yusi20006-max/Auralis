@@ -15,6 +15,7 @@ import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.catalog.CatalogHttpClient
 import com.auralis.app.data.catalog.CatalogLoadState
 import com.auralis.app.data.catalog.CatalogRepository
+import com.auralis.app.data.catalog.CatalogTestFixtures
 import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.download.DownloadIdentity
 import java.util.concurrent.CountDownLatch
@@ -38,9 +39,9 @@ class CatalogPodcastDetailScreenTest {
 
     @Test
     fun playDownloadAndLibraryMembershipAreSeparateAccessibleActions() {
-        val repository = CatalogRepository()
-        val podcast = repository.getPodcast("ai-philosophy")!!
-        val episode = repository.getEpisode("ep-philo-1")!!
+        val repository = CatalogTestFixtures.loadedRepository()
+        val podcast = repository.getPodcast(CatalogTestFixtures.PODCAST_ID)!!
+        val episode = repository.getEpisode(CatalogTestFixtures.EPISODE_ID)!!
         val identity = DownloadIdentity("catalog:auralis", episode.id)
         val libraryMembership = mutableStateOf(emptySet<DownloadIdentity>())
         val playCalls = AtomicInteger()
@@ -96,8 +97,8 @@ class CatalogPodcastDetailScreenTest {
 
     @Test
     fun loadingAndOfflineStatesAreVisibleWithoutHidingCachedContent() {
-        val repository = CatalogRepository()
-        val podcast = repository.getPodcast("ai-philosophy")!!
+        val repository = CatalogTestFixtures.loadedRepository()
+        val podcast = repository.getPodcast(CatalogTestFixtures.PODCAST_ID)!!
         val loadState = mutableStateOf<CatalogLoadState>(CatalogLoadState.Loading)
 
         composeRule.setContent {
@@ -265,8 +266,8 @@ class CatalogPodcastDetailScreenTest {
 
     @Test
     fun catalogErrorShowsRetryAction() {
-        val repository = CatalogRepository()
-        val podcast = repository.getPodcast("ai-philosophy")!!
+        val repository = CatalogTestFixtures.loadedRepository()
+        val podcast = repository.getPodcast(CatalogTestFixtures.PODCAST_ID)!!
         val retryCalls = AtomicInteger()
 
         composeRule.setContent {
@@ -288,9 +289,9 @@ class CatalogPodcastDetailScreenTest {
     }
     @Test
     fun downloadFailureExposesAnIndependentRetryAction() {
-        val repository = CatalogRepository()
-        val podcast = repository.getPodcast("ai-philosophy")!!
-        val episode = repository.getEpisode("ep-philo-1")!!
+        val repository = CatalogTestFixtures.loadedRepository()
+        val podcast = repository.getPodcast(CatalogTestFixtures.PODCAST_ID)!!
+        val episode = repository.getEpisode(CatalogTestFixtures.EPISODE_ID)!!
         val identity = DownloadIdentity("catalog:auralis", episode.id)
         val downloadCalls = AtomicInteger()
 
@@ -316,9 +317,9 @@ class CatalogPodcastDetailScreenTest {
 
     @Test
     fun failedLibraryActionCanBeRetriedWithoutChangingDownloadState() {
-        val repository = CatalogRepository()
-        val podcast = repository.getPodcast("ai-philosophy")!!
-        val episode = repository.getEpisode("ep-philo-1")!!
+        val repository = CatalogTestFixtures.loadedRepository()
+        val podcast = repository.getPodcast(CatalogTestFixtures.PODCAST_ID)!!
+        val episode = repository.getEpisode(CatalogTestFixtures.EPISODE_ID)!!
         val calls = AtomicInteger()
 
         composeRule.setContent {

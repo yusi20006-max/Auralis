@@ -8,6 +8,7 @@ import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.catalog.CatalogHttpClient
 import com.auralis.app.data.catalog.CatalogLoadState
 import com.auralis.app.data.catalog.CatalogRepository
+import com.auralis.app.data.catalog.CatalogTestFixtures
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.download.DownloadCancelledException
 import com.auralis.app.data.download.DownloadIdentity
@@ -70,7 +71,7 @@ class CatalogLibraryPlaybackRegressionTest {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         downloads = FileBackedDownloadStore(context)
         library = LibraryRepository(database.episodeDao(), downloads, scope)
-        catalog = CatalogRepository()
+        catalog = CatalogTestFixtures.loadedRepository()
     }
 
     @After
@@ -82,8 +83,8 @@ class CatalogLibraryPlaybackRegressionTest {
 
     @Test
     fun catalogBrowseAndPlayDoNotPersistMembershipButAddAndPositionSurviveRestart() = runBlocking {
-        val podcast = requireNotNull(catalog.getPodcast("ai-philosophy"))
-        val catalogEpisode = requireNotNull(catalog.getEpisode("ep-philo-1"))
+        val podcast = requireNotNull(catalog.getPodcast(CatalogTestFixtures.PODCAST_ID))
+        val catalogEpisode = requireNotNull(catalog.getEpisode(CatalogTestFixtures.EPISODE_ID))
         assertTrue(catalog.observePodcasts().first().any { it.id == podcast.id })
         assertTrue(catalog.observeEpisodes(podcast.id).first().any { it.id == catalogEpisode.id })
 
@@ -141,8 +142,8 @@ class CatalogLibraryPlaybackRegressionTest {
 
     @Test
     fun localDownloadedCopyRemainsResolvableWhenCatalogRefreshIsOffline() = runBlocking {
-        val podcast = requireNotNull(catalog.getPodcast("ai-philosophy"))
-        val catalogEpisode = requireNotNull(catalog.getEpisode("ep-philo-1"))
+        val podcast = requireNotNull(catalog.getPodcast(CatalogTestFixtures.PODCAST_ID))
+        val catalogEpisode = requireNotNull(catalog.getEpisode(CatalogTestFixtures.EPISODE_ID))
         val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, catalogEpisode.id)
         val downloaded = requireNotNull(library.downloadEpisodeOffline(identity, catalogEpisode, podcast))
         val privateUri = requireNotNull(library.privateDownloadUri(downloaded))
@@ -164,8 +165,8 @@ class CatalogLibraryPlaybackRegressionTest {
 
     @Test
     fun catalogDownloadFailureRetryOfflineResolutionAndExplicitDeleteRemainIndependent() = runBlocking {
-        val podcast = requireNotNull(catalog.getPodcast("ai-philosophy"))
-        val catalogEpisode = requireNotNull(catalog.getEpisode("ep-philo-1"))
+        val podcast = requireNotNull(catalog.getPodcast(CatalogTestFixtures.PODCAST_ID))
+        val catalogEpisode = requireNotNull(catalog.getEpisode(CatalogTestFixtures.EPISODE_ID))
         val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, catalogEpisode.id)
         downloads.failNext(identity)
 
@@ -208,8 +209,8 @@ class CatalogLibraryPlaybackRegressionTest {
 
     @Test
     fun cancellationLeavesNoPartialEpisodeAndTheSameCatalogItemCanBeRetried() = runBlocking {
-        val podcast = requireNotNull(catalog.getPodcast("ai-philosophy"))
-        val catalogEpisode = requireNotNull(catalog.getEpisode("ep-philo-1"))
+        val podcast = requireNotNull(catalog.getPodcast(CatalogTestFixtures.PODCAST_ID))
+        val catalogEpisode = requireNotNull(catalog.getEpisode(CatalogTestFixtures.EPISODE_ID))
         val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, catalogEpisode.id)
         downloads.blockNextDownload()
 
@@ -232,8 +233,8 @@ class CatalogLibraryPlaybackRegressionTest {
 
     @Test
     fun productionDownloadStoreRejectsInsufficientStorageWithoutPersistingEpisode() = runBlocking {
-        val podcast = requireNotNull(catalog.getPodcast("ai-philosophy"))
-        val episode = catalog.getEpisode("ep-philo-1")!!.copy(
+        val podcast = requireNotNull(catalog.getPodcast(CatalogTestFixtures.PODCAST_ID))
+        val episode = catalog.getEpisode(CatalogTestFixtures.EPISODE_ID)!!.copy(
             id = "issue30-no-space-${System.nanoTime()}",
         )
         val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, episode.id)
@@ -250,8 +251,8 @@ class CatalogLibraryPlaybackRegressionTest {
 
     @Test
     fun sameRemoteIdAcrossSourcesAndLocalImportRemainIndependent() = runBlocking {
-        val podcast = requireNotNull(catalog.getPodcast("ai-philosophy"))
-        val catalogEpisode = requireNotNull(catalog.getEpisode("ep-philo-1"))
+        val podcast = requireNotNull(catalog.getPodcast(CatalogTestFixtures.PODCAST_ID))
+        val catalogEpisode = requireNotNull(catalog.getEpisode(CatalogTestFixtures.EPISODE_ID))
         val catalogIdentity = DownloadIdentity("catalog:auralis", catalogEpisode.id)
         val otherIdentity = DownloadIdentity("rss:feed-42", catalogEpisode.id)
 
@@ -286,11 +287,11 @@ class CatalogLibraryPlaybackRegressionTest {
 
     @Test
     fun interruptedHttpDownloadRemovesPartialFileAndDoesNotPersistEpisode() = runBlocking {
-        val podcast = requireNotNull(catalog.getPodcast("ai-philosophy"))
+        val podcast = requireNotNull(catalog.getPodcast(CatalogTestFixtures.PODCAST_ID))
         PartialAudioServer(holdAfterBody = false, declaredLength = 2048).use { server ->
             val store = PrivateDownloadStore(context) { Long.MAX_VALUE }
             val repository = LibraryRepository(database.episodeDao(), store, scope)
-            val episode = catalog.getEpisode("ep-philo-1")!!.copy(
+            val episode = catalog.getEpisode(CatalogTestFixtures.EPISODE_ID)!!.copy(
                 id = "issue30-truncated-${System.nanoTime()}",
                 audioUrl = server.url,
             )
@@ -308,10 +309,10 @@ class CatalogLibraryPlaybackRegressionTest {
 
     @Test
     fun productionDownloadCancellationCleansPartialFileAndAllowsRetry() = runBlocking {
-        val podcast = requireNotNull(catalog.getPodcast("ai-philosophy"))
+        val podcast = requireNotNull(catalog.getPodcast(CatalogTestFixtures.PODCAST_ID))
         val store = PrivateDownloadStore(context) { Long.MAX_VALUE }
         val repository = LibraryRepository(database.episodeDao(), store, scope)
-        val episode = catalog.getEpisode("ep-philo-1")!!.copy(
+        val episode = catalog.getEpisode(CatalogTestFixtures.EPISODE_ID)!!.copy(
             id = "issue30-real-cancel-${System.nanoTime()}",
         )
         val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, episode.id)

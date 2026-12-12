@@ -25,39 +25,29 @@ import kotlin.concurrent.thread
 class CatalogRepositoryTest {
 
     @Test
-    fun observePodcastsReturnsSeededCatalog() = runBlocking {
+    fun repositoryStartsEmptyUntilValidCatalogIsLoaded() = runBlocking {
         val repository = CatalogRepository()
-        val podcasts = repository.observePodcasts().first()
-        assertTrue(podcasts.isNotEmpty())
-        assertTrue(podcasts.all { it.id.isNotBlank() && it.title.isNotBlank() })
+        assertTrue(repository.observePodcasts().first().isEmpty())
+        assertTrue(repository.observeEpisodes().first().isEmpty())
+        assertTrue(repository.observeCategories().first().isEmpty())
+        assertNull(repository.getPodcast(CatalogTestFixtures.PODCAST_ID))
+        assertNull(repository.getEpisode(CatalogTestFixtures.EPISODE_ID))
     }
 
     @Test
-    fun observePodcastsFiltersByCategory() = runBlocking {
+    fun emptyRepositoryCategoryAndEpisodeQueriesRemainEmpty() = runBlocking {
         val repository = CatalogRepository()
-        val philosophy = repository.observePodcasts("فلسفه").first()
-        assertTrue(philosophy.isNotEmpty())
-        assertTrue(philosophy.all { it.category == "فلسفه" })
-
-        val all = repository.observePodcasts("همه").first()
-        assertTrue(all.size >= philosophy.size)
+        assertTrue(repository.observePodcasts("فلسفه").first().isEmpty())
+        assertTrue(repository.observePodcasts("همه").first().isEmpty())
+        assertTrue(repository.observeEpisodes("missing-podcast").first().isEmpty())
     }
 
     @Test
-    fun observeEpisodesForPodcastReturnsOnlyMatchingRows() = runBlocking {
+    fun getPodcastAndEpisodeLookupReturnsNullBeforeCatalogLoad() {
         val repository = CatalogRepository()
-        val episodes = repository.observeEpisodes("ai-philosophy").first()
-        assertTrue(episodes.isNotEmpty())
-        assertTrue(episodes.all { it.podcastId == "ai-philosophy" })
-        assertTrue(episodes.all { it.audioUrl.startsWith("http") })
-    }
-
-    @Test
-    fun getPodcastAndEpisodeLookup() {
-        val repository = CatalogRepository()
-        assertNotNull(repository.getPodcast("ai-science"))
+        assertNull(repository.getPodcast(CatalogTestFixtures.PODCAST_ID))
         assertNull(repository.getPodcast("missing-podcast"))
-        assertNotNull(repository.getEpisode("ep-sci-1"))
+        assertNull(repository.getEpisode(CatalogTestFixtures.EPISODE_ID))
         assertNull(repository.getEpisode("missing-episode"))
     }
 
@@ -95,7 +85,7 @@ class CatalogRepositoryTest {
     }
 
     @Test
-    fun refreshUsesRealHttpRequestAndReplacesSampleCatalogOnSuccess() = runBlocking {
+    fun refreshUsesRealHttpRequestAndLoadsRemoteCatalogOnSuccess() = runBlocking {
         val previousUrl = CatalogConfig.catalogUrl
         LocalHttpServer(response = httpResponse(200, validCatalogJson())).use { server ->
             try {
@@ -106,7 +96,7 @@ class CatalogRepositoryTest {
 
                 assertEquals(CatalogLoadState.Success(1, 1), result)
                 assertEquals(result, repository.loadState.value)
-                assertNull(repository.getPodcast("ai-philosophy"))
+                assertNull(repository.getPodcast(CatalogTestFixtures.PODCAST_ID))
                 assertEquals("remote-podcast", repository.getPodcast("remote-podcast")?.id)
                 assertEquals("remote-episode", repository.getEpisode("remote-episode")?.id)
                 assertEquals(
@@ -181,7 +171,7 @@ class CatalogRepositoryTest {
                 assertEquals(CatalogLoadState.Error("HTTP 503"), result)
                 assertEquals(cachedPodcast, repository.getPodcast("remote-podcast"))
                 assertEquals(cachedEpisode, repository.getEpisode("remote-episode"))
-                assertNull(repository.getPodcast("ai-philosophy"))
+                assertNull(repository.getPodcast(CatalogTestFixtures.PODCAST_ID))
             }
         } finally {
             CatalogConfig.catalogUrl = previousUrl
@@ -202,7 +192,7 @@ class CatalogRepositoryTest {
                 assertTrue(result is CatalogLoadState.Error)
                 assertTrue((result as CatalogLoadState.Error).message.contains("SocketTimeoutException"))
                 assertEquals(before, repository.observePodcasts().first())
-                assertNotNull(repository.getPodcast("ai-philosophy"))
+                assertNull(repository.getPodcast(CatalogTestFixtures.PODCAST_ID))
             } finally {
                 CatalogConfig.catalogUrl = previousUrl
             }
@@ -222,7 +212,7 @@ class CatalogRepositoryTest {
 
                 assertTrue(result is CatalogLoadState.Error)
                 assertEquals(before, repository.observeEpisodes().first())
-                assertNotNull(repository.getEpisode("ep-philo-1"))
+                assertNull(repository.getEpisode(CatalogTestFixtures.EPISODE_ID))
             } finally {
                 CatalogConfig.catalogUrl = previousUrl
             }
@@ -243,7 +233,7 @@ class CatalogRepositoryTest {
 
                     assertTrue(result is CatalogLoadState.Error)
                     assertEquals(before, repository.observePodcasts().first())
-                    assertNotNull(repository.getPodcast("ai-philosophy"))
+                    assertNull(repository.getPodcast(CatalogTestFixtures.PODCAST_ID))
                 }
             }
         } finally {
@@ -280,7 +270,7 @@ class CatalogRepositoryTest {
             val result = repository.refresh()
 
             assertEquals(CatalogLoadState.Skipped("catalogUrl empty"), result)
-            assertNotNull(repository.getPodcast("ai-philosophy"))
+            assertNull(repository.getPodcast(CatalogTestFixtures.PODCAST_ID))
         } finally {
             CatalogConfig.catalogUrl = previousUrl
         }
