@@ -1,16 +1,19 @@
-## Current version status — 2026-12-12 (authoritative update after PR #101)
+## Current version status — 2026-12-12 (authoritative update after PR #108)
 
-- Current `main` baseline: `2618b665bb61f2631c44e13c829b8b8438452f05`, squash-merge commit for docs-only PR #101.
-- Post-merge Android CI Run #48922136598 (workflow run #827) on this exact SHA: **SUCCESS**. `Unit tests` and `Build APKs` both completed successfully. Debug and Release APK build/upload steps succeeded; manual-dispatch-only loopback Debug APK steps were **SKIPPED** by workflow design.
-- PR #101 updated only `docs/CATALOG-API-DECISION.md`; no application source, Catalog JSON, approved audio, artwork, launcher icon, hosting or credentials changed.
-- PR #100 and PR #101 are documentation-only reconciliation changes. PR #98 remains the implementation change that removed legacy in-memory sample Catalog data from production initial state.
-- Production `CatalogRepository` starts empty until a valid remote Catalog is loaded. Explicit test-only Catalog fixtures live under `app/src/test`; they are not production seed content.
-- Existing approved Catalog remains unchanged: 2 collections and 11 episodes: `mashallah-khan` (6 episodes) and `fahrenheit-451` (5 episodes). Owner-approved audio URLs/content and official launcher icon remain protected.
-- Android Auto remains **MOVED TO THE NEXT APP VERSION** by owner decision. Issues #38 and #44 remain open as next-version tracking items; deferred tests are not PASS.
-- Current version remains app version **0.2.2**, versionCode **4**, Room schema **4**. Explore v2 / Issue #85 remains owner-accepted and closed. Catalog client and local publishing workflow implementation are present; production hosting and production publishing remain deferred.
-- Current-version release readiness is **NOT YET COMPLETE**. Outstanding evidence/decisions include owner-run physical playback/network/background validation beyond confirmed Download Manager scenarios; review of isolated Draft PRs #77/#78; exact bundled font and transitive dependency license inventory; and production signing configuration.
+- Current `main` baseline: `0de8f97bb6f2746bfd831385e0650b48d05a9d4b`, squash-merge commit for PR #108.
+- PR #108 adds a Persian in-app Open Source Licenses page reachable from Settings → About. Its exact PR head `3805de4addb98af4d5656e33bd1e3103fcae3fc5` passed Android CI Run #847: Unit tests and Build APKs both **SUCCESS**.
+- Post-merge Android CI Run #848 on the exact merge commit `0de8f97bb6f2746bfd831385e0650b48d05a9d4b` is **IN PROGRESS** at the time of this update. Do not mark post-merge CI green until both jobs finish successfully.
+- PR #107 records inspection of the PR #105 CI Release APK: six AndroidX Apache-2.0 LICENSE files and an OkHttp NOTICE for Public Suffix List data under MPL-2.0. This inspection was not the final release candidate and did not verify APK signature.
+- PR #105/#106/#107 generated and documented a Release runtime dependency inventory of 134 unique module/version coordinates. All 134 records have Apache-2.0-equivalent license metadata; this is metadata evidence, not independent legal approval.
+- The in-app notice page summarizes Apache-2.0 dependency metadata, the narrowly scoped MPL-2.0 Public Suffix List data notice, and Vazirmatn OFL-1.1 attribution/status. Full license/source texts are linked online; they are not claimed to be bundled offline.
+- Exact Google Fonts-delivered Vazirmatn binary/version remains **NOT PINNED**. No font binary was bundled or changed.
+- No Catalog entries, approved audio, artwork, launcher icon, hosting, production settings, signing keys or secrets changed in PR #108.
+- Existing approved Catalog remains unchanged: 2 collections and 11 episodes: `mashallah-khan` (6) and `fahrenheit-451` (5). Owner-approved audio and official launcher icon remain protected.
+- Android Auto remains **MOVED TO THE NEXT APP VERSION** by owner decision. Issues #38 and #44 remain open; DHU/car tests remain **NOT RUN**.
+- Current version remains app version **0.2.2**, versionCode **4**, Room schema **4**. Explore v2 / Issue #85 remains owner-accepted and closed.
+- Current-version release readiness is **NOT YET COMPLETE**. Outstanding items: exact runtime font version/notice verification; inspect the exact final release-candidate APK and its signature; owner-run physical playback/network/background validation beyond confirmed Download Manager scenarios; disposition of isolated Draft PRs #77/#78; production signing configuration.
 - Hosting/provider selection, paid infrastructure, production publishing and public release remain **DEFERRED / NOT AUTHORIZED**.
-- Issue #17 remains the central roadmap tracker; Issue #24 remains the architecture contract reference. Their current-state summaries must not turn deferred work or unrun physical tests into completed items.
+- Issue #17 remains the central roadmap tracker; Issue #24 remains the architecture contract reference. Deferred work and unrun physical tests must not be reported as completed.
 
 # Auralis Roadmap
 
