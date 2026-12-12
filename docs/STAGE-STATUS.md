@@ -1,17 +1,21 @@
-## Current version verification — 2026-12-12 (authoritative update after PR #101)
+## Current version verification — 2026-12-12 (authoritative update after PR #108)
 
-- Latest `main` SHA: `2618b665bb61f2631c44e13c829b8b8438452f05` (PR #101 squash merge).
-- Post-merge Android CI Run #48922136598 (workflow run #827) on the exact SHA: **SUCCESS**. `Unit tests` and `Build APKs` both completed successfully. Debug and Release APK build/upload steps succeeded; manual-dispatch-only loopback Debug APK steps were **SKIPPED** by design.
-- PR #101 changed only `docs/CATALOG-API-DECISION.md`; no application source, Catalog JSON, approved audio, artwork, launcher icon, hosting or credentials changed.
-- PR #98 removed legacy sample data from production initial state. `CatalogRepository` starts empty until a valid Catalog is loaded; explicit fixtures are test-only under `app/src/test`.
-- Current approved Catalog content remains 2 collections / 11 episodes: `mashallah-khan` (6) and `fahrenheit-451` (5). Audio URLs/content and official launcher icon remain unchanged and protected.
+- Latest `main` SHA: `0de8f97bb6f2746bfd831385e0650b48d05a9d4b` (PR #108 squash merge).
+- PR #108 exact head SHA `3805de4addb98af4d5656e33bd1e3103fcae3fc5`; Android CI Run #847: **SUCCESS** for Unit tests and Build APKs.
+- Post-merge Android CI Run #848 on exact main SHA `0de8f97bb6f2746bfd831385e0650b48d05a9d4b`: **IN PROGRESS** at this update. Post-merge verification is not yet complete.
+- PR #108 exposes the in-app Persian open-source notices page at Settings → About. It presents dependency license metadata, the Public Suffix List data notice, and Vazirmatn attribution/status with official online source links.
+- Full license texts are not claimed to be bundled offline. The exact Google Fonts-delivered Vazirmatn binary/version remains unpinned.
+- PR #107 inspected a CI APK from PR #105, not the final release candidate. It found six AndroidX LICENSE files and an OkHttp NOTICE scoped to Public Suffix List data under MPL-2.0; APK signature was not independently verified.
+- Release runtime dependency inventory: 134 unique module/version coordinates with Apache-2.0-equivalent license metadata. Metadata inventory is not independent legal approval.
+- PR #108 changed no Catalog JSON, approved audio, artwork, launcher icon, font binary, hosting, signing or production credentials.
+- Approved Catalog content remains 2 collections / 11 episodes: `mashallah-khan` (6) and `fahrenheit-451` (5). Audio URLs/content and official launcher icon remain unchanged and protected.
 - App metadata remains versionName **0.2.2**, versionCode **4**, Room schema **4**.
-- Issue #85 / Explore v2: **CLOSED / OWNER ACCEPTED** for categories, collections, episodes, playback and download flows.
-- Android Auto: **DEFERRED TO NEXT APP VERSION**. Issues #38/#44 remain open. DHU/car tests remain **NOT RUN**, not PASS.
-- Current version is **NOT YET RELEASE-READY**. Remaining items include broader owner-run physical playback/network/background verification; review/disposition of Draft PRs #77/#78; exact font/runtime artifact and third-party dependency license inventory; and production signing setup.
+- Issue #85 / Explore v2: **CLOSED / OWNER ACCEPTED**.
+- Android Auto: **DEFERRED TO NEXT APP VERSION**. Issues #38/#44 remain open. DHU/car tests remain **NOT RUN**.
+- Current version is **NOT YET RELEASE-READY**. Remaining items: pin/verify the exact runtime font version and notices; inspect the exact final release-candidate APK and signature; broader owner-run physical playback/network/background verification; review/disposition of Draft PRs #77/#78; production signing setup.
 - Production hosting/provider, paid infrastructure, production publishing and public release remain **DEFERRED / NOT AUTHORIZED**. CI Release APKs using debug-keystore fallback are not production-signed.
 - The five owner-confirmed Download Manager physical scenarios on Redmi Note 12 / Android 15 remain limited to those scenarios; they do not establish production-origin Range, streaming seek, general background playback or Android Auto acceptance.
-- Issue #17 is the central roadmap tracker; Issue #24 remains the architecture contract reference. This status is based on the exact post-merge SHA above and does not infer physical-device validation from CI.
+- Issue #17 is the central roadmap tracker; Issue #24 remains the architecture contract reference.
 
 # Auralis stage status — evidence based
 
