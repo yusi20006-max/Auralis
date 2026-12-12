@@ -1,33 +1,19 @@
-## Current verification — 2026-12-12: network recovery accepted
+## Current verification — 2026-12-12: v0.2.2 release-readiness audit (PRs #110–#113)
 
-- Current `main` baseline before this documentation-only change: `2734108d1c6a0fe1f7cfddc17b7a9b821caebf8f` (PR #112 merge).
-- PR #112 CI Run #867: Unit tests and Build APKs **SUCCESS** on head `bdc3dfea306346112e6e1948fe4f7e2564fb0144`.
-- Post-merge CI Run #868: Unit tests and Build APKs **SUCCESS** on exact merge SHA `2734108d1c6a0fe1f7cfddc17b7a9b821caebf8f`.
-- Run #868 release APK SHA-256: `aa09e4e8cb8b724060a7c876bf588a15c938199388a65b12f972b06625eac20b`; artifact ZIP SHA-256: `bf6057d5be60018404f8cd6eb1f95587689d51049b612ca8c8ae864d09670f55`.
-- Owner physical test on Redmi Note 12 / Android 15: automatic recovery after network return **PASS**; Pause prevents automatic restart **PASS**; manual Play resumes **PASS**.
-- Network Playback Recovery: **ACCEPTED (PASS)** for the tested build/device/OS. Detailed evidence: [NETWORK-RECOVERY-ACCEPTANCE.md](NETWORK-RECOVERY-ACCEPTANCE.md).
-- This does not imply universal Android compatibility or overall production release readiness. Android Auto #38/#44 remain deferred and DHU/vehicle tests **NOT RUN**. Production signing, hosting, paid infrastructure and public release remain **DEFERRED / NOT AUTHORIZED**.
+- Current `main` SHA: `2b67646628a930e939d8a33d0b6498d8e5fbc9a9` (PR #113, docs-only); current app-code SHA: `2734108d1c6a0fe1f7cfddc17b7a9b821caebf8f` (PR #112).
+- Build metadata: `com.auralis.app`; versionName `0.2.2`; versionCode `4`; minSdk `26`; compileSdk/targetSdk `36/36`; Room schema `4`.
+- PR #110: Vazirmatn v33.003 bundled (four static weights) with OFL-1.1 and AUTHORS. PR-head Run #853 and post-merge Run #854 passed.
+- PR #112: network recovery and Pause-safe behavior implemented. PR-head Run #867 and post-merge Run #868 passed. Owner physical acceptance on Run #868: automatic recovery after network return **PASS**; Pause prevents auto-start **PASS**; manual Play resumes **PASS**.
+- PR #113: documentation-only evidence update. PR-head Run #869: Unit tests and Build APKs **SUCCESS**; CodeRabbit **SKIPPED**. Post-merge Run #870 on exact main SHA: five checks **SUCCESS**.
+- PR #77 and #78: **CLOSED / NOT MERGED** as superseded. Their Google Drive redirect/no-ETag implementation and tests are already in current main; their remaining catalog fixture/build URL override was not merged.
+- Run #868 Release APK SHA-256: `aa09e4e8cb8b724060a7c876bf588a15c938199388a65b12f972b06625eac20b`; artifact ZIP SHA-256: `bf6057d5be60018404f8cd6eb1f95587689d51049b612ca8c8ae864d09670f55`. ZIP/APK integrity **PASS**.
+- APK manifest package/version verified: `com.auralis.app`, `0.2.2`, versionCode `4`. APK v2 signature digest and RSA verification using OpenSSL **PASS**; certificate Subject `CN=Android Debug, O=Android, C=US`. This is not production signing. `apksigner` **NOT RUN** (tool unavailable).
+- APK includes four Vazirmatn TTF resources and OFL-1.1/AUTHORS payload. Run #868 dependency inventory: 133/133 dependencies have Apache-2.0 metadata; OkHttp Public Suffix List NOTICE specifies MPL-2.0 for that data. Metadata is not legal approval.
+- Physical results do not yet form one-build acceptance: Run #854 playback continuity/seek/background/offline playback **PASS**; Run #868 network recovery/Pause/manual Play **PASS**; Issue #72's five Download Manager scenarios **PASS** but with no recorded APK SHA. Retest the full applicable matrix on Run #868.
+- Release readiness: **NOT YET ACCEPTED**. Production signing is not configured. Android Auto #38/#44 remain deferred; DHU/vehicle tests **NOT RUN**. Hosting, paid infrastructure and public release remain **DEFERRED / NOT AUTHORIZED**.
+- Full audit and exact retest matrix: [RELEASE-READINESS-0.2.2.md](RELEASE-READINESS-0.2.2.md).
 
 ---
-
-## Current version verification — 2026-12-12 (authoritative update after PR #108)
-
-- Latest `main` SHA: `0de8f97bb6f2746bfd831385e0650b48d05a9d4b` (PR #108 squash merge).
-- PR #108 exact head SHA `3805de4addb98af4d5656e33bd1e3103fcae3fc5`; Android CI Run #847: **SUCCESS** for Unit tests and Build APKs.
-- Post-merge Android CI Run #848 on exact main SHA `0de8f97bb6f2746bfd831385e0650b48d05a9d4b`: **IN PROGRESS** at this update. Post-merge verification is not yet complete.
-- PR #108 exposes the in-app Persian open-source notices page at Settings → About. It presents dependency license metadata, the Public Suffix List data notice, and Vazirmatn attribution/status with official online source links.
-- Full license texts are not claimed to be bundled offline. The exact Google Fonts-delivered Vazirmatn binary/version remains unpinned.
-- PR #107 inspected a CI APK from PR #105, not the final release candidate. It found six AndroidX LICENSE files and an OkHttp NOTICE scoped to Public Suffix List data under MPL-2.0; APK signature was not independently verified.
-- Release runtime dependency inventory: 134 unique module/version coordinates with Apache-2.0-equivalent license metadata. Metadata inventory is not independent legal approval.
-- PR #108 changed no Catalog JSON, approved audio, artwork, launcher icon, font binary, hosting, signing or production credentials.
-- Approved Catalog content remains 2 collections / 11 episodes: `mashallah-khan` (6) and `fahrenheit-451` (5). Audio URLs/content and official launcher icon remain unchanged and protected.
-- App metadata remains versionName **0.2.2**, versionCode **4**, Room schema **4**.
-- Issue #85 / Explore v2: **CLOSED / OWNER ACCEPTED**.
-- Android Auto: **DEFERRED TO NEXT APP VERSION**. Issues #38/#44 remain open. DHU/car tests remain **NOT RUN**.
-- Current version is **NOT YET RELEASE-READY**. Remaining items: pin/verify the exact runtime font version and notices; inspect the exact final release-candidate APK and signature; broader owner-run physical playback/network/background verification; review/disposition of Draft PRs #77/#78; production signing setup.
-- Production hosting/provider, paid infrastructure, production publishing and public release remain **DEFERRED / NOT AUTHORIZED**. CI Release APKs using debug-keystore fallback are not production-signed.
-- The five owner-confirmed Download Manager physical scenarios on Redmi Note 12 / Android 15 remain limited to those scenarios; they do not establish production-origin Range, streaming seek, general background playback or Android Auto acceptance.
-- Issue #17 is the central roadmap tracker; Issue #24 remains the architecture contract reference.
 
 # Auralis stage status — evidence based
 
