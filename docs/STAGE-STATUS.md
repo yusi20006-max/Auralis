@@ -29,7 +29,7 @@ Historical status snapshot (2026-12-11) against main SHA `04688122df22274457452f
 | Room schema | 4 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3, 3→4 |
-| Latest main SHA | 26b33fb8ef37fcd507021d08ff10d820a57ce894 |
+| Latest main SHA | 2618b665bb61f2631c44e13c829b8b8438452f05 |
 
 ## Phase status
 
