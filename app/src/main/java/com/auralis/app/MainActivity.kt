@@ -52,6 +52,7 @@ import com.auralis.app.data.download.DownloadPreferences
 import com.auralis.app.data.download.DownloadQueueScheduler
 import com.auralis.app.data.LocalUriAccess
 import com.auralis.app.data.PlaybackPreferences
+import com.auralis.app.playback.PlaybackAccessPolicy
 import com.auralis.app.playback.PlaybackErrorMapper
 import com.auralis.app.ui.components.AuralisErrorBanner
 import com.auralis.app.ui.components.AuralisMiniPlayer
@@ -198,7 +199,7 @@ class MainActivity : ComponentActivity() {
             player.setMediaItem(
                 MediaItem.Builder()
                     .setUri(uri)
-                    .setMediaId(episode.id)
+                    .setMediaId(PlaybackAccessPolicy.encodeEpisodeMediaId(episode.id))
                     .setMediaMetadata(
                         MediaMetadata.Builder()
                             .setTitle(episode.title)
@@ -333,9 +334,8 @@ class MainActivity : ComponentActivity() {
                             if (c != null && c.isPlaying) {
                                 positionMs = c.currentPosition.coerceAtLeast(0L)
                                 durationMs = c.duration.coerceAtLeast(0L)
-                                c.currentMediaItem?.mediaId?.let { id ->
-                                    if (id.isNotBlank()) libraryRepository.updatePosition(id, positionMs)
-                                }
+                                PlaybackAccessPolicy.decodeEpisodeId(c.currentMediaItem?.mediaId)
+                                    ?.let { id -> libraryRepository.updatePosition(id, positionMs) }
                             }
                             delay(500)
                         }

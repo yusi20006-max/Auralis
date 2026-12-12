@@ -1,0 +1,86 @@
+package com.auralis.app.playback
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PlaybackAccessPolicyTest {
+
+    private val appPackage = "com.auralis.app"
+
+    @Test
+    fun allowsTheAppsOwnController() {
+        assertTrue(
+            PlaybackAccessPolicy.isControllerAllowed(
+                controllerPackageName = appPackage,
+                appPackageName = appPackage,
+                isTrustedController = false,
+                isMediaNotificationController = false,
+            ),
+        )
+    }
+
+    @Test
+    fun allowsTrustedSystemAndNotificationControllers() {
+        assertTrue(
+            PlaybackAccessPolicy.isControllerAllowed(
+                controllerPackageName = "com.android.systemui",
+                appPackageName = appPackage,
+                isTrustedController = true,
+                isMediaNotificationController = false,
+            ),
+        )
+        assertTrue(
+            PlaybackAccessPolicy.isControllerAllowed(
+                controllerPackageName = appPackage,
+                appPackageName = appPackage,
+                isTrustedController = false,
+                isMediaNotificationController = true,
+            ),
+        )
+    }
+
+    @Test
+    fun rejectsUnknownUntrustedController() {
+        assertFalse(
+            PlaybackAccessPolicy.isControllerAllowed(
+                controllerPackageName = "com.example.malicious",
+                appPackageName = appPackage,
+                isTrustedController = false,
+                isMediaNotificationController = false,
+            ),
+        )
+    }
+
+    @Test
+    fun rejectsBlankControllerPackage() {
+        assertFalse(
+            PlaybackAccessPolicy.isControllerAllowed(
+                controllerPackageName = "",
+                appPackageName = appPackage,
+                isTrustedController = false,
+                isMediaNotificationController = false,
+            ),
+        )
+    }
+
+    @Test
+    fun canonicalEpisodeMediaIdRoundTrips() {
+        val mediaId = PlaybackAccessPolicy.encodeEpisodeMediaId("episode-uuid-1")
+        assertEquals("episode:episode-uuid-1", mediaId)
+        assertEquals("episode-uuid-1", PlaybackAccessPolicy.decodeEpisodeId(mediaId))
+    }
+
+    @Test
+    fun rejectsRawEmptyAndUnknownMediaIds() {
+        assertNull(PlaybackAccessPolicy.decodeEpisodeId(null))
+        assertNull(PlaybackAccessPolicy.decodeEpisodeId(""))
+        assertNull(PlaybackAccessPolicy.decodeEpisodeId("episode-uuid-1"))
+        assertNull(PlaybackAccessPolicy.decodeEpisodeId("episode:"))
+        assertNull(PlaybackAccessPolicy.decodeEpisodeId("episode:   "))
+        assertNull(PlaybackAccessPolicy.decodeEpisodeId("episode: padded "))
+        assertNull(PlaybackAccessPolicy.decodeEpisodeId("other:episode-uuid-1"))
+    }
+}

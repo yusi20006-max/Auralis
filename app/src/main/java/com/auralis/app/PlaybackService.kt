@@ -1,6 +1,7 @@
 package com.auralis.app
 
 import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
+import com.auralis.app.playback.PlaybackAccessPolicy
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -69,6 +70,24 @@ class PlaybackService : MediaLibraryService() {
     )
 
     private val libraryCallback = object : MediaLibrarySession.Callback {
+        @OptIn(UnstableApi::class)
+        override fun onConnect(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): MediaSession.ConnectionResult {
+            val allowed = PlaybackAccessPolicy.isControllerAllowed(
+                controllerPackageName = controller.packageName,
+                appPackageName = packageName,
+                isTrustedController = controller.isTrusted,
+                isMediaNotificationController = session.isMediaNotificationController(controller),
+            )
+            return if (allowed) {
+                MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
+            } else {
+                MediaSession.ConnectionResult.reject()
+            }
+        }
+
         override fun onPostConnect(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -156,9 +175,9 @@ class PlaybackService : MediaLibraryService() {
                         LibraryResult.ofItem(folderItem(DOWNLOADS_FOLDER_ID, "دانلودها"), null)
                     mediaId == RECENT_FOLDER_ID ->
                         LibraryResult.ofItem(folderItem(RECENT_FOLDER_ID, "اخیراً پخش‌شده"), null)
-                    mediaId.startsWith(EPISODE_ID_PREFIX) -> {
-                        val id = mediaId.removePrefix(EPISODE_ID_PREFIX)
-                        val entity = dao.getById(id)
+                    else -> {
+                        val id = PlaybackAccessPolicy.decodeEpisodeId(mediaId)
+                        val entity = id?.let { dao.getById(it) }
                         if (entity != null) {
                             val item = entity.toBrowsableMediaItem(packageName)
                             grantArtworkAccess(browser, listOf(item))
@@ -167,7 +186,6 @@ class PlaybackService : MediaLibraryService() {
                             LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                         }
                     }
-                    else -> LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                 }
             }
         }
@@ -181,7 +199,8 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             return suspendFuture {
                 val searchQuery = mediaItems.firstOrNull()?.requestMetadata?.searchQuery
-                val (resolved, voicePositionMs) = resolveRequestedMediaItems(session, mediaItems)
+                val (resolved, voicePositionMs) =
+                    resolveRequestedMediaItems(session, controller, mediaItems)
                 grantArtworkAccess(controller, resolved)
                 val resolvedStartIndex = when {
                     resolved.isEmpty() -> C.INDEX_UNSET
@@ -211,12 +230,18 @@ class PlaybackService : MediaLibraryService() {
                     )
                 } else {
                     val (episode, positionMs) = resumption
-                    val item = episode.toPlayableMediaItem(
-                        requireNotNull(episode.playbackUriOrNull()),
-                        packageName,
-                    )
-                    grantArtworkAccess(controller, listOf(item))
-                    MediaSession.MediaItemsWithStartPosition(listOf(item), 0, positionMs)
+                    val playUri = episode.playbackUriOrNull()
+                    if (playUri == null || !PlaybackAccessPolicy.isAllowedPlaybackUri(playUri)) {
+                        MediaSession.MediaItemsWithStartPosition(
+                            emptyList(),
+                            C.INDEX_UNSET,
+                            C.TIME_UNSET,
+                        )
+                    } else {
+                        val item = episode.toPlayableMediaItem(playUri, packageName)
+                        grantArtworkAccess(controller, listOf(item))
+                        MediaSession.MediaItemsWithStartPosition(listOf(item), 0, positionMs)
+                    }
                 }
             }
         }
@@ -227,7 +252,7 @@ class PlaybackService : MediaLibraryService() {
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> {
             return suspendFuture {
-                resolveRequestedMediaItems(session, mediaItems).first.also {
+                resolveRequestedMediaItems(session, controller, mediaItems).first.also {
                     grantArtworkAccess(controller, it)
                 }.toMutableList()
             }
@@ -383,14 +408,24 @@ class PlaybackService : MediaLibraryService() {
         super.onDestroy()
     }
 
-    private suspend fun resolvePlayable(item: MediaItem): MediaItem {
-        val mediaId = item.mediaId ?: return item
-        if (!mediaId.startsWith(EPISODE_ID_PREFIX)) return item
-        val id = mediaId.removePrefix(EPISODE_ID_PREFIX)
-        val entity = dao.getById(id) ?: return item
-        val playUri = entity.localUri?.let { Uri.parse(it) }
-            ?: entity.audioUrl?.let { Uri.parse(it) }
-            ?: return item
+    /**
+     * Resolves a request to a playable MediaItem using only known Episode IDs and app-owned URIs.
+     * Unknown IDs and URIs are dropped instead of being passed through to the player.
+     */
+    private suspend fun resolvePlayable(
+        item: MediaItem,
+        allowControllerUri: Boolean,
+    ): MediaItem? {
+        val episodeId = PlaybackAccessPolicy.decodeEpisodeId(item.mediaId) ?: return null
+        val entity = dao.getById(episodeId) ?: return null
+        val controllerUri = item.localConfiguration?.uri
+        val playUri = (if (allowControllerUri) {
+            controllerUri?.takeIf { PlaybackAccessPolicy.isAllowedPlaybackUri(it) }
+                ?: entity.playbackUriOrNull()
+        } else {
+            entity.playbackUriOrNull()
+        }) ?: return null
+        if (!PlaybackAccessPolicy.isAllowedPlaybackUri(playUri)) return null
         return entity.toPlayableMediaItem(playUri, packageName)
     }
 
@@ -403,30 +438,35 @@ class PlaybackService : MediaLibraryService() {
      */
     private suspend fun resolveRequestedMediaItems(
         session: MediaSession,
+        controller: MediaSession.ControllerInfo,
         mediaItems: List<MediaItem>,
     ): Pair<List<MediaItem>, Long?> {
+        val allowControllerUri = controller.packageName == packageName
         val searchQuery = mediaItems.firstOrNull()?.requestMetadata?.searchQuery
-            ?: return mediaItems.map { resolvePlayable(it) } to null
+            ?: return mediaItems.mapNotNull { resolvePlayable(it, allowControllerUri) } to null
         val normalizedQuery = searchQuery.trim()
 
         if (normalizedQuery.isEmpty()) {
             val (episode, positionMs) = findEpisodeToResume(session)
                 ?: return emptyList<MediaItem>() to null
-            val playUri = requireNotNull(episode.playbackUriOrNull())
+            val playUri = episode.playbackUriOrNull()
+                ?.takeIf { PlaybackAccessPolicy.isAllowedPlaybackUri(it) }
+                ?: return emptyList<MediaItem>() to null
             return listOf(episode.toPlayableMediaItem(playUri, packageName)) to positionMs
         }
 
         val episode = dao.searchForPlayback(normalizedQuery).firstOrNull()
             ?: return emptyList<MediaItem>() to null
-        val playUri = requireNotNull(episode.playbackUriOrNull())
+        val playUri = episode.playbackUriOrNull()
+            ?.takeIf { PlaybackAccessPolicy.isAllowedPlaybackUri(it) }
+            ?: return emptyList<MediaItem>() to null
         return listOf(episode.toPlayableMediaItem(playUri, packageName)) to
             episode.lastPositionMs.coerceAtLeast(0L)
     }
 
     private suspend fun findEpisodeToResume(session: MediaSession): Pair<EpisodeEntity, Long>? {
-        val currentEpisode = session.player.currentMediaItem?.mediaId
-            ?.takeIf { it.startsWith(EPISODE_ID_PREFIX) }
-            ?.removePrefix(EPISODE_ID_PREFIX)
+        val currentEpisode = PlaybackAccessPolicy
+            .decodeEpisodeId(session.player.currentMediaItem?.mediaId)
             ?.let { dao.getById(it) }
 
         if (currentEpisode?.playbackUriOrNull() != null) {
@@ -491,7 +531,7 @@ class PlaybackService : MediaLibraryService() {
         const val LIBRARY_FOLDER_ID = "auralis_library"
         const val DOWNLOADS_FOLDER_ID = "auralis_downloads"
         const val RECENT_FOLDER_ID = "auralis_recent"
-        const val EPISODE_ID_PREFIX = "episode:"
+        const val EPISODE_ID_PREFIX = PlaybackAccessPolicy.EPISODE_ID_PREFIX
 
         private fun rootItem(): MediaItem =
             MediaItem.Builder()
@@ -547,7 +587,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 .build()
             return MediaItem.Builder()
-                .setMediaId(EPISODE_ID_PREFIX + id)
+                .setMediaId(PlaybackAccessPolicy.encodeEpisodeMediaId(id))
                 .setMediaMetadata(metadata)
                 .build()
         }
@@ -566,7 +606,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 .build()
             return MediaItem.Builder()
-                .setMediaId(EPISODE_ID_PREFIX + id)
+                .setMediaId(PlaybackAccessPolicy.encodeEpisodeMediaId(id))
                 .setUri(playUri)
                 .setMediaMetadata(metadata)
                 .build()
