@@ -80,6 +80,7 @@ The regression suite verifies local URI resolution and persistence boundaries. I
 
 - CatalogConfig.SOURCE_ID is the stable value catalog:auralis; episode remote identity remains the composite pair (sourceId, remoteId).
 - CatalogApiV1Parser strictly validates schemaVersion, sourceId, catalogRevision, timestamps, unique podcast/episode IDs, podcast relationships, media MIME type, byte size and SHA-256 metadata. CatalogRepository rejects revision rollback, stale detail revisions, episode-count mismatch and source-wide episode-ID collisions.
+- Legacy unversioned Catalogs are reported as `schemaVersion = 0`. A top-level `version` must be `1`; flat legacy integrity fields must be complete and valid or the whole document is rejected. The shipped sample carries no digest and is treated as unverified compatibility content.
 - CatalogRepository fetches a lightweight index and separate podcast-detail resources. Opening a detail screen triggers its detail fetch; a failed request preserves the last-known-good content.
 - CatalogHttpClient supports conditional GET with ETag and Last-Modified. HTTP 304 reuses the in-memory cached body. The current cache is process-memory only and is not persisted across restarts.
 - CatalogConfig.catalogUrl still points to this repository's static sample/test JSON. The sample endpoint is not a production API, managed publishing service, object store or production CDN.

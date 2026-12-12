@@ -66,6 +66,7 @@ class CatalogApiV2ParserTest {
         val legacy = CatalogJsonParser.parse(
             """{"podcasts":[{"id":"p","title":"Legacy","category":"علم"}],"episodes":[]}""",
         )
+        assertEquals(CatalogJsonParser.LEGACY_SCHEMA_VERSION, legacy.schemaVersion)
         assertEquals("علم", legacy.podcasts.single().category)
         assertTrue(legacy.categories.isEmpty())
 

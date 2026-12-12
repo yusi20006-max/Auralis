@@ -189,4 +189,139 @@ class CatalogJsonParserTest {
         assertTrue(parsed.podcasts.isEmpty())
         assertTrue(parsed.episodes.isEmpty())
     }
+
+    @Test
+    fun legacyCatalogDeclaresItsSchemaAndKeepsCompleteIntegrityMetadata() {
+        val sha = "a".repeat(64)
+        val parsed = CatalogJsonParser.parse(
+            legacyCatalogWithMedia(
+                mimeType = "\"audio/mpeg\"",
+                sizeBytes = "1024",
+                sha256 = "\"$sha\"",
+            ),
+        )
+
+        assertEquals(CatalogJsonParser.LEGACY_SCHEMA_VERSION, parsed.schemaVersion)
+        val episode = parsed.episodes.single()
+        assertEquals("audio/mpeg", episode.mimeType)
+        assertEquals(1024L, episode.sizeBytes)
+        assertEquals(sha, episode.sha256)
+        assertEquals(90_000L, episode.durationMs)
+    }
+
+    @Test
+    fun legacyCatalogWithoutIntegrityMetadataRemainsReadableButUnverified() {
+        val parsed = CatalogJsonParser.parse(legacyCatalogWithMedia())
+
+        assertEquals(CatalogJsonParser.LEGACY_SCHEMA_VERSION, parsed.schemaVersion)
+        val episode = parsed.episodes.single()
+        assertNull(episode.mimeType)
+        assertNull(episode.sizeBytes)
+        assertNull(episode.sha256)
+        assertEquals(90_000L, episode.durationMs)
+    }
+
+    @Test
+    fun legacyCatalogRejectsPartialIntegrityMetadata() {
+        val sha = "\"${"a".repeat(64)}\""
+        val incomplete = listOf(
+            legacyCatalogWithMedia(mimeType = "\"audio/mpeg\""),
+            legacyCatalogWithMedia(sizeBytes = "1024"),
+            legacyCatalogWithMedia(sha256 = sha),
+            legacyCatalogWithMedia(mimeType = "\"audio/mpeg\"", sizeBytes = "1024"),
+            legacyCatalogWithMedia(mimeType = "\"audio/mpeg\"", sha256 = sha),
+            legacyCatalogWithMedia(sizeBytes = "1024", sha256 = sha),
+        )
+
+        incomplete.forEach { json ->
+            assertThrows(JSONException::class.java) { CatalogJsonParser.parse(json) }
+        }
+    }
+
+    @Test
+    fun legacyCatalogRejectsInvalidIntegrityMetadata() {
+        val sha = "\"${"a".repeat(64)}\""
+        val invalid = listOf(
+            legacyCatalogWithMedia(mimeType = "\"audio/flac\"", sizeBytes = "1024", sha256 = sha),
+            legacyCatalogWithMedia(mimeType = "42", sizeBytes = "1024", sha256 = sha),
+            legacyCatalogWithMedia(mimeType = "\"audio/mpeg\"", sizeBytes = "0", sha256 = sha),
+            legacyCatalogWithMedia(mimeType = "\"audio/mpeg\"", sizeBytes = "-1", sha256 = sha),
+            legacyCatalogWithMedia(mimeType = "\"audio/mpeg\"", sizeBytes = "1.5", sha256 = sha),
+            legacyCatalogWithMedia(mimeType = "\"audio/mpeg\"", sizeBytes = "\"1024\"", sha256 = sha),
+            legacyCatalogWithMedia(
+                mimeType = "\"audio/mpeg\"",
+                sizeBytes = "1024",
+                sha256 = "\"${"A".repeat(64)}\"",
+            ),
+            legacyCatalogWithMedia(
+                mimeType = "\"audio/mpeg\"",
+                sizeBytes = "1024",
+                sha256 = "\"abc\"",
+            ),
+            legacyCatalogWithMedia(
+                mimeType = "\"audio/mpeg\"",
+                sizeBytes = "1024",
+                sha256 = "123",
+            ),
+            legacyCatalogWithMedia(
+                mimeType = "\"audio/mpeg\"",
+                sizeBytes = "1024",
+                sha256 = sha,
+                durationMs = "0",
+            ),
+        )
+
+        invalid.forEach { json ->
+            assertThrows(JSONException::class.java) { CatalogJsonParser.parse(json) }
+        }
+    }
+
+    @Test
+    fun legacyCatalogRejectsUnknownVersionMarkers() {
+        val valid = legacyCatalogWithMedia()
+
+        listOf(
+            valid.replace("\"version\": 1", "\"version\": 2"),
+            valid.replace("\"version\": 1", "\"version\": 1.5"),
+            valid.replace("\"version\": 1", "\"version\": \"1\""),
+        ).forEach { json ->
+            assertThrows(JSONException::class.java) { CatalogJsonParser.parse(json) }
+        }
+    }
+
+    @Test
+    fun legacyCatalogRejectsNestedMediaInsteadOfIgnoringIt() {
+        val json = legacyCatalogWithMedia().replace(
+            "\"durationMs\": 90000",
+            "\"durationMs\": 90000, \"media\": {\"url\": \"https://cdn.example/e1.mp3\"}",
+        )
+
+        assertThrows(JSONException::class.java) { CatalogJsonParser.parse(json) }
+    }
+
+    private fun legacyCatalogWithMedia(
+        mimeType: String? = null,
+        sizeBytes: String? = null,
+        sha256: String? = null,
+        durationMs: String = "90000",
+    ): String {
+        val mediaFields = buildString {
+            if (mimeType != null) append(",\n    \"mimeType\": ").append(mimeType)
+            if (sizeBytes != null) append(",\n    \"sizeBytes\": ").append(sizeBytes)
+            if (sha256 != null) append(",\n    \"sha256\": ").append(sha256)
+        }
+        return """
+        {
+          "version": 1,
+          "podcasts": [{"id": "p1", "title": "Podcast"}],
+          "episodes": [{
+            "id": "e1",
+            "podcastId": "p1",
+            "title": "Episode",
+            "audioUrl": "https://cdn.example/e1.mp3",
+            "durationMs": $durationMs$mediaFields
+          }]
+        }
+        """.trimIndent()
+    }
 }

@@ -134,6 +134,28 @@ The `.invalid` hostnames and digest above are placeholders, not real service URL
 
 The index's `episodeCount` is a convenience summary and must equal the number of published episodes returned by the detail resource. It is not the source of truth for playback or download state.
 
+#### Legacy Catalog readability and integrity
+
+`docs/catalog.json` predates `schemaVersion` and remains on the legacy compatibility path. `CatalogJsonParser` reports that path as `schemaVersion = 0` so callers can distinguish it from API v1 (`1`) and v2 (`2`).
+
+- A top-level `version`, when present, must be the integer `1`. Any other value fails closed.
+- Legacy documents without a version marker remain readable so older published JSON does not stop working.
+- Legacy episodes may carry flat `mimeType`, `sizeBytes`, `sha256` fields. The group is optional, but a partial claim is rejected for the whole document rather than treated as absent.
+- When integrity fields are present, `durationMs` must also be positive, the MIME type must be supported, `sizeBytes` must be a positive integer and `sha256` must be lowercase SHA-256 hex.
+- A nested `media` object requires `schemaVersion: 1` or `2`; the legacy parser does not silently drop it.
+- The shipped sample has no integrity metadata. It is compatibility content, not production content, and its downloads cannot be verified against a digest. New Catalogs must use v1 or v2 and pass integrity verification before a download is promoted.
+
+Compute the integrity fields for a local media file with standard tools:
+
+```sh
+sha256sum episode.mp3
+stat -c %s episode.mp3
+file --mime-type -b episode.mp3
+ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 episode.mp3
+```
+
+`durationMs` is the reported duration in milliseconds. The local publishing workflow computes audio size and SHA-256 automatically and writes the v1 `media` object; see [PUBLISHING-WORKFLOW.md](PUBLISHING-WORKFLOW.md).
+
 ### 3.6 HTTP and cache behavior
 
 - All API and media URLs use HTTPS. HTTP URLs, credentials embedded in URLs and unsupported schemes are rejected.
@@ -230,6 +252,7 @@ Implemented in the Android client and covered by CI:
 - Bounded same-origin redirect handling for Catalog and media requests; cross-origin redirects and embedded URL credentials are rejected.
 - Last-known-good in-memory catalog/detail content retained after request or parse failures.
 - Media metadata validation for MIME type, positive byte size and SHA-256 syntax.
+- Legacy Catalog version-marker and optional flat integrity metadata validation; incomplete or invalid claims fail closed instead of being treated as unverified data.
 - Download size and SHA-256 verification before a partial file is promoted; failed integrity checks remove the partial and preserve a previously valid file.
 - Strong-ETag HTTP Range/If-Range resume, exact 206 Content-Range checks, 200 restart, 416 rejection, sidecar cleanup and final SHA-256 verification (PR #63).
 - Offline local-playback preservation and local HTTP tests for interrupted transfer, valid resume, server ignoring Range, invalid Content-Range and 416.
