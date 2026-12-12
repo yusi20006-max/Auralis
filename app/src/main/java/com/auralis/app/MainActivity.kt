@@ -294,6 +294,10 @@ class MainActivity : ComponentActivity() {
                         override fun onPlaybackStateChanged(playbackState: Int) {
                             playerState = playbackState
                             if (playbackState == Player.STATE_ENDED) isPlaying = false
+                            if (playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_READY) {
+                                hasPlayerError = false
+                                playerErrorMessage = null
+                            }
                             if (playbackState == Player.STATE_READY) {
                                 durationMs = connected.duration.coerceAtLeast(0L)
                             }
