@@ -1,20 +1,21 @@
-# Auralis stage status — evidence based
-
-
 ## Current version verification — 2026-12-12 (authoritative update)
 
-- Latest `main` SHA: `a2fc125b7570bfc3dbd58b24a67d66e158c07bc1` (PR #96 merge).
-- Post-merge Android CI Run #48876188005 on the exact SHA: **SUCCESS**. `Unit tests` and `Build APKs` both completed successfully. The manual-dispatch-only loopback Debug APK build/upload steps were **SKIPPED** by design; no job failed.
-- PR #96 is documentation-only. It adds the bilingual ownership/copyright policy and reconciles asset-license documentation. It does not alter app behavior or owner-approved audio/icon assets.
-- Current app metadata remains versionName **0.2.2**, versionCode **4**, Room schema **4**.
-- Issue #85 / Explore v2: **CLOSED / OWNER ACCEPTED**. This acceptance covers categories, collections, episodes, playback and download flows only.
-- Android Auto: **DEFERRED TO NEXT APP VERSION** by owner decision. Further implementation and all DHU, physical-car and Play Console Android Auto acceptance are excluded from current-version scope. Issues #38/#44 remain open for next-version tracking. Android Auto DHU/car tests remain **NOT RUN**, not PASS.
-- Current version is **NOT YET RELEASE-READY**. Remaining items include broader owner-run physical playback/network/background verification; review of legacy sample-audio fallback reachability; exact font/runtime artifact and third-party dependency license inventory; production signing setup; and review/disposition of Draft PRs #77/#78.
+- Latest `main` SHA: `26b33fb8ef37fcd507021d08ff10d820a57ce894` (PR #98 merge).
+- Post-merge Android CI Run #48920914707 (#823) on the exact SHA: **SUCCESS**. `Unit tests` and `Build APKs` both completed successfully. Debug and Release APK build/upload steps succeeded; manual-dispatch-only loopback Debug APK steps were **SKIPPED** by design.
+- PR #98 head CI Run #822 passed on PR head SHA `d295551f4f302da34687e77086e7eef377b20583`: 240 unit tests, 0 failures, 0 ignored; Debug and Release APK builds passed. This is PR-head evidence, not post-merge evidence.
+- PR #98 removes legacy sample data from production initial state. `CatalogRepository` starts empty until a valid Catalog is loaded; explicit fixtures are test-only under `app/src/test`.
+- Current approved Catalog content remains 2 collections / 11 episodes: `mashallah-khan` (6) and `fahrenheit-451` (5). Audio URLs/content and official launcher icon were not modified by PR #98.
+- App metadata remains versionName **0.2.2**, versionCode **4**, Room schema **4**.
+- Issue #85 / Explore v2: **CLOSED / OWNER ACCEPTED** for categories, collections, episodes, playback and download flows.
+- Android Auto: **DEFERRED TO NEXT APP VERSION**. Issues #38/#44 remain open. DHU/car tests remain **NOT RUN**, not PASS.
+- Current version is **NOT YET RELEASE-READY**. Remaining items include broader owner-run physical playback/network/background verification; review/disposition of Draft PRs #77/#78; exact font/runtime artifact and third-party dependency license inventory; and production signing setup.
 - Production hosting/provider, paid infrastructure, production publishing and public release remain **DEFERRED / NOT AUTHORIZED**. CI Release APKs using debug-keystore fallback are not production-signed.
 - The five owner-confirmed Download Manager physical scenarios on Redmi Note 12 / Android 15 remain limited to those scenarios; they do not establish production-origin Range, streaming seek, general background playback or Android Auto acceptance.
 
+# Auralis stage status — evidence based
 
-Last updated 2026-12-11 against main SHA `04688122df22274457452f8044bfacedbae29e71` (PR #93 release-readiness documentation reconciliation merge; post-merge Android CI Run #48863582369 **SUCCESS** on this exact SHA). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
+
+Historical status snapshot (2026-12-11) against main SHA `04688122df22274457452f8044bfacedbae29e71` (PR #93 release-readiness documentation reconciliation merge; post-merge Android CI Run #48863582369 **SUCCESS** on this exact SHA). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
 
 ## Current build metadata
 
@@ -28,7 +29,7 @@ Last updated 2026-12-11 against main SHA `04688122df22274457452f8044bfacedbae29e
 | Room schema | 4 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3, 3→4 |
-| Latest main SHA | 04688122df22274457452f8044bfacedbae29e71 |
+| Latest main SHA | 26b33fb8ef37fcd507021d08ff10d820a57ce894 |
 
 ## Phase status
 
