@@ -36,6 +36,7 @@ interface EpisodeDao {
         SELECT * FROM episodes
         WHERE lastPlayedAt IS NOT NULL
           AND (localUri IS NOT NULL OR audioUrl IS NOT NULL)
+          AND (isInLibrary = 1 OR localUri IS NOT NULL)
         ORDER BY lastPlayedAt DESC
         LIMIT 1
         """,
@@ -54,7 +55,8 @@ interface EpisodeDao {
     suspend fun getFirstPlayableLibraryEpisode(): EpisodeEntity?
 
     /**
-     * Finds playable local or remote episodes for Android Auto / assistant voice search.
+     * Finds playable Library members or downloaded copies for Android Auto / assistant voice
+     * search. A removed Library member remains searchable only while its downloaded file exists.
      * Exact and prefix title matches are preferred, followed by recently played matches.
      */
     @Query(
@@ -66,6 +68,7 @@ interface EpisodeDao {
             OR description LIKE '%' || :query || '%' COLLATE NOCASE
         )
         AND (localUri IS NOT NULL OR audioUrl IS NOT NULL)
+        AND (isInLibrary = 1 OR localUri IS NOT NULL)
         ORDER BY
             CASE
                 WHEN title = :query COLLATE NOCASE THEN 0
