@@ -67,6 +67,7 @@ import com.auralis.app.ui.screens.DownloadsScreen
 import com.auralis.app.ui.screens.ExploreScreen
 import com.auralis.app.ui.screens.LibraryScreen
 import com.auralis.app.ui.screens.NowPlayingScreen
+import com.auralis.app.ui.screens.OpenSourceLicensesScreen
 import com.auralis.app.ui.screens.ProfileScreen
 import com.auralis.app.ui.screens.SettingsScreen
 import com.auralis.app.ui.theme.AuralisColors
@@ -103,6 +104,7 @@ class MainActivity : ComponentActivity() {
     private var showNowPlaying by mutableStateOf(false)
     private var showDownloads by mutableStateOf(false)
     private var showSettings by mutableStateOf(false)
+    private var showOpenSourceLicenses by mutableStateOf(false)
 
     private fun displayNameFor(uri: Uri?): String? {
         val resolved = uri ?: return null
@@ -391,10 +393,14 @@ class MainActivity : ComponentActivity() {
                 }.toSet()
                 val catalogSourceId = CatalogConfig.SOURCE_ID
 
-                BackHandler(enabled = showNowPlaying || showDownloads || showSettings) {
+                BackHandler(enabled = showNowPlaying || showDownloads || showSettings || showOpenSourceLicenses) {
                     when {
                         showNowPlaying -> showNowPlaying = false
                         showDownloads -> showDownloads = false
+                        showOpenSourceLicenses -> {
+                            showOpenSourceLicenses = false
+                            showSettings = true
+                        }
                         showSettings -> showSettings = false
                     }
                 }
@@ -407,7 +413,7 @@ class MainActivity : ComponentActivity() {
                     isPlaying = isPlaying,
                 )
                 val miniPlayerVisible = miniState != MiniPlayerUiState.NONE &&
-                    !showNowPlaying && !showDownloads && !showSettings
+                    !showNowPlaying && !showDownloads && !showSettings && !showOpenSourceLicenses
                 val showPauseAction = isPlaying || (playWhenReady && playerState == Player.STATE_BUFFERING)
                 val trackTitle = resolveMiniPlayerTitle(
                     hasMediaItem = hasMediaItem,
@@ -476,6 +482,14 @@ class MainActivity : ComponentActivity() {
                                 },
                             )
                         }
+                        showOpenSourceLicenses -> {
+                            OpenSourceLicensesScreen(
+                                onBack = {
+                                    showOpenSourceLicenses = false
+                                    showSettings = true
+                                },
+                            )
+                        }
                         showSettings -> {
                             SettingsScreen(
                                 playbackSpeed = playbackSpeed,
@@ -502,6 +516,10 @@ class MainActivity : ComponentActivity() {
                                 onMinimumFreeSpaceChange = { value ->
                                     downloadPreferences.setMinimumFreeSpaceBytes(value)
                                     DownloadQueueScheduler.enqueue(applicationContext)
+                                },
+                                onOpenLicenses = {
+                                    showSettings = false
+                                    showOpenSourceLicenses = true
                                 },
                             )
                         }
