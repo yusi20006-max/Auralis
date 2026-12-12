@@ -1,3 +1,7 @@
+import com.github.jk1.license.render.CsvReportRenderer
+import com.github.jk1.license.render.InventoryHtmlReportRenderer
+import com.github.jk1.license.render.JsonReportRenderer
+import com.github.jk1.license.render.ReportRenderer
 import java.util.Properties
 
 plugins {
@@ -5,6 +9,17 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("com.github.jk1.dependency-license-report") version "3.1.6"
+}
+
+licenseReport {
+    // Audit only the resolved runtime graph shipped in the release APK.
+    configurations = arrayOf("releaseRuntimeClasspath")
+    renderers = arrayOf<ReportRenderer>(
+        InventoryHtmlReportRenderer(),
+        JsonReportRenderer(),
+        CsvReportRenderer(),
+    )
 }
 
 val localCatalogUrlOverride = providers.gradleProperty("auralisCatalogUrl").orNull?.trim()?.takeIf { it.isNotEmpty() }

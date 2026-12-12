@@ -103,6 +103,18 @@ jobs:
       - name: Build debug and release APKs
         run: gradle --no-daemon :app:assembleDebug :app:assembleRelease
 
+      - name: Generate release dependency license inventory
+        run: gradle --no-daemon :app:generateLicenseReport
+
+      - name: Upload dependency license inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auralis-release-dependency-license-inventory
+          path: app/build/reports/dependency-license/
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
