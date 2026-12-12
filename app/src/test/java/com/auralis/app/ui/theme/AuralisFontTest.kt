@@ -6,10 +6,15 @@ import org.junit.Test
 
 class AuralisFontTest {
     @Test
-    fun bundledFontFamilyProvidesAllConfiguredWeights() {
+    fun bundledFontResourcesDeclareAllFourExpectedWeights() {
         assertEquals(
             listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold),
-            AuralisFontFamily.fonts.map { it.weight },
+            AuralisFontResources.map { it.second },
         )
+    }
+
+    @Test
+    fun bundledFontResourcesAreFourDistinctAndroidResources() {
+        assertEquals(4, AuralisFontResources.map { it.first }.distinct().size)
     }
 }

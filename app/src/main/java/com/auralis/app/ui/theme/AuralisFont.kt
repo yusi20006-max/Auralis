@@ -10,9 +10,13 @@ import com.auralis.app.R
  * The pinned upstream revision keeps Persian typography available offline.
  * See res/raw/vazirmatn_ofl.txt and res/raw/vazirmatn_authors.txt.
  */
+internal val AuralisFontResources = listOf(
+    R.font.vazirmatn_regular to FontWeight.Normal,
+    R.font.vazirmatn_medium to FontWeight.Medium,
+    R.font.vazirmatn_semibold to FontWeight.SemiBold,
+    R.font.vazirmatn_bold to FontWeight.Bold,
+)
+
 val AuralisFontFamily = FontFamily(
-    Font(R.font.vazirmatn_regular, FontWeight.Normal),
-    Font(R.font.vazirmatn_medium, FontWeight.Medium),
-    Font(R.font.vazirmatn_semibold, FontWeight.SemiBold),
-    Font(R.font.vazirmatn_bold, FontWeight.Bold),
+    *AuralisFontResources.map { (resourceId, weight) -> Font(resourceId, weight) }.toTypedArray(),
 )
