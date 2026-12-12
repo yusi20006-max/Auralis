@@ -1,16 +1,19 @@
+## Current version status — 2026-12-12 (authoritative update)
+
+- Current `main` baseline: `26b33fb8ef37fcd507021d08ff10d820a57ce894`, following merged PR #98 (remove legacy in-memory sample Catalog from production initial state).
+- Post-merge Android CI Run #48920914707 (#823) on this exact SHA: **SUCCESS**. `Unit tests` and `Build APKs` both completed successfully. Debug and Release APK build/upload steps succeeded; manual-dispatch-only loopback Debug APK steps were **SKIPPED** by workflow design.
+- PR #98 head CI Run #822 passed on PR head SHA `d295551f4f302da34687e77086e7eef377b20583`: 240 unit tests, 0 failures, 0 ignored; Debug and Release APK builds passed. This is PR-head evidence, distinct from post-merge Run #823.
+- Production `CatalogRepository` now starts empty until a valid remote Catalog is loaded. Explicit test-only Catalog fixtures live under `app/src/test`; they are not production seed content.
+- Existing approved Catalog remains unchanged: 2 collections and 11 episodes: `mashallah-khan` (6 episodes) and `fahrenheit-451` (5 episodes). Owner-approved audio URLs/content and official launcher icon were not changed by PR #98.
+- Android Auto remains **MOVED TO THE NEXT APP VERSION** by owner decision. Issues #38 and #44 remain open as next-version tracking items; their deferred tests are not PASS.
+- Current version remains app version **0.2.2**, versionCode **4**, Room schema **4**. Explore v2 / Issue #85 remains owner-accepted and closed. Catalog client and local publishing workflow implementation are present; production hosting and production publishing remain deferred.
+- Current-version release readiness is **NOT YET COMPLETE**. Outstanding evidence/decisions include owner-run physical playback/network/background validation beyond confirmed Download Manager scenarios; review of isolated Draft PRs #77/#78; exact bundled font and transitive dependency license inventory; and production signing configuration.
+- Preserve owner-approved current Catalog audio and launcher icon. Do not replace/delete them or alter Catalog entries without explicit approval.
+
 # Auralis Roadmap
 
 
-## Current version status — 2026-12-12 (authoritative update)
-
-- Current `main` baseline: `a2fc125b7570bfc3dbd58b24a67d66e158c07bc1`, following merged PR #96 (bilingual ownership/copyright policy and asset-license documentation reconciliation).
-- Post-merge Android CI Run #48876188005 on this exact SHA: **SUCCESS**. Both `Unit tests` and `Build APKs` jobs completed successfully. The manual-dispatch-only loopback Debug APK build/upload steps were **SKIPPED** by workflow design; no job failed.
-- PR #96 changed documentation only. It did not modify application source, the six current Catalog audio entries/URLs, or the approved launcher icon asset.
-- Android Auto is formally **MOVED TO THE NEXT APP VERSION** by owner decision. This applies to further Android Auto implementation, DHU validation, physical-car acceptance and Play Console Android Auto quality checks. Issues #38 and #44 remain open as next-version tracking items; do not count them as current-version blockers or mark their deferred tests PASS. Existing MediaLibraryService / browse code remains in place and is not represented as Android Auto acceptance.
-- Current version remains app version **0.2.2**, versionCode **4**, Room schema **4**. Explore v2 / Issue #85 is owner-accepted and closed. Catalog client and local publishing workflow implementation are present; production hosting and production publishing remain deferred.
-- Current-version release readiness is **NOT YET COMPLETE**. Outstanding evidence/decisions include owner-run physical playback/network/background validation beyond the already confirmed Download Manager scenarios; review of legacy sample-audio fallback reachability; exact bundled font and transitive dependency license inventory; production signing configuration; and disposition of isolated Draft PRs #77/#78. Production hosting/provider selection, paid infrastructure and public release remain separately gated by owner approval.
-- Preserve owner-approved current Catalog audio and launcher icon. Do not replace/delete them or alter Catalog entries without explicit approval.
-
+## Previous verified status — superseded by the 2026-12-12 PR #98 update below
 
 ## Current baseline
 
