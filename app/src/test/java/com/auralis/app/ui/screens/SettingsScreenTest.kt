@@ -40,6 +40,7 @@ class SettingsScreenTest {
                 onWifiOnlyChange = { wifiOnly = it },
                 onAutoResumeChange = { autoResume = it },
                 onMinimumFreeSpaceChange = { minimumFreeSpace = it },
+                onOpenLicenses = {},
             )
         }
 
