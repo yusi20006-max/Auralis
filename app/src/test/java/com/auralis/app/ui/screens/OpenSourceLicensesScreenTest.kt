@@ -15,7 +15,7 @@ class OpenSourceLicensesScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun screenListsAuditedRuntimeLicensesAndFontNotice() {
+    fun screenListsAuditedRuntimeLicensesAndBundledFontNotice() {
         composeRule.setContent {
             OpenSourceLicensesScreen(onBack = {})
         }
@@ -24,6 +24,9 @@ class OpenSourceLicensesScreenTest {
         composeRule.onNodeWithText("Apache License 2.0").assertExists()
         composeRule.onNodeWithText("Mozilla Public License 2.0 (MPL-2.0)").assertExists()
         composeRule.onNodeWithText("SIL Open Font License 1.1 (OFL-1.1)").assertExists()
-        composeRule.onNodeWithText("نسخهٔ دقیق فایل تحویلی در برنامه تثبیت یا ثبت نشده است.", substring = true).assertExists()
+        composeRule.onNodeWithText(
+            "متن کامل مجوز OFL-1.1 و اطلاعات نویسندگان Vazirmatn به‌صورت آفلاین داخل APK موجود است.",
+            substring = true,
+        ).assertExists()
     }
 }
