@@ -1,3 +1,15 @@
+## Current verification — 2026-12-12: network recovery accepted
+
+- Current `main` baseline before this documentation-only change: `2734108d1c6a0fe1f7cfddc17b7a9b821caebf8f` (PR #112 merge).
+- PR #112 CI Run #867: Unit tests and Build APKs **SUCCESS** on head `bdc3dfea306346112e6e1948fe4f7e2564fb0144`.
+- Post-merge CI Run #868: Unit tests and Build APKs **SUCCESS** on exact merge SHA `2734108d1c6a0fe1f7cfddc17b7a9b821caebf8f`.
+- Run #868 release APK SHA-256: `aa09e4e8cb8b724060a7c876bf588a15c938199388a65b12f972b06625eac20b`; artifact ZIP SHA-256: `bf6057d5be60018404f8cd6eb1f95587689d51049b612ca8c8ae864d09670f55`.
+- Owner physical test on Redmi Note 12 / Android 15: automatic recovery after network return **PASS**; Pause prevents automatic restart **PASS**; manual Play resumes **PASS**.
+- Network Playback Recovery: **ACCEPTED (PASS)** for the tested build/device/OS. Detailed evidence: [NETWORK-RECOVERY-ACCEPTANCE.md](NETWORK-RECOVERY-ACCEPTANCE.md).
+- This does not imply universal Android compatibility or overall production release readiness. Android Auto #38/#44 remain deferred and DHU/vehicle tests **NOT RUN**. Production signing, hosting, paid infrastructure and public release remain **DEFERRED / NOT AUTHORIZED**.
+
+---
+
 ## Current version verification — 2026-12-12 (authoritative update after PR #108)
 
 - Latest `main` SHA: `0de8f97bb6f2746bfd831385e0650b48d05a9d4b` (PR #108 squash merge).
