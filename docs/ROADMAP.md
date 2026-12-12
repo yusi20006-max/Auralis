@@ -1,16 +1,20 @@
-## Current version status — 2026-12-12 (authoritative update)
+## Current version status — 2026-12-12 (authoritative update after PR #101)
 
-- Current `main` baseline: `26b33fb8ef37fcd507021d08ff10d820a57ce894`, following merged PR #98 (remove legacy in-memory sample Catalog from production initial state).
-- Post-merge Android CI Run #48920914707 (#823) on this exact SHA: **SUCCESS**. `Unit tests` and `Build APKs` both completed successfully. Debug and Release APK build/upload steps succeeded; manual-dispatch-only loopback Debug APK steps were **SKIPPED** by workflow design.
-- PR #98 head CI Run #822 passed on PR head SHA `d295551f4f302da34687e77086e7eef377b20583`: 240 unit tests, 0 failures, 0 ignored; Debug and Release APK builds passed. This is PR-head evidence, distinct from post-merge Run #823.
-- Production `CatalogRepository` now starts empty until a valid remote Catalog is loaded. Explicit test-only Catalog fixtures live under `app/src/test`; they are not production seed content.
-- Existing approved Catalog remains unchanged: 2 collections and 11 episodes: `mashallah-khan` (6 episodes) and `fahrenheit-451` (5 episodes). Owner-approved audio URLs/content and official launcher icon were not changed by PR #98.
-- Android Auto remains **MOVED TO THE NEXT APP VERSION** by owner decision. Issues #38 and #44 remain open as next-version tracking items; their deferred tests are not PASS.
+- Current `main` baseline: `2618b665bb61f2631c44e13c829b8b8438452f05`, squash-merge commit for docs-only PR #101.
+- Post-merge Android CI Run #48922136598 (workflow run #827) on this exact SHA: **SUCCESS**. `Unit tests` and `Build APKs` both completed successfully. Debug and Release APK build/upload steps succeeded; manual-dispatch-only loopback Debug APK steps were **SKIPPED** by workflow design.
+- PR #101 updated only `docs/CATALOG-API-DECISION.md`; no application source, Catalog JSON, approved audio, artwork, launcher icon, hosting or credentials changed.
+- PR #100 and PR #101 are documentation-only reconciliation changes. PR #98 remains the implementation change that removed legacy in-memory sample Catalog data from production initial state.
+- Production `CatalogRepository` starts empty until a valid remote Catalog is loaded. Explicit test-only Catalog fixtures live under `app/src/test`; they are not production seed content.
+- Existing approved Catalog remains unchanged: 2 collections and 11 episodes: `mashallah-khan` (6 episodes) and `fahrenheit-451` (5 episodes). Owner-approved audio URLs/content and official launcher icon remain protected.
+- Android Auto remains **MOVED TO THE NEXT APP VERSION** by owner decision. Issues #38 and #44 remain open as next-version tracking items; deferred tests are not PASS.
 - Current version remains app version **0.2.2**, versionCode **4**, Room schema **4**. Explore v2 / Issue #85 remains owner-accepted and closed. Catalog client and local publishing workflow implementation are present; production hosting and production publishing remain deferred.
 - Current-version release readiness is **NOT YET COMPLETE**. Outstanding evidence/decisions include owner-run physical playback/network/background validation beyond confirmed Download Manager scenarios; review of isolated Draft PRs #77/#78; exact bundled font and transitive dependency license inventory; and production signing configuration.
-- Preserve owner-approved current Catalog audio and launcher icon. Do not replace/delete them or alter Catalog entries without explicit approval.
+- Hosting/provider selection, paid infrastructure, production publishing and public release remain **DEFERRED / NOT AUTHORIZED**.
+- Issue #17 remains the central roadmap tracker; Issue #24 remains the architecture contract reference. Their current-state summaries must not turn deferred work or unrun physical tests into completed items.
 
 # Auralis Roadmap
+
+
 
 
 ## Previous verified status — superseded by the 2026-12-12 PR #98 update below
