@@ -1,6 +1,7 @@
 package com.auralis.app.playback
 
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 
 /**
  * Restricts automatic network recovery to active HTTP(S) streaming failures.
@@ -16,4 +17,7 @@ object NetworkPlaybackRecoveryPolicy {
         return errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
             errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
     }
+
+    fun shouldExecuteRecovery(playWhenReady: Boolean, playbackState: Int): Boolean =
+        playWhenReady && playbackState == Player.STATE_IDLE
 }
