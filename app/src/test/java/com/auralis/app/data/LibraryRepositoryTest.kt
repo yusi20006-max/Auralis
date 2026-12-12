@@ -254,6 +254,32 @@ class LibraryRepositoryTest {
     }
 
     @Test
+    fun removedLibraryMembershipKeepsDownloadRowHistoryAndOfflineFile() = runBlocking {
+        val identity = DownloadIdentity(CatalogConfig.SOURCE_ID, sampleEpisode.id)
+        val file = repositoryDownloadStoreFile(identity.sourceId!!, identity.remoteId)
+        file.parentFile?.mkdirs()
+        file.writeBytes(ByteArray(256) { 13 })
+        val added = repository.addToLibrary(sampleEpisode, samplePodcast)
+        database.episodeDao().updatePosition(added.id, 9_000L, 1_700_000_000_000L)
+
+        assertTrue(repository.removeFromLibrary(identity))
+
+        val row = database.episodeDao().getById(added.id)
+        assertNotNull(row)
+        assertFalse(row!!.isInLibrary)
+        assertNotNull(row.localUri)
+        assertTrue(database.episodeDao().getDownloadedEpisodes().any { it.id == added.id })
+        assertTrue(database.episodeDao().getRecentlyPlayed().any { it.id == added.id })
+        assertTrue(repository.libraryEpisodes.first().none { it.id == added.id })
+
+        val episode = repository.episodes.first { rows -> rows.any { it.id == added.id } }
+            .first { it.id == added.id }
+        assertNotNull(repository.privateDownloadUri(episode))
+        assertTrue("removing Library membership must not delete the offline file", file.isFile)
+        file.delete()
+    }
+
+    @Test
     fun concurrentAddToLibraryRequestsCreateExactlyOneDurableMembership() = runBlocking {
         val results = (1..12).map {
             async(Dispatchers.IO) { repository.addToLibrary(sampleEpisode, samplePodcast) }
