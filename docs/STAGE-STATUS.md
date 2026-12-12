@@ -15,7 +15,7 @@
 
 ---
 
-# Auralis stage status — evidence based
+# Auralis stage status — phase history and implementation evidence
 
 
 Historical status snapshot (2026-12-11) against main SHA `04688122df22274457452f8044bfacedbae29e71` (PR #93 release-readiness documentation reconciliation merge; post-merge Android CI Run #48863582369 **SUCCESS** on this exact SHA). Historical PR #64 implementation baseline: `89ad7f0b55fe96afc4976301c5f0edde0f0dbe0a`.
@@ -32,7 +32,7 @@ Historical status snapshot (2026-12-11) against main SHA `04688122df22274457452f
 | Room schema | 4 |
 | Room runtime/compiler | 2.7.2 |
 | Room migrations | 1→2, 2→3, 3→4 |
-| Latest main SHA | 2618b665bb61f2631c44e13c829b8b8438452f05 |
+| Latest main SHA | `2b67646628a930e939d8a33d0b6498d8e5fbc9a9` (PR #113 docs-only); app-code SHA `2734108d1c6a0fe1f7cfddc17b7a9b821caebf8f` |
 
 ## Phase status
 
@@ -162,7 +162,7 @@ Historical status snapshot (2026-12-11) against main SHA `04688122df22274457452f
 
 - PR #92 merge commit (historical baseline before PR #93): `355933e423f913a9f6bd8c2b9b4b30032dfcb22d`.
 - Post-merge main CI Run #48858620155: **SUCCESS** on that exact SHA. It ran Android unit tests, loopback Catalog validation, local publishing tests, Debug/Release APK builds and the Room schema artifact; manual-only loopback APK steps were skipped.
-- PRs #75 and #76 were closed as superseded because their functional changes are already present in main. Draft PRs #77 and #78 remain isolated external-audio test branches and are not production Catalog changes.
+- PRs #75 and #76 were closed as superseded because their functional changes are already present in main. PRs #77 and #78 were subsequently reviewed and closed without merge as stale external-audio test fixtures; they are not production Catalog changes.
 
 
 ## PR #93 release-readiness documentation reconciliation
