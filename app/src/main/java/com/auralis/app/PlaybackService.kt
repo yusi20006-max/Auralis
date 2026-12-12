@@ -2,11 +2,17 @@ package com.auralis.app
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Handler
+import android.os.Looper
 import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -49,6 +55,16 @@ class PlaybackService : MediaLibraryService() {
     private val dao by lazy { AuralisDatabase.get(this).episodeDao() }
     private val artworkGrants = ConcurrentHashMap<String, MutableSet<Uri>>()
     private val connectedControllerCounts = ConcurrentHashMap<String, AtomicInteger>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var connectivityManager: ConnectivityManager? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var pendingNetworkRecovery: PendingNetworkRecovery? = null
+
+    private data class PendingNetworkRecovery(
+        val mediaId: String?,
+        val uri: Uri,
+        val positionMs: Long,
+    )
 
     private val libraryCallback = object : MediaLibrarySession.Callback {
         override fun onPostConnect(
@@ -230,6 +246,32 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         player.repeatMode = Player.REPEAT_MODE_OFF
+        player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                val item = player.currentMediaItem ?: return
+                val uri = item.localConfiguration?.uri ?: return
+                if (NetworkPlaybackRecoveryPolicy.shouldRecover(
+                        errorCode = error.errorCode,
+                        uriScheme = uri.scheme,
+                        wasPlaying = player.playWhenReady,
+                    )
+                ) {
+                    pendingNetworkRecovery = PendingNetworkRecovery(
+                        mediaId = item.mediaId,
+                        uri = uri,
+                        positionMs = player.currentPosition.coerceAtLeast(0L),
+                    )
+                }
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                // A manual retry (Play/prepare) takes precedence over a queued network retry.
+                if (playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_READY) {
+                    pendingNetworkRecovery = null
+                }
+            }
+        })
+        registerNetworkRecovery(player)
 
         val sessionActivity = PendingIntent.getActivity(
             this,
@@ -243,6 +285,55 @@ class PlaybackService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .setSessionActivity(sessionActivity)
             .build()
+    }
+
+    private fun registerNetworkRecovery(player: ExoPlayer) {
+        val manager = getSystemService(ConnectivityManager::class.java) ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                ) {
+                    mainHandler.post { recoverStreamingPlaybackIfNeeded(player) }
+                }
+            }
+
+            override fun onAvailable(network: Network) {
+                val capabilities = manager.getNetworkCapabilities(network) ?: return
+                if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                ) {
+                    mainHandler.post { recoverStreamingPlaybackIfNeeded(player) }
+                }
+            }
+        }
+        try {
+            manager.registerDefaultNetworkCallback(callback)
+            connectivityManager = manager
+            networkCallback = callback
+        } catch (_: RuntimeException) {
+            // Network monitoring is best-effort; manual playback retry remains available.
+        }
+    }
+
+    private fun recoverStreamingPlaybackIfNeeded(player: ExoPlayer) {
+        val pending = pendingNetworkRecovery ?: return
+        val current = player.currentMediaItem
+        if (current == null || current.mediaId != pending.mediaId ||
+            current.localConfiguration?.uri != pending.uri
+        ) {
+            pendingNetworkRecovery = null
+            return
+        }
+        // If playback has already left the error/idle state, a manual or other retry won the race.
+        if (player.playbackState != Player.STATE_IDLE) {
+            pendingNetworkRecovery = null
+            return
+        }
+        pendingNetworkRecovery = null
+        player.seekTo(pending.positionMs)
+        player.prepare()
+        player.play()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
@@ -260,6 +351,17 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        networkCallback?.let { callback ->
+            try {
+                connectivityManager?.unregisterNetworkCallback(callback)
+            } catch (_: RuntimeException) {
+                // The callback may already have been unregistered by the system.
+            }
+        }
+        networkCallback = null
+        connectivityManager = null
+        pendingNetworkRecovery = null
+        mainHandler.removeCallbacksAndMessages(null)
         artworkGrants.keys.toList().forEach(::revokeArtworkAccess)
         connectedControllerCounts.clear()
         mediaLibrarySession?.run {
