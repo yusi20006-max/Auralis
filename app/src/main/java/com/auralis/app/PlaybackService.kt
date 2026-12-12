@@ -272,6 +272,11 @@ class PlaybackService : MediaLibraryService() {
                     pendingNetworkRecovery = null
                 }
             }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                // Respect an explicit user pause while waiting for network connectivity.
+                if (!playWhenReady) pendingNetworkRecovery = null
+            }
         })
         registerNetworkRecovery(player)
 
@@ -327,8 +332,12 @@ class PlaybackService : MediaLibraryService() {
             pendingNetworkRecovery = null
             return
         }
-        // If playback has already left the error/idle state, a manual or other retry won the race.
-        if (player.playbackState != Player.STATE_IDLE) {
+        // Do not restart if the user paused while the network was unavailable.
+        if (!NetworkPlaybackRecoveryPolicy.shouldExecuteRecovery(
+                playWhenReady = player.playWhenReady,
+                playbackState = player.playbackState,
+            )
+        ) {
             pendingNetworkRecovery = null
             return
         }
