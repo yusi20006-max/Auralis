@@ -71,13 +71,13 @@ fun OpenSourceLicensesScreen(
         LicenseCard(
             title = "فونت Vazirmatn",
             license = "SIL Open Font License 1.1 (OFL-1.1)",
-            details = "پروژهٔ Vazirmatn مجوز OFL-1.1 را اعلام کرده است. فونت در حال حاضر از Google Fonts دریافت می‌شود و نسخهٔ دقیق فایل تحویلی در برنامه تثبیت یا ثبت نشده است. نویسندگان پروژه: Vazirmatn Project Authors.",
+            details = "فونت Vazirmatn نسخهٔ ثابت 33.003 با چهار وزن Regular، Medium، SemiBold و Bold داخل APK قرار دارد. متن کامل مجوز OFL-1.1 و فهرست نویسندگان نیز همراه برنامه بسته‌بندی شده است. نویسندگان: Vazirmatn Project Authors.",
             source = "https://github.com/rastikerdar/vazirmatn",
             onOpenSource = { uriHandler.openUri(it) },
         )
 
         Text(
-            text = "برای مشاهدهٔ متن کامل مجوزها و اطلاعات منبع، پیوند رسمی هر مجوز یا پروژه را باز کنید. بازکردن این پیوندها به اینترنت نیاز دارد. این صفحه جایگزین بررسی حقوقی نسخهٔ نهایی انتشار نیست.",
+            text = "متن کامل مجوز OFL-1.1 و اطلاعات نویسندگان Vazirmatn به‌صورت آفلاین داخل APK موجود است. پیوندهای رسمی برای اطلاعات تکمیلی آنلاین هستند. این صفحه جایگزین بررسی حقوقی نسخهٔ نهایی انتشار نیست.",
             color = AuralisColors.TextTertiary,
             fontSize = AuralisTypeScale.Caption,
         )
