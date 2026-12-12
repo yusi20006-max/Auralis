@@ -17,7 +17,7 @@
 
 
 
-## Previous verified status — superseded by the 2026-12-12 PR #98 update below
+## Previous verified status — superseded by the 2026-12-12 PR #101 update above
 
 ## Current baseline
 
