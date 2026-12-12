@@ -1,5 +1,14 @@
 # Auralis — Architecture
 
+## Current architecture verification — 2026-12-12
+
+- Current verified `main` baseline: `2618b665bb61f2631c44e13c829b8b8438452f05` (PR #101; documentation-only).
+- Post-merge Android CI Run #48922136598 / workflow run #827 completed **SUCCESS** on that exact SHA. Unit tests and APK build jobs succeeded.
+- The stable architecture contracts below remain in force: internal Episode identity is independent of URLs; remote identity is `(sourceId, remoteId)`; Catalog browsing and Play do not create Library membership; Download and Library membership remain separate; removing membership does not delete the private downloaded file; offline local playback remains independent of Catalog availability.
+- Catalog API v1 client behavior and the v2 category/collection extension are implemented. The local publishing workflow remains local-only. No production provider, origin, bucket, database, domain, paid service or deployment is selected or authorized.
+- Production-origin Range/Resume, physical-device streaming seek, broad weak-network/background playback and Android Auto acceptance remain unverified. Android Auto is deferred to the next app version; Issues #38/#44 remain open.
+- PR #101 changed documentation only. This reconciliation does not change application code, Room schema, Catalog content, audio, artwork, launcher icon, credentials or hosting.
+
 ## Product direction
 
 Auralis is an offline-first Android audio player. Local media and the local library remain usable without a hosted Catalog. Remote Catalog functionality is an additional source, not a prerequisite for local playback.
