@@ -42,13 +42,14 @@ Browse/play does **not** create Library membership (architecture #24).
 
 - Media3 voice-search requests carry their query in `MediaItem.requestMetadata.searchQuery`.
 - `PlaybackService` resolves that request in `onSetMediaItems` and `onAddMediaItems`.
-- Non-empty queries search playable episode title, podcast name and description. Exact and prefix title matches are preferred.
+- Non-empty queries search playable Library members and downloaded copies (title, podcast name and description). Exact and prefix title matches are preferred.
 - Media3 1.8.0 routes legacy `prepareFromSearch` / `playFromSearch` requests through the overridden `onSetMediaItems` callback; the service resolves the supplied `requestMetadata.searchQuery`.
-- Empty queries resume the current playable episode when possible, then fall back to the newest playable recent episode or the first playable Library episode.
-- Search results require an existing playable local URI or audio URL and do not create Library membership.
+- Empty queries resume the current playable episode when possible, then fall back to the newest playable recent Library/download episode or the first playable Library episode.
+- Search and resumption never surface a removed Library member that has no downloaded copy. Downloaded copies remain searchable and playable offline after membership removal.
+- Search does not create Library membership.
 - Media3 `onPlaybackResumption` restores the last playable episode and saved position when a controller requests playback without a current item.
-- Resumption skips newer recent rows that do not have a playable local URI or remote audio URL; Library fallback preserves explicit Library membership.
-- Room DAO tests cover exact/prefix ranking, podcast-name matching, unplayable-row exclusion, result limits, newest-playable selection and Library-only fallback.
+- The recently played browse folder remains playback history and can still list a removed member; the Library folder and voice search cannot.
+- Room DAO tests cover exact/prefix ranking, podcast-name matching, unplayable-row exclusion, removed-membership filtering, result limits, newest-playable selection and Library-only fallback.
 
 **Validation boundary:** code and DAO unit tests are present; actual Gemini / Google Assistant invocation and playback resumption must still be exercised on a phone + DHU before VC-1 / EP-2 are marked fully passed.
 

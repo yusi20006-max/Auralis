@@ -240,6 +240,50 @@ class EpisodeDaoTest {
     }
 
     @Test
+    fun playbackResumptionSkipsRemovedStreamOnlyRowsButKeepsDownloadedCopies() = runBlocking {
+        dao.upsert(
+            entity("removed-stream", lastPlayedAt = 300L, audioUrl = "https://cdn.example.test/new.mp3")
+                .copy(isInLibrary = false),
+        )
+        dao.upsert(
+            entity("downloaded-removed", lastPlayedAt = 200L, localUri = "content://local/download")
+                .copy(isInLibrary = false),
+        )
+
+        assertEquals("downloaded-removed", dao.getMostRecentlyPlayedPlayable()?.id)
+    }
+
+    @Test
+    fun voiceSearchHidesRemovedStreamOnlyRowsButKeepsDownloadsAndMembers() = runBlocking {
+        dao.upsert(entity("library-stream", title = "History library", audioUrl = "https://cdn.example.test/a.mp3"))
+        dao.upsert(
+            entity("downloaded-removed", title = "History downloaded", localUri = "content://local/b")
+                .copy(isInLibrary = false),
+        )
+        dao.upsert(
+            entity("removed-stream", title = "History removed", audioUrl = "https://cdn.example.test/c.mp3")
+                .copy(isInLibrary = false),
+        )
+
+        assertEquals(
+            setOf("library-stream", "downloaded-removed"),
+            dao.searchForPlayback("History").map { it.id }.toSet(),
+        )
+    }
+
+    @Test
+    fun recentAndDownloadQueriesKeepRemovedMembershipHistory() = runBlocking {
+        dao.upsert(
+            entity("removed-download", lastPlayedAt = 100L, localUri = "content://local/download")
+                .copy(isInLibrary = false),
+        )
+
+        assertEquals(listOf("removed-download"), dao.getRecentlyPlayed().map { it.id })
+        assertEquals(listOf("removed-download"), dao.getDownloadedEpisodes().map { it.id })
+        assertEquals(emptyList<EpisodeEntity>(), dao.getLibraryEpisodes())
+    }
+
+    @Test
     fun voiceSearchPrefersExactAndPrefixTitleMatches() = runBlocking {
         dao.upsert(entity("contains", title = "The AI Future", localUri = "content://local/contains"))
         dao.upsert(entity("prefix", title = "AI for Everyone", audioUrl = "https://cdn.example.test/prefix.mp3"))

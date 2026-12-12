@@ -52,6 +52,10 @@ The committed schema JSON is source-controlled. CI also exports the schema durin
 - Explicit Add to Library creates membership.
 - Download can create a persisted download record without Library membership.
 - Removing Library membership is distinct from explicitly deleting the private downloaded file.
+- Library lists only explicit members (`isInLibrary = 1`).
+- Downloads lists any row with a finalized `localUri`, including removed Library members, so offline playback survives membership removal.
+- Recently Played is playback history and stays unfiltered; it can still include removed members.
+- Voice search and playback resumption require Library membership or a downloaded copy, so removed stream-only rows disappear without deleting history or files.
 - Deleting a downloaded copy preserves explicit Library membership when the episode is a Library member.
 - Catalog/network failure must not corrupt Room or prevent local/offline playback.
 
