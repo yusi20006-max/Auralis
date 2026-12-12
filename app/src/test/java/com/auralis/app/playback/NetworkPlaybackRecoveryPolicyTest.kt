@@ -1,6 +1,7 @@
 package com.auralis.app.playback
 
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,6 +48,33 @@ class NetworkPlaybackRecoveryPolicyTest {
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 "https",
                 wasPlaying = false,
+            ),
+        )
+    }
+
+    @Test
+    fun doesNotResumeWhenUserPausesBeforeNetworkReturns() {
+        // A pending network retry must not override a pause made while the player is IDLE.
+        assertFalse(
+            NetworkPlaybackRecoveryPolicy.shouldExecuteRecovery(
+                playWhenReady = false,
+                playbackState = Player.STATE_IDLE,
+            ),
+        )
+    }
+
+    @Test
+    fun executesPendingRecoveryOnlyWhileStillIntendingToPlayInIdleState() {
+        assertTrue(
+            NetworkPlaybackRecoveryPolicy.shouldExecuteRecovery(
+                playWhenReady = true,
+                playbackState = Player.STATE_IDLE,
+            ),
+        )
+        assertFalse(
+            NetworkPlaybackRecoveryPolicy.shouldExecuteRecovery(
+                playWhenReady = true,
+                playbackState = Player.STATE_READY,
             ),
         )
     }
