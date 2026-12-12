@@ -1,3 +1,19 @@
+## Current status — 2026-12-12: network recovery physically accepted
+
+- Current `main` baseline before this documentation-only change: `2734108d1c6a0fe1f7cfddc17b7a9b821caebf8f` (PR #112 merge).
+- PR #112 implements HTTP(S) streaming recovery after a validated network returns and cancels pending recovery when the user pauses.
+- PR-head CI Run #867 on `bdc3dfea306346112e6e1948fe4f7e2564fb0144`: Unit tests and Build APKs **SUCCESS**.
+- Post-merge CI Run #868 on the exact merge SHA above: Unit tests and Build APKs **SUCCESS**.
+- Owner-reported physical validation of the Run #868 release APK on Redmi Note 12 / Android 15:
+  - Automatic playback recovery after internet returns, without Pause: **PASS**.
+  - No automatic playback after Pause while offline and subsequent network restoration: **PASS**.
+  - Manual Play after that Pause scenario resumes playback: **PASS**.
+- Decision: **Network Playback Recovery ACCEPTED (PASS)** for the tested build/device/OS. This is physical-device acceptance, not a claim of universal device compatibility.
+- Detailed evidence: [Network playback recovery acceptance](NETWORK-RECOVERY-ACCEPTANCE.md).
+- This acceptance does not change overall release readiness. Android Auto #38/#44 remain deferred; DHU/vehicle tests remain **NOT RUN**. Production signing, hosting, paid infrastructure and public release remain **DEFERRED / NOT AUTHORIZED**.
+
+---
+
 ## Current version status — 2026-12-12 (authoritative update after PR #108)
 
 - Current `main` baseline: `0de8f97bb6f2746bfd831385e0650b48d05a9d4b`, squash-merge commit for PR #108.
