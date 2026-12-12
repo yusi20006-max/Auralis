@@ -334,8 +334,6 @@ class MainActivity : ComponentActivity() {
                             if (c != null && c.isPlaying) {
                                 positionMs = c.currentPosition.coerceAtLeast(0L)
                                 durationMs = c.duration.coerceAtLeast(0L)
-                                PlaybackAccessPolicy.decodeEpisodeId(c.currentMediaItem?.mediaId)
-                                    ?.let { id -> libraryRepository.updatePosition(id, positionMs) }
                             }
                             delay(500)
                         }

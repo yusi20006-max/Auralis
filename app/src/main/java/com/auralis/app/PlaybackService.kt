@@ -2,6 +2,7 @@ package com.auralis.app
 
 import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
 import com.auralis.app.playback.PlaybackAccessPolicy
+import com.auralis.app.playback.PlaybackPositionJournal
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -32,7 +33,9 @@ import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -62,6 +65,25 @@ class PlaybackService : MediaLibraryService() {
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var pendingNetworkRecovery: PendingNetworkRecovery? = null
+    private val positionJournal = PlaybackPositionJournal()
+    // Single lane: checkpoint, pause and transition writes must land in order.
+    private val positionWriter = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+
+    /**
+     * Service-owned checkpoint: persists progress while playback continues with the Activity
+     * closed. The journal decides whether a write is actually due.
+     */
+    private val positionCheckpoint = object : Runnable {
+        override fun run() {
+            val player = mediaLibrarySession?.player
+            if (player != null && player.isPlaying) {
+                persistPositions(
+                    positionJournal.observe(currentEpisodeId(player), player.currentPosition),
+                )
+            }
+            mainHandler.postDelayed(this, POSITION_CHECKPOINT_TICK_MS)
+        }
+    }
 
     private data class PendingNetworkRecovery(
         val mediaId: String?,
@@ -296,6 +318,32 @@ class PlaybackService : MediaLibraryService() {
                 if (playbackState == Player.STATE_BUFFERING || playbackState == Player.STATE_READY) {
                     pendingNetworkRecovery = null
                 }
+                when (playbackState) {
+                    Player.STATE_ENDED ->
+                        persistPositions(positionJournal.ended(currentEpisodeId(player)))
+                    Player.STATE_IDLE ->
+                        persistPositions(
+                            positionJournal.force(currentEpisodeId(player), player.currentPosition),
+                        )
+                }
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                persistPositions(
+                    positionJournal.observe(
+                        PlaybackAccessPolicy.decodeEpisodeId(mediaItem?.mediaId),
+                        player.currentPosition,
+                    ),
+                )
+            }
+
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                // Buffer stalls keep the state non-playing; flush only a real pause/stop.
+                if (!isPlaying && player.playbackState == Player.STATE_READY) {
+                    persistPositions(
+                        positionJournal.force(currentEpisodeId(player), player.currentPosition),
+                    )
+                }
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -317,6 +365,20 @@ class PlaybackService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .setSessionActivity(sessionActivity)
             .build()
+        mainHandler.postDelayed(positionCheckpoint, POSITION_CHECKPOINT_TICK_MS)
+    }
+
+    private fun currentEpisodeId(player: Player): String? =
+        PlaybackAccessPolicy.decodeEpisodeId(player.currentMediaItem?.mediaId)
+
+    private fun persistPositions(positions: List<PlaybackPositionJournal.Position>) {
+        if (positions.isEmpty()) return
+        val playedAt = System.currentTimeMillis()
+        positionWriter.launch {
+            positions.forEach { position ->
+                dao.updatePosition(position.episodeId, position.positionMs, playedAt)
+            }
+        }
     }
 
     private fun registerNetworkRecovery(player: ExoPlayer) {
@@ -401,6 +463,20 @@ class PlaybackService : MediaLibraryService() {
         artworkGrants.keys.toList().forEach(::revokeArtworkAccess)
         connectedControllerCounts.clear()
         mediaLibrarySession?.run {
+            positionWriter.cancel()
+            val finalEpisodeId = currentEpisodeId(player)
+            if (finalEpisodeId != null) {
+                val finalPosition = if (player.playbackState == Player.STATE_ENDED) {
+                    0L
+                } else {
+                    player.currentPosition.coerceAtLeast(0L)
+                }
+                runCatching {
+                    runBlocking {
+                        dao.updatePosition(finalEpisodeId, finalPosition, System.currentTimeMillis())
+                    }
+                }
+            }
             player.release()
             release()
         }
@@ -532,6 +608,8 @@ class PlaybackService : MediaLibraryService() {
         const val DOWNLOADS_FOLDER_ID = "auralis_downloads"
         const val RECENT_FOLDER_ID = "auralis_recent"
         const val EPISODE_ID_PREFIX = PlaybackAccessPolicy.EPISODE_ID_PREFIX
+
+        private const val POSITION_CHECKPOINT_TICK_MS = 5_000L
 
         private fun rootItem(): MediaItem =
             MediaItem.Builder()

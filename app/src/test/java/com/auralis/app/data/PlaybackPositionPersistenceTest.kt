@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.EpisodeEntity
 import com.auralis.app.data.download.PrivateDownloadStore
+import com.auralis.app.playback.PlaybackPositionJournal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -75,6 +76,30 @@ class PlaybackPositionPersistenceTest {
         val episode = repo2.episodes.first { list -> list.any { it.id == "ep-pos" } }
             .first { it.id == "ep-pos" }
         assertEquals(125_000L, episode.lastPositionMs)
+    }
+
+    @Test
+    fun serviceJournalPersistsTheSameEpisodeThatIsRestored() = runBlocking {
+        val dao = database.episodeDao()
+        dao.upsert(
+            EpisodeEntity(
+                id = "ep-journal",
+                title = "Journal test",
+                localUri = "content://media/audio/journal",
+                lastPositionMs = 0L,
+            ),
+        )
+
+        val journal = PlaybackPositionJournal(clock = { 0L })
+        journal.observe("ep-journal", 0L)
+        journal.force("ep-journal", 42_000L).forEach { position ->
+            dao.updatePosition(position.episodeId, position.positionMs, System.currentTimeMillis())
+        }
+
+        val restored = LibraryRepository(dao, PrivateDownloadStore(context), scope)
+            .episodes.first { list -> list.any { it.id == "ep-journal" } }
+            .first { it.id == "ep-journal" }
+        assertEquals(42_000L, restored.lastPositionMs)
     }
 
     @Test
