@@ -84,6 +84,24 @@ The following items remain separate release checks:
 
 A passing CI run does not clear these independent release checks. A CI Release APK without owner-provided signing configuration remains debug-signed.
 
+## Current release gate status (2026-12-12, after PR #108)
+
+The owner-created audio and brand assets listed above are recorded as owner-declared, not as third-party assets awaiting a license from another party. The owner has confirmed that the current six Catalog episodes and official launcher PNG are final and must be retained.
+
+1. The production `CatalogRepository` has no legacy sample-audio fallback at the audited main baseline. Explicit fixtures under `app/src/test` are test-only and are not runtime seed content.
+2. Exact Vazirmatn runtime/package version remains **NOT VERIFIED / NOT PINNED**. The app still uses the downloadable Google Fonts provider; no font binary was bundled or changed.
+3. The Release runtime dependency inventory records 134/134 coordinates with Apache-2.0-equivalent license metadata. PR #107 inspected a PR #105 CI APK and found six AndroidX Apache-2.0 LICENSE files plus an OkHttp NOTICE identifying MPL-2.0 for Public Suffix List data.
+4. **User-accessible notice presentation is now implemented:** PR #108 added a Persian Open Source Licenses page reachable from Settings → About. It summarizes the dependency metadata, the scoped Public Suffix List notice and Vazirmatn OFL-1.1 attribution/status. Official source/license links open online; full license texts are not claimed to be bundled offline.
+5. The inspected APK was built from PR #105, not the final release candidate. Final-candidate APK contents and signature remain **NOT VERIFIED**; signature inspection was unavailable during the prior audit.
+6. Production signing configuration and owner-provided keystore are not configured.
+7. Production Catalog hosting, deployment, backups and operational costs remain deferred.
+8. Android Auto DHU and physical-car acceptance remain **NOT RUN / DEFERRED**.
+9. Broad physical Media3 playback/background/system-control validation remains outstanding unless separately confirmed.
+
+PR #108 head CI passed on exact SHA `3805de4addb98af4d5656e33bd1e3103fcae3fc5` (Run #847). Post-merge main CI Run #848 on merge commit `0de8f97bb6f2746bfd831385e0650b48d05a9d4b` was still in progress when this status was prepared; do not mark it successful until completed.
+
+A passing CI run does not clear these independent release checks. A CI Release APK without owner-provided signing configuration remains debug-signed.
+
 ## Release gate
 
 - Keep the software license and creative-content ownership policy separate.
