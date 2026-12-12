@@ -1,5 +1,7 @@
 package com.auralis.app
 
+import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
+
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.ConnectivityManager
