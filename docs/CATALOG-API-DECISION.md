@@ -1,8 +1,8 @@
 # Auralis — Catalog API v1 and Infrastructure Decision
 
-**Status:** provider-neutral API v1 contract and local publishing workflow implemented; app-side Explore v2 is also merged; owner device validation and production hosting remain deferred; no provider selected, no production service created, no deployment authorized.  
+**Status:** provider-neutral API v1 contract and local publishing workflow implemented; Catalog API v2 category/collection extension and Explore v2 are merged; production-origin/device verification and hosting operations remain deferred; no provider selected, no production service created, no deployment authorized.  
 **Issue:** #14  
-**Revision date:** 2026-12-11
+**Revision date:** 2026-12-12
 
 ## 1. Decision boundary
 
@@ -14,7 +14,7 @@ The current app remains offline-first. Local import, Library, playback and priva
 
 ## 2. Existing implementation facts
 
-Verified against main after PRs #54, #55, #56, #62, #63, #64 and #91; current main SHA at this documentation update: 3f719e12802d8c92247888b73f889367144f3c43. Earlier Issue #15 implementation baseline after PR #63: 7acce221a50e1766e2f4247b706a3c9d1bdd0435.
+Verified implementation history includes PRs #54, #55, #56, #62, #63, #64 and #91. Current main baseline after documentation-only PR #100: `81351545300dbab88cef91951baffb32f17a89cc` (2026-12-12). Earlier Issue #15 implementation baseline after PR #63: `7acce221a50e1766e2f4247b706a3c9d1bdd0435`.
 
 - `CatalogConfig.SOURCE_ID` is `catalog:auralis`.
 - `CatalogConfig.catalogUrl` currently points to the repository's raw `docs/catalog.json` sample document.
@@ -275,7 +275,15 @@ Until then, no provider or production infrastructure is selected or authorized.
 
 - PR #91 was squash-merged to main as `3f719e12802d8c92247888b73f889367144f3c43`. Its corrective scope was Explore v2 category-ID comparison, Podcast Detail loading/failure state handling, and fixture-backed Compose regression tests.
 - PR #91 CI Run #801 succeeded on head SHA `17274f13e6858ce1e421fbe381f910537b4ad333`: 241/241 unit tests passed, including the targeted Explore and Podcast Detail tests. This is PR-head evidence, not a claim that a separate post-merge main workflow ran.
-- Issue #85 remains open pending owner acceptance and physical-device validation. Physical-device validation is **NOT RUN**.
+- Issue #85 / Explore v2 is **CLOSED / OWNER ACCEPTED** after the owner confirmed physical acceptance of categories, collections, episodes, playback and download flows. This does not imply production-origin Range, broad background/network, or Android Auto validation.
 - Issue #14's provider-neutral API direction and app-side contract implementation remain established. Provider, region, budget, paid account, bucket, database, domain, production deployment and real-content migration remain explicitly deferred.
 - Issue #15 client implementation and Issue #16 local publishing workflow do not imply production-origin verification. Production HTTP Range behavior, physical-device streaming seek, weak-network/background behavior and persistent Catalog caching remain unverified or deferred as described above.
 - This document records implementation evidence and decision boundaries; it does not authorize provisioning, spending or deployment.
+
+## 11. Status reconciliation — 2026-12-12
+
+- PR #100 (`docs: sync roadmap and stage status after PR #98`) was merged as `81351545300dbab88cef91951baffb32f17a89cc`. It changed only `docs/ROADMAP.md` and `docs/STAGE-STATUS.md`; no application code, Catalog JSON, audio, artwork or launcher icon changed.
+- The current product baseline remains API v1 client contract + API v2 category/collection extension + local-only publishing workflow. API v2 details are maintained separately in `CATALOG-API-V2.md`; this does not change the provider-neutral hosting boundary.
+- Issue #14's implementation/design deliverables are established. Provider, region, budget, production origin, storage bucket, domain, database, backup/retention operations and deployment remain publication-stage decisions and are not authorized now.
+- Issue #15 is closed for implementation. Its remaining owner-run evidence (including production-origin Range and physical-device streaming/network/background checks) must remain distinct from CI/local-server PASS results.
+- No production provider, paid resource, account, endpoint, content migration or deployment has been created or approved.
