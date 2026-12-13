@@ -45,6 +45,8 @@ class SettingsScreenTest {
         }
 
         composeRule.onNodeWithText("دانلود همزمان").assertExists()
+        composeRule.onNodeWithText("در حالت خاموش، داده همراه مجاز است و ممکن است هزینه داشته باشد")
+            .assertExists()
         composeRule.onNodeWithText("۳").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(3, concurrency.get()) }
 
