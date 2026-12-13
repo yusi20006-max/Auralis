@@ -3,6 +3,7 @@ package com.auralis.app
 import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
 import com.auralis.app.playback.PlaybackAccessPolicy
 import com.auralis.app.playback.PlaybackPositionJournal
+import com.auralis.app.playback.PlaybackQueueSnapshot
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -18,6 +19,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.LibraryResult
@@ -66,6 +68,9 @@ class PlaybackService : MediaLibraryService() {
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var pendingNetworkRecovery: PendingNetworkRecovery? = null
     private val positionJournal = PlaybackPositionJournal()
+    private val playbackQueuePreferences by lazy {
+        getSharedPreferences(PLAYBACK_QUEUE_PREFS, MODE_PRIVATE)
+    }
     // Single lane: checkpoint, pause and transition writes must land in order.
     private val positionWriter = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
@@ -243,28 +248,7 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             return suspendFuture {
-                val resumption = findEpisodeToResume(mediaSession)
-                if (resumption == null) {
-                    MediaSession.MediaItemsWithStartPosition(
-                        emptyList(),
-                        C.INDEX_UNSET,
-                        C.TIME_UNSET,
-                    )
-                } else {
-                    val (episode, positionMs) = resumption
-                    val playUri = episode.playbackUriOrNull()
-                    if (playUri == null || !PlaybackAccessPolicy.isAllowedPlaybackUri(playUri)) {
-                        MediaSession.MediaItemsWithStartPosition(
-                            emptyList(),
-                            C.INDEX_UNSET,
-                            C.TIME_UNSET,
-                        )
-                    } else {
-                        val item = episode.toPlayableMediaItem(playUri, packageName)
-                        grantArtworkAccess(controller, listOf(item))
-                        MediaSession.MediaItemsWithStartPosition(listOf(item), 0, positionMs)
-                    }
-                }
+                buildPlaybackResumption(mediaSession, controller)
             }
         }
 
@@ -297,6 +281,7 @@ class PlaybackService : MediaLibraryService() {
         player.repeatMode = Player.REPEAT_MODE_OFF
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
+                persistPlaybackQueue(player)
                 val item = player.currentMediaItem ?: return
                 val uri = item.localConfiguration?.uri ?: return
                 if (NetworkPlaybackRecoveryPolicy.shouldRecover(
@@ -326,6 +311,11 @@ class PlaybackService : MediaLibraryService() {
                             positionJournal.force(currentEpisodeId(player), player.currentPosition),
                         )
                 }
+                persistPlaybackQueue(player)
+            }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                persistPlaybackQueue(player)
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -335,6 +325,10 @@ class PlaybackService : MediaLibraryService() {
                         player.currentPosition,
                     ),
                 )
+                // Media3 advances naturally only at an item's ENDED state. Keep the active
+                // playlist compact by dropping already-played entries after a real transition.
+                trimPlayedItems(player)
+                persistPlaybackQueue(player)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -365,11 +359,112 @@ class PlaybackService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .setSessionActivity(sessionActivity)
             .build()
+        restorePersistedQueueOnServiceStart(player)
         mainHandler.postDelayed(positionCheckpoint, POSITION_CHECKPOINT_TICK_MS)
     }
 
     private fun currentEpisodeId(player: Player): String? =
         PlaybackAccessPolicy.decodeEpisodeId(player.currentMediaItem?.mediaId)
+
+    private fun persistPlaybackQueue(player: Player) {
+        val mediaIds = (0 until player.mediaItemCount).map { index ->
+            PlaybackAccessPolicy.decodeEpisodeId(player.getMediaItemAt(index).mediaId)
+        }
+        val snapshot = PlaybackQueueSnapshot.fromPlaylist(mediaIds, player.currentMediaItemIndex)
+        playbackQueuePreferences.edit().apply {
+            val currentId = snapshot.currentEpisodeId
+            if (currentId == null) remove(KEY_CURRENT_EPISODE_ID)
+            else putString(KEY_CURRENT_EPISODE_ID, currentId)
+            putString(KEY_UPCOMING_EPISODE_IDS, snapshot.upcomingEpisodeIds.joinToString("\n"))
+        }.apply()
+    }
+
+    private fun trimPlayedItems(player: ExoPlayer) {
+        val currentIndex = player.currentMediaItemIndex
+        if (currentIndex > 0) {
+            player.removeMediaItems(0, currentIndex)
+        }
+    }
+
+    private data class PlaybackResumptionData(
+        val mediaItems: List<MediaItem>,
+        val startPositionMs: Long,
+    )
+
+    private suspend fun loadPlaybackResumption(session: MediaSession): PlaybackResumptionData? {
+        val savedCurrentId = playbackQueuePreferences.getString(KEY_CURRENT_EPISODE_ID, null)
+        val savedCurrent = savedCurrentId
+            ?.let { dao.getById(it) }
+            ?.takeIf { entity ->
+                entity.playbackUriOrNull()?.let { PlaybackAccessPolicy.isAllowedPlaybackUri(it) } == true
+            }
+        val resumption = savedCurrent?.let { it to it.lastPositionMs }
+            ?: findEpisodeToResume(session)
+            ?: return null
+
+        val (currentEpisode, positionMs) = resumption
+        val items = mutableListOf<MediaItem>()
+        val seenIds = mutableSetOf(currentEpisode.id)
+
+        fun addPlayable(entity: EpisodeEntity): MediaItem? {
+            val uri = entity.playbackUriOrNull()
+                ?.takeIf { PlaybackAccessPolicy.isAllowedPlaybackUri(it) }
+                ?: return null
+            return entity.toPlayableMediaItem(uri, packageName)
+        }
+
+        val currentItem = addPlayable(currentEpisode) ?: return null
+        items += currentItem
+
+        // Restore upcoming IDs only when the persisted current item still matches. If it was
+        // deleted or became unplayable, do not attach an unrelated stale queue to a fallback.
+        if (savedCurrentId == currentEpisode.id) {
+            playbackQueuePreferences.getString(KEY_UPCOMING_EPISODE_IDS, "")
+                .orEmpty()
+                .split('\n')
+                .filter(String::isNotBlank)
+                .forEach { episodeId ->
+                    if (seenIds.add(episodeId)) {
+                        dao.getById(episodeId)?.let(::addPlayable)?.let(items::add)
+                    }
+                }
+        }
+        return PlaybackResumptionData(items, positionMs.coerceAtLeast(0L))
+    }
+
+    private suspend fun buildPlaybackResumption(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+    ): MediaSession.MediaItemsWithStartPosition {
+        val restored = loadPlaybackResumption(session)
+            ?: return MediaSession.MediaItemsWithStartPosition(emptyList(), C.INDEX_UNSET, C.TIME_UNSET)
+        grantArtworkAccess(controller, restored.mediaItems)
+        return MediaSession.MediaItemsWithStartPosition(restored.mediaItems, 0, restored.startPositionMs)
+    }
+
+    /**
+     * Rehydrates the saved playlist when the service is opened by the app again after process death.
+     * It prepares the restored item for controller commands but deliberately does not autoplay it.
+     */
+    private fun restorePersistedQueueOnServiceStart(player: ExoPlayer) {
+        serviceScope.launch {
+            if (playbackQueuePreferences.getString(KEY_CURRENT_EPISODE_ID, null).isNullOrBlank()) {
+                return@launch
+            }
+            val session = mediaLibrarySession ?: return@launch
+            val restored = loadPlaybackResumption(session) ?: return@launch
+            mainHandler.post {
+                runCatching {
+                    if (player.mediaItemCount == 0) {
+                        player.setMediaItems(restored.mediaItems, 0, restored.startPositionMs)
+                        // Prepare without autoplay so app, notification and Android Auto controls
+                        // can resume the restored current item using the normal play command.
+                        player.prepare()
+                    }
+                }
+            }
+        }
+    }
 
     private fun persistPositions(positions: List<PlaybackPositionJournal.Position>) {
         if (positions.isEmpty()) return
@@ -463,6 +558,7 @@ class PlaybackService : MediaLibraryService() {
         artworkGrants.keys.toList().forEach(::revokeArtworkAccess)
         connectedControllerCounts.clear()
         mediaLibrarySession?.run {
+            persistPlaybackQueue(player)
             positionWriter.cancel()
             val finalEpisodeId = currentEpisodeId(player)
             if (finalEpisodeId != null) {
@@ -610,6 +706,9 @@ class PlaybackService : MediaLibraryService() {
         const val EPISODE_ID_PREFIX = PlaybackAccessPolicy.EPISODE_ID_PREFIX
 
         private const val POSITION_CHECKPOINT_TICK_MS = 5_000L
+        private const val PLAYBACK_QUEUE_PREFS = "auralis_playback_queue"
+        private const val KEY_CURRENT_EPISODE_ID = "current_episode_id"
+        private const val KEY_UPCOMING_EPISODE_IDS = "upcoming_episode_ids"
 
         private fun rootItem(): MediaItem =
             MediaItem.Builder()

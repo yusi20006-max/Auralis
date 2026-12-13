@@ -62,6 +62,8 @@ fun CatalogPodcastDetailScreen(
     onRemoveFromLibrary: suspend (CatalogEpisode) -> Unit = {},
     onBack: () -> Unit,
     onPlayEpisode: (CatalogEpisode) -> Unit = {},
+    onQueueEpisode: (CatalogEpisode) -> Unit = {},
+    onPlayNextEpisode: (CatalogEpisode) -> Unit = {},
     onDownloadEpisode: (CatalogEpisode) -> Unit = {},
     onCancelDownload: (CatalogEpisode) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -222,6 +224,8 @@ fun CatalogPodcastDetailScreen(
                         isLibraryActionPending = identity in pendingLibraryActions,
                         libraryActionError = libraryActionErrors[identity],
                         onPlay = { onPlayEpisode(episode) },
+                        onQueue = { onQueueEpisode(episode) },
+                        onPlayNext = { onPlayNextEpisode(episode) },
                         onDownload = { onDownloadEpisode(episode) },
                         onCancel = { onCancelDownload(episode) },
                         onAddToLibrary = {
@@ -248,6 +252,8 @@ private fun EpisodeRow(
     isLibraryActionPending: Boolean,
     libraryActionError: String?,
     onPlay: () -> Unit,
+    onQueue: () -> Unit,
+    onPlayNext: () -> Unit,
     onDownload: () -> Unit,
     onCancel: () -> Unit,
     onAddToLibrary: () -> Unit,
@@ -381,6 +387,30 @@ private fun EpisodeRow(
                         color = if (isInLibrary) AuralisColors.Error else AuralisColors.AccentCyan,
                         fontWeight = FontWeight.SemiBold,
                     )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+            ) {
+                TextButton(
+                    onClick = onQueue,
+                    enabled = canPlay,
+                    modifier = Modifier.weight(1f).semantics {
+                        contentDescription = "افزودن ${episode.title} به انتهای صف پخش"
+                    },
+                ) {
+                    Text("افزودن به صف", color = AuralisColors.AccentCyan)
+                }
+                TextButton(
+                    onClick = onPlayNext,
+                    enabled = canPlay,
+                    modifier = Modifier.weight(1f).semantics {
+                        contentDescription = "پخش بعدی ${episode.title}"
+                    },
+                ) {
+                    Text("پخش بعدی", color = AuralisColors.PrimaryBlue)
                 }
             }
 

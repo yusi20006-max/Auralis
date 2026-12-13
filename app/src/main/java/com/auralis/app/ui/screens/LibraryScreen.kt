@@ -61,6 +61,8 @@ private enum class LibraryFilter {
 fun LibraryScreen(
     episodes: List<Episode>,
     onEpisodeClick: (Episode) -> Unit,
+    onQueueEpisode: (Episode) -> Unit = {},
+    onPlayNextEpisode: (Episode) -> Unit = {},
     onEpisodeDelete: (Episode) -> Unit,
     onImportClick: () -> Unit,
     onImportFolderClick: () -> Unit = {},
@@ -194,6 +196,8 @@ fun LibraryScreen(
                                 episode = episode,
                                 badge = "آفلاین",
                                 onClick = { onEpisodeClick(episode) },
+                                onQueueClick = { onQueueEpisode(episode) },
+                                onPlayNextClick = { onPlayNextEpisode(episode) },
                                 onLongClick = { pendingDelete = episode },
                             )
                         }
@@ -204,6 +208,8 @@ fun LibraryScreen(
                                 episode = episode,
                                 badge = null,
                                 onClick = { onEpisodeClick(episode) },
+                                onQueueClick = { onQueueEpisode(episode) },
+                                onPlayNextClick = { onPlayNextEpisode(episode) },
                                 onLongClick = { pendingDelete = episode },
                             )
                         }
@@ -223,6 +229,8 @@ fun LibraryScreen(
                                     episode = episode,
                                     badge = "آفلاین",
                                     onClick = { onEpisodeClick(episode) },
+                                onQueueClick = { onQueueEpisode(episode) },
+                                onPlayNextClick = { onPlayNextEpisode(episode) },
                                     onLongClick = { pendingDelete = episode },
                                 )
                             }
@@ -241,6 +249,8 @@ fun LibraryScreen(
                                     episode = episode,
                                     badge = null,
                                     onClick = { onEpisodeClick(episode) },
+                                onQueueClick = { onQueueEpisode(episode) },
+                                onPlayNextClick = { onPlayNextEpisode(episode) },
                                     onLongClick = { pendingDelete = episode },
                                 )
                             }
@@ -304,6 +314,8 @@ private fun EpisodeListItem(
     badge: String?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onQueueClick: () -> Unit,
+    onPlayNextClick: () -> Unit,
 ) {
     Surface(
         modifier = Modifier
@@ -399,6 +411,16 @@ private fun EpisodeListItem(
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Overline,
                 )
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton(
+                    onClick = onQueueClick,
+                    modifier = Modifier.semantics { contentDescription = "افزودن ${episode.title} به انتهای صف پخش" },
+                ) { Text("صف +", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption) }
+                TextButton(
+                    onClick = onPlayNextClick,
+                    modifier = Modifier.semantics { contentDescription = "پخش بعدی ${episode.title}" },
+                ) { Text("بعدی", color = AuralisColors.PrimaryBlue, fontSize = AuralisTypeScale.Caption) }
             }
         }
     }

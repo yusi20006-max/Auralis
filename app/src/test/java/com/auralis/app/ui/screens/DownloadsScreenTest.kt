@@ -1,6 +1,8 @@
 package com.auralis.app.ui.screens
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
@@ -359,7 +361,7 @@ class DownloadsScreenTest {
         }
 
         composeRule.onNodeWithText("50%").assertExists()
-        composeRule.onNodeWithText("در حال دانلود").assertExists()
+        composeRule.onAllNodesWithText("در حال دانلود").assertCountEquals(2)
     }
 
     private fun task(remoteId: String, status: String, title: String) = DownloadTaskEntity(

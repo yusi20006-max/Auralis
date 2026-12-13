@@ -15,6 +15,7 @@ import com.auralis.app.data.download.DownloadCancelledException
 import com.auralis.app.data.download.DownloadPausedException
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadStore
+import com.auralis.app.data.download.DownloadTransferProgress
 import com.auralis.app.data.download.PrivateDownloadStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -83,6 +85,51 @@ class LibraryRepositoryTest {
 
     private fun repositoryDownloadStoreFile(sourceId: String, remoteId: String) =
         PrivateDownloadStore(context).fileForIdentity(sourceId, remoteId)
+
+    @Test
+    fun catalogPlaybackEpisodeIsPersistedWithoutAddingLibraryMembership() = runBlocking {
+        val first = repository.addOrGetStreamEpisode(sampleEpisode, samplePodcast)
+        val stored = database.episodeDao().getById(first.id)
+
+        assertNotNull(stored)
+        assertEquals(CatalogConfig.SOURCE_ID, stored?.sourceId)
+        assertEquals(sampleEpisode.id, stored?.remoteId)
+        assertFalse(stored?.isInLibrary ?: true)
+
+        val existingLocalUri = "content://downloads/existing"
+        database.episodeDao().upsert(
+            EpisodeEntity.from(first).copy(
+                localUri = existingLocalUri,
+                lastPositionMs = 12_345L,
+                lastPlayedAt = 123_456L,
+                isInLibrary = false,
+            ),
+        )
+
+        val second = repository.addOrGetStreamEpisode(
+            sampleEpisode.copy(
+                title = "Updated title",
+                description = "Updated description",
+                audioUrl = "https://example.com/updated.mp3",
+                durationMs = 90_000L,
+                isAiGenerated = false,
+            ),
+            samplePodcast.copy(title = "Updated podcast"),
+        )
+        val updated = database.episodeDao().getById(first.id)
+
+        assertEquals(first.id, second.id)
+        assertEquals("Updated title", updated?.title)
+        assertEquals("Updated podcast", updated?.podcastName)
+        assertEquals("Updated description", updated?.description)
+        assertEquals(90_000L, updated?.durationMs)
+        assertEquals("https://example.com/updated.mp3", updated?.audioUrl)
+        assertFalse(updated?.isAiGenerated ?: true)
+        assertEquals(existingLocalUri, updated?.localUri)
+        assertEquals(12_345L, updated?.lastPositionMs)
+        assertEquals(123_456L, updated?.lastPlayedAt)
+        assertFalse(updated?.isInLibrary ?: true)
+    }
 
     @After
     fun tearDown() {
@@ -871,12 +918,17 @@ class LibraryRepositoryTest {
     }
 
     @Test
-    fun streamResolveDoesNotCreatePermanentLibraryMembership() = runBlocking {
+    fun streamResolvePersistsPlayableRowWithoutLibraryMembership() = runBlocking {
         val resolved = repository.addOrGetStreamEpisode(sampleEpisode, samplePodcast)
 
         assertEquals(CatalogConfig.SOURCE_ID, resolved.sourceId)
         assertEquals(sampleEpisode.id, resolved.remoteId)
-        assertEquals(0, database.episodeDao().observeAll().first().size)
+        val stored = database.episodeDao().getById(resolved.id)
+        assertNotNull(stored)
+        assertFalse(stored?.isInLibrary ?: true)
+        assertEquals(1, database.episodeDao().observeAll().first().size)
+        repository.episodes.first { rows -> rows.any { it.id == resolved.id } }
+        assertTrue(repository.libraryEpisodes.first().isEmpty())
     }
 
     @Test
@@ -940,16 +992,29 @@ class LibraryRepositoryTest {
         val firstTask = async(Dispatchers.IO) { testRepository.downloadEpisodeOffline(first, sampleEpisode, samplePodcast) }
         val secondTask = async(Dispatchers.IO) { testRepository.downloadEpisodeOffline(second, sampleEpisode, samplePodcast) }
 
-        assertTrue("both source identities should enter download concurrently", store.started!!.await(5, TimeUnit.SECONDS))
-        val active = testRepository.downloadingIdentities.first { it.contains(first) && it.contains(second) }
-        assertEquals(setOf(first, second), active)
-        val progress = testRepository.downloadProgress.first { it[first] == 0.25f && it[second] == 0.75f }
-        assertEquals(0.25f, progress[first]!!, 0.001f)
-        assertEquals(0.75f, progress[second]!!, 0.001f)
+        try {
+            assertTrue(
+                "both source identities should enter download concurrently",
+                store.started!!.await(5, TimeUnit.SECONDS),
+            )
+            val active = withTimeout(5_000) {
+                testRepository.downloadingIdentities.first { it.contains(first) && it.contains(second) }
+            }
+            assertEquals(setOf(first, second), active)
+            val progress = withTimeout(5_000) {
+                testRepository.downloadProgress.first {
+                    it[first] == 0.25f && it[second] == 0.75f
+                }
+            }
+            assertEquals(0.25f, progress[first]!!, 0.001f)
+            assertEquals(0.75f, progress[second]!!, 0.001f)
+        } finally {
+            // Always release the fake transfers, including when a bounded assertion fails.
+            store.release!!.countDown()
+        }
 
-        store.release!!.countDown()
-        val firstEpisode = firstTask.await()
-        val secondEpisode = secondTask.await()
+        val firstEpisode = withTimeout(5_000) { firstTask.await() }
+        val secondEpisode = withTimeout(5_000) { secondTask.await() }
         assertEquals(first.sourceId, firstEpisode?.sourceId)
         assertEquals(second.sourceId, secondEpisode?.sourceId)
         assertEquals(2, store.totalCalls.get())
@@ -1189,6 +1254,26 @@ class LibraryRepositoryTest {
             onProgress?.invoke(1f)
             return uriForIdentity(identity)!!
         }
+        override fun downloadWithProgress(
+            identity: DownloadIdentity,
+            url: String,
+            expectedSizeBytes: Long?,
+            expectedSha256: String?,
+            onTransferProgress: (DownloadTransferProgress) -> Unit,
+        ): Uri = download(
+            identity = identity,
+            url = url,
+            expectedSizeBytes = expectedSizeBytes,
+            expectedSha256 = expectedSha256,
+        ) { fraction ->
+            onTransferProgress(
+                DownloadTransferProgress(
+                    bytesDownloaded = (fraction * 100).toLong(),
+                    totalBytes = 100L,
+                ),
+            )
+        }
+
         override fun deleteExact(identity: DownloadIdentity): Boolean {
             completed.remove(identity)
             return true

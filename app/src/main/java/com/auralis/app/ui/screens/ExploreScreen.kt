@@ -59,6 +59,8 @@ import kotlinx.coroutines.launch
 fun ExploreScreen(
     onImportClick: () -> Unit,
     onStreamEpisode: (CatalogPodcast, CatalogEpisode) -> Unit = { _, _ -> },
+    onQueueEpisode: (CatalogPodcast, CatalogEpisode) -> Unit = { _, _ -> },
+    onPlayNextEpisode: (CatalogPodcast, CatalogEpisode) -> Unit = { _, _ -> },
     onDownloadEpisode: (CatalogPodcast, CatalogEpisode) -> Unit = { _, _ -> },
     onCancelDownload: (CatalogPodcast, CatalogEpisode) -> Unit = { _, _ -> },
     downloadedIdentities: Set<DownloadIdentity> = emptySet(),
@@ -121,6 +123,8 @@ fun ExploreScreen(
             onRemoveFromLibrary = { episode -> onRemoveFromLibrary(podcast, episode) },
             onBack = { selectedPodcast = null },
             onPlayEpisode = { episode -> onStreamEpisode(podcast, episode) },
+            onQueueEpisode = { episode -> onQueueEpisode(podcast, episode) },
+            onPlayNextEpisode = { episode -> onPlayNextEpisode(podcast, episode) },
             onDownloadEpisode = { episode -> onDownloadEpisode(podcast, episode) },
             onCancelDownload = { episode -> onCancelDownload(podcast, episode) },
             modifier = modifier,

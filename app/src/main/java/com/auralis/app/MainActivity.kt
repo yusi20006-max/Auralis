@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Timeline
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -101,6 +102,7 @@ class MainActivity : ComponentActivity() {
     private var attachedFileName by mutableStateOf<String?>(null)
     private var positionMs by mutableStateOf(0L)
     private var durationMs by mutableStateOf(0L)
+    private var upcomingEpisodeIds by mutableStateOf<List<String>>(emptyList())
 
     private var currentDestination by mutableStateOf(AuralisDestination.Library)
     private var showNowPlaying by mutableStateOf(false)
@@ -181,8 +183,7 @@ class MainActivity : ComponentActivity() {
         controller?.setPlaybackSpeed(speed.coerceIn(0.5f, 2.0f))
     }
 
-    private fun playEpisode(episode: Episode) {
-        val player = controller ?: return
+    private fun mediaItemForEpisode(episode: Episode): MediaItem? {
         val privateDownloadUri = libraryRepository.privateDownloadUri(episode)
         val uri = LocalUriAccess.resolvePlayableUri(
             this,
@@ -196,25 +197,101 @@ class MainActivity : ComponentActivity() {
             } else {
                 LocalUriAccess.noSourceMessage()
             }
+            return null
+        }
+        return MediaItem.Builder()
+            .setUri(uri)
+            .setMediaId(PlaybackAccessPolicy.encodeEpisodeMediaId(episode.id))
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(episode.title)
+                    .setArtist(episode.podcastName)
+                    .setArtworkUri(episode.artworkUri)
+                    .build(),
+            )
+            .build()
+    }
+
+    private fun refreshUpcomingQueue(player: Player) {
+        val currentIndex = player.currentMediaItemIndex
+        upcomingEpisodeIds = if (currentIndex >= 0) {
+            (currentIndex + 1 until player.mediaItemCount)
+                .mapNotNull { index ->
+                    PlaybackAccessPolicy.decodeEpisodeId(player.getMediaItemAt(index).mediaId)
+                }
+        } else {
+            emptyList()
+        }
+    }
+
+    private fun enqueueEpisode(episode: Episode, playNext: Boolean = false) {
+        val player = controller ?: return
+        val mediaItem = mediaItemForEpisode(episode) ?: return
+        if (player.currentMediaItem == null || player.currentMediaItemIndex < 0) {
+            playEpisode(episode)
+            showNowPlaying = true
             return
         }
+
+        // The service also trims played entries on transition. Do it here before looking
+        // for an existing ID so a previously played item can be queued again intentionally.
+        if (player.currentMediaItemIndex > 0) {
+            player.removeMediaItems(0, player.currentMediaItemIndex)
+        }
+        val currentIndex = player.currentMediaItemIndex
+        if (mediaItem.mediaId == player.currentMediaItem?.mediaId) return
+
+        val existingIndex = (currentIndex + 1 until player.mediaItemCount)
+            .firstOrNull { player.getMediaItemAt(it).mediaId == mediaItem.mediaId }
+        val message = if (existingIndex != null) {
+            if (playNext && existingIndex != currentIndex + 1) {
+                player.moveMediaItem(existingIndex, currentIndex + 1)
+                "برای پخش بعدی تنظیم شد."
+            } else {
+                "این قسمت از قبل در صف است."
+            }
+        } else {
+            val insertionIndex = if (playNext) currentIndex + 1 else player.mediaItemCount
+            player.addMediaItem(insertionIndex, mediaItem)
+            if (playNext) "برای پخش بعدی تنظیم شد." else "به انتهای صف پخش افزوده شد."
+        }
+        refreshUpcomingQueue(player)
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun removeQueuedEpisode(index: Int) {
+        val player = controller ?: return
+        val currentIndex = player.currentMediaItemIndex
+        val mediaIndex = currentIndex + 1 + index
+        if (currentIndex >= 0 && mediaIndex in (currentIndex + 1) until player.mediaItemCount) {
+            player.removeMediaItem(mediaIndex)
+            refreshUpcomingQueue(player)
+        }
+    }
+
+    private fun moveQueuedEpisode(fromIndex: Int, toIndex: Int) {
+        val player = controller ?: return
+        val currentIndex = player.currentMediaItemIndex
+        val from = currentIndex + 1 + fromIndex
+        val to = currentIndex + 1 + toIndex
+        if (currentIndex >= 0 &&
+            from in (currentIndex + 1) until player.mediaItemCount &&
+            to in (currentIndex + 1) until player.mediaItemCount
+        ) {
+            player.moveMediaItem(from, to)
+            refreshUpcomingQueue(player)
+        }
+    }
+
+    private fun playEpisode(episode: Episode) {
+        val player = controller ?: return
+        val mediaItem = mediaItemForEpisode(episode) ?: return
         try {
             hasPlayerError = false
             playerErrorMessage = null
             player.pause()
-            player.setMediaItem(
-                MediaItem.Builder()
-                    .setUri(uri)
-                    .setMediaId(PlaybackAccessPolicy.encodeEpisodeMediaId(episode.id))
-                    .setMediaMetadata(
-                        MediaMetadata.Builder()
-                            .setTitle(episode.title)
-                            .setArtist(episode.podcastName)
-                            .setArtworkUri(episode.artworkUri)
-                            .build(),
-                    )
-                    .build(),
-            )
+            // Explicit Play replaces the active playlist. Queue actions use add/move instead.
+            player.setMediaItem(mediaItem)
             hasMediaItem = true
             player.prepare()
             if (episode.lastPositionMs > 0) {
@@ -224,6 +301,7 @@ class MainActivity : ComponentActivity() {
             player.playWhenReady = true
             player.play()
             libraryRepository.setCurrentEpisode(episode.id)
+            refreshUpcomingQueue(player)
         } catch (_: SecurityException) {
             hasPlayerError = true
             playerErrorMessage = LocalUriAccess.unreadableLocalMessage()
@@ -239,7 +317,10 @@ class MainActivity : ComponentActivity() {
         val endedWhileLoaded = hasItem && player.playbackState == Player.STATE_ENDED
         when {
             endedWhileLoaded -> {
-                player.seekToDefaultPosition()
+                // If an item was queued after the previous item had already ended, Play
+                // should continue into that queue instead of replaying the completed item.
+                if (player.hasNextMediaItem()) player.seekToNextMediaItem()
+                else player.seekToDefaultPosition()
                 player.play()
                 hasPlayerError = false
                 playerErrorMessage = null
@@ -285,6 +366,10 @@ class MainActivity : ComponentActivity() {
                     playerState = connected.playbackState
                     playWhenReady = connected.playWhenReady
                     hasMediaItem = connected.currentMediaItem != null
+                    connected.currentMediaItem?.mediaId
+                        ?.let(PlaybackAccessPolicy::decodeEpisodeId)
+                        ?.let(libraryRepository::setCurrentEpisode)
+                    refreshUpcomingQueue(connected)
                     durationMs = connected.duration.coerceAtLeast(0L)
                     positionMs = connected.currentPosition.coerceAtLeast(0L)
                     applyPlaybackSpeed(playbackPreferences.speed.value)
@@ -314,8 +399,18 @@ class MainActivity : ComponentActivity() {
                             playWhenReady = ready
                         }
 
+                        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                            hasMediaItem = connected.currentMediaItem != null
+                            PlaybackAccessPolicy.decodeEpisodeId(connected.currentMediaItem?.mediaId)
+                                .let(libraryRepository::setCurrentEpisode)
+                            refreshUpcomingQueue(connected)
+                        }
+
                         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                             hasMediaItem = mediaItem != null
+                            PlaybackAccessPolicy.decodeEpisodeId(mediaItem?.mediaId)
+                                .let(libraryRepository::setCurrentEpisode)
+                            refreshUpcomingQueue(connected)
                             mediaItem?.localConfiguration?.uri?.let { uri ->
                                 resolveDisplayNameOffMain(uri) { name -> attachedFileName = name }
                             }
@@ -445,6 +540,11 @@ class MainActivity : ComponentActivity() {
                                 onPlayPause = { togglePlayback() },
                                 onSeek = { seekTo(it) },
                                 onClose = { showNowPlaying = false },
+                                upcomingEpisodes = upcomingEpisodeIds.mapNotNull { id ->
+                                    episodes.firstOrNull { it.id == id }
+                                },
+                                onQueueRemove = ::removeQueuedEpisode,
+                                onQueueMove = ::moveQueuedEpisode,
                             )
                         }
                         showDownloads -> {
@@ -483,6 +583,8 @@ class MainActivity : ComponentActivity() {
                                     playEpisode(episode)
                                     showNowPlaying = true
                                 },
+                                onQueueEpisode = { episode -> enqueueEpisode(episode) },
+                                onPlayNextEpisode = { episode -> enqueueEpisode(episode, playNext = true) },
                                 onAddToLibrary = { identity ->
                                     lifecycleScope.launch {
                                         libraryRepository.addDownloadedTaskToLibrary(identity)
@@ -609,6 +711,8 @@ class MainActivity : ComponentActivity() {
                                                     playEpisode(episode)
                                                     showNowPlaying = true
                                                 },
+                                                onQueueEpisode = { episode -> enqueueEpisode(episode) },
+                                                onPlayNextEpisode = { episode -> enqueueEpisode(episode, playNext = true) },
                                                 onEpisodeDelete = { episode ->
                                                     libraryRepository.deleteEpisode(episode.id)
                                                 },
@@ -634,13 +738,33 @@ class MainActivity : ComponentActivity() {
                                                     )
                                                 },
                                                 onStreamEpisode = { podcast, catalogEpisode ->
-                                                    val episode = libraryRepository.addOrGetStreamEpisode(
-                                                        catalogEpisode,
-                                                        podcast,
-                                                    )
-                                                    libraryRepository.setCurrentEpisode(episode.id)
-                                                    playEpisode(episode)
-                                                    showNowPlaying = true
+                                                    lifecycleScope.launch {
+                                                        val episode = libraryRepository.addOrGetStreamEpisode(
+                                                            catalogEpisode,
+                                                            podcast,
+                                                        )
+                                                        libraryRepository.setCurrentEpisode(episode.id)
+                                                        playEpisode(episode)
+                                                        showNowPlaying = true
+                                                    }
+                                                },
+                                                onQueueEpisode = { podcast, catalogEpisode ->
+                                                    lifecycleScope.launch {
+                                                        val episode = libraryRepository.addOrGetStreamEpisode(
+                                                            catalogEpisode,
+                                                            podcast,
+                                                        )
+                                                        enqueueEpisode(episode)
+                                                    }
+                                                },
+                                                onPlayNextEpisode = { podcast, catalogEpisode ->
+                                                    lifecycleScope.launch {
+                                                        val episode = libraryRepository.addOrGetStreamEpisode(
+                                                            catalogEpisode,
+                                                            podcast,
+                                                        )
+                                                        enqueueEpisode(episode, playNext = true)
+                                                    }
                                                 },
                                                 onDownloadEpisode = { podcast, catalogEpisode ->
                                                     if (catalogEpisode.audioUrl.isBlank()) return@ExploreScreen
@@ -664,7 +788,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         AuralisDestination.Profile -> {
                                             ProfileScreen(
-                                                episodeCount = episodes.size,
+                                                episodeCount = libraryEpisodes.size,
                                                 versionName = BuildConfig.VERSION_NAME,
                                                 versionCode = BuildConfig.VERSION_CODE,
                                                 onOpenSettings = { showSettings = true },
