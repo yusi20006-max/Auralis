@@ -219,7 +219,6 @@ class MainActivity : ComponentActivity() {
                 .mapNotNull { index ->
                     PlaybackAccessPolicy.decodeEpisodeId(player.getMediaItemAt(index).mediaId)
                 }
-                .distinct()
         } else {
             emptyList()
         }
