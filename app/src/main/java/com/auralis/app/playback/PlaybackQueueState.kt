@@ -65,6 +65,7 @@ data class PlaybackQueueSnapshot(
 ) {
     fun normalized(): PlaybackQueueSnapshot {
         val current = currentEpisodeId?.takeIf(String::isNotBlank)
+            ?: return PlaybackQueueSnapshot(null, emptyList())
         val upcoming = PlaybackQueueState(upcomingEpisodeIds)
             .normalize(current)
             .upcomingEpisodeIds
