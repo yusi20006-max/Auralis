@@ -371,7 +371,7 @@ fun NowPlayingScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = AuralisSpacing.X1),
+                                    .padding(vertical = AuralisSpacing.Base),
                             ) {
                                 Text(
                                     text = queued.title,
@@ -385,7 +385,7 @@ fun NowPlayingScreen(
                                     color = AuralisColors.TextTertiary,
                                     fontSize = AuralisTypeScale.Caption,
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.Base)) {
                                     TextButton(
                                         onClick = { onQueueMove(index, index - 1) },
                                         enabled = index > 0,
