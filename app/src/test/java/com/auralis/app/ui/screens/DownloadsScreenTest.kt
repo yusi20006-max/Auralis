@@ -308,6 +308,60 @@ class DownloadsScreenTest {
         }
     }
 
+    @Test
+    fun unknownLengthDownloadShowsConnectingAndIndeterminateProgressWithoutFakePercent() {
+        val downloading = task("unknown-length", DownloadTaskStatus.DOWNLOADING, "Unknown length episode")
+            .copy(expectedSizeBytes = null, totalBytes = null, bytesDownloaded = 0L)
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = listOf(downloading),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = false,
+                isOffline = false,
+                onBack = {},
+                onPause = {},
+                onResume = {},
+                onRetry = {},
+                onDelete = {},
+                onPriorityChange = { _, _ -> },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+
+        composeRule.onNodeWithText("در حال اتصال").assertExists()
+        composeRule.onNodeWithText("حجم کل نامشخص").assertExists()
+        composeRule.onNodeWithContentDescription("پیشرفت نامعین دانلود").assertExists()
+        composeRule.onNodeWithText("0%").assertDoesNotExist()
+    }
+
+    @Test
+    fun knownLengthDownloadShowsActualBytePercentage() {
+        val downloading = task("known-length", DownloadTaskStatus.DOWNLOADING, "Known length episode")
+            .copy(bytesDownloaded = 512L, totalBytes = 1_024L, expectedSizeBytes = 1_024L)
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = listOf(downloading),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = false,
+                isOffline = false,
+                onBack = {},
+                onPause = {},
+                onResume = {},
+                onRetry = {},
+                onDelete = {},
+                onPriorityChange = { _, _ -> },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+
+        composeRule.onNodeWithText("50%").assertExists()
+        composeRule.onNodeWithText("در حال دانلود").assertExists()
+    }
+
     private fun task(remoteId: String, status: String, title: String) = DownloadTaskEntity(
         sourceId = "catalog:auralis",
         remoteId = remoteId,

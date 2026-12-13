@@ -743,10 +743,70 @@ class PrivateDownloadStoreTest {
         }
     }
 
+    @Test
+    fun byteProgressReportsUnknownTotalForChunkedResponses() {
+        val payload = ByteArray(256) { index -> (index % 101).toByte() }
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val progress = mutableListOf<DownloadTransferProgress>()
+        val identity = DownloadIdentity("catalog:auralis", "unknown-total-${System.nanoTime()}")
+        val progressStore = PrivateDownloadStore(context) { 16L * 1024L * 1024L }
+
+        try {
+            UnknownLengthAudioServer(payload).use { server ->
+                val uri = progressStore.downloadWithProgress(
+                    identity = identity,
+                    url = server.url,
+                    onTransferProgress = progress::add,
+                )
+
+                assertNotNull(uri)
+                assertTrue(progress.any { it.bytesDownloaded > 0L && it.totalBytes == null })
+                assertEquals(payload.size.toLong(), progress.last().bytesDownloaded)
+                assertNull(progress.last().totalBytes)
+            }
+        } finally {
+            progressStore.delete(identity.sourceId, identity.remoteId)
+        }
+    }
+
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256")
             .digest(bytes)
             .joinToString("") { byte -> "%02x".format(byte) }
+
+    private class UnknownLengthAudioServer(private val payload: ByteArray) : java.io.Closeable {
+        private val server = ServerSocket(0)
+        val url = "http://127.0.0.1:${server.localPort}/episode.mp3"
+        private val worker = thread(isDaemon = true, name = "download-unknown-length-test-server") {
+            try {
+                server.accept().use { socket ->
+                    val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))
+                    while (reader.readLine()?.isNotEmpty() == true) {
+                        // Consume request headers.
+                    }
+                    val output = socket.getOutputStream()
+                    output.write(
+                        ("HTTP/1.1 200 OK\r\n" +
+                            "Content-Type: audio/mpeg\r\n" +
+                            "Transfer-Encoding: chunked\r\n" +
+                            "Connection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
+                    )
+                    output.write(payload.size.toString(16).toByteArray(Charsets.UTF_8))
+                    output.write("\r\n".toByteArray(Charsets.UTF_8))
+                    output.write(payload)
+                    output.write("\r\n0\r\n\r\n".toByteArray(Charsets.UTF_8))
+                    output.flush()
+                }
+            } catch (_: Exception) {
+                // Socket closure after the response is expected.
+            }
+        }
+
+        override fun close() {
+            runCatching { server.close() }
+            worker.join(1_000)
+        }
+    }
 
     private class LocalAudioServer(private val payload: ByteArray) : java.io.Closeable {
         private val server = ServerSocket(0)

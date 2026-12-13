@@ -733,45 +733,57 @@ class LibraryRepository internal constructor(
             _downloadingIdentities.update { it + identity }
             _downloadProgress.update { it + (identity to 0f) }
             _downloadSpeeds.update { it + (identity to 0L) }
-            var lastPersistedPercent = -1
-            var lastSpeedSampleNanos = System.nanoTime()
+            var lastPersistedBytes = initialBytes
+            var lastPersistedAtNanos = System.nanoTime()
+            var lastSpeedSampleNanos = lastPersistedAtNanos
             var lastSpeedSampleBytes = initialBytes
+            val progressPersistMutex = Mutex()
             val transferJob = currentCoroutineContext()[Job]
             try {
                 currentCoroutineContext().ensureActive()
-                val fileUri = downloadStore.download(
+                val fileUri = downloadStore.downloadWithProgress(
                     identity = identity,
                     url = url,
                     expectedSizeBytes = catalogEpisode.sizeBytes,
                     expectedSha256 = catalogEpisode.sha256,
-                ) { progress ->
+                ) { transfer ->
                     if (transferJob?.isActive == false) {
                         workerInterrupts.add(identity)
                         downloadStore.pause(identity)
                     }
-                    _downloadProgress.update { it + (identity to progress) }
-                    val percent = (progress * 100f).toInt()
+                    val totalBytes = transfer.totalBytes?.takeIf { it > 0L }
+                    if (totalBytes != null) {
+                        val fraction = (transfer.bytesDownloaded.toFloat() / totalBytes.toFloat())
+                            .coerceIn(0f, 1f)
+                        _downloadProgress.update { it + (identity to fraction) }
+                    } else {
+                        _downloadProgress.update { it - identity }
+                    }
+
                     val nowNanos = System.nanoTime()
-                    val shouldPersistProgress = percent != lastPersistedPercent
-                    val shouldSampleSpeed = nowNanos - lastSpeedSampleNanos >= 1_000_000_000L
-                    if (shouldPersistProgress || shouldSampleSpeed) {
-                        val bytes = downloadStore.partialBytes(identity)
-                        if (shouldSampleSpeed) {
-                            val elapsedNanos = (nowNanos - lastSpeedSampleNanos).coerceAtLeast(1L)
-                            val deltaBytes = (bytes - lastSpeedSampleBytes).coerceAtLeast(0L)
-                            val speed = (deltaBytes * 1_000_000_000L) / elapsedNanos
-                            _downloadSpeeds.update { it + (identity to speed) }
-                            lastSpeedSampleNanos = nowNanos
-                            lastSpeedSampleBytes = bytes
-                        }
-                        if (shouldPersistProgress) {
-                            lastPersistedPercent = percent
-                            scope.launch {
+                    if (nowNanos - lastSpeedSampleNanos >= 1_000_000_000L) {
+                        val elapsedNanos = (nowNanos - lastSpeedSampleNanos).coerceAtLeast(1L)
+                        val deltaBytes = (transfer.bytesDownloaded - lastSpeedSampleBytes).coerceAtLeast(0L)
+                        val speed = (deltaBytes * 1_000_000_000L) / elapsedNanos
+                        _downloadSpeeds.update { it + (identity to speed) }
+                        lastSpeedSampleNanos = nowNanos
+                        lastSpeedSampleBytes = transfer.bytesDownloaded
+                    }
+
+                    val bytesSincePersist = transfer.bytesDownloaded - lastPersistedBytes
+                    val elapsedSincePersist = nowNanos - lastPersistedAtNanos
+                    val shouldPersistProgress =
+                        bytesSincePersist >= 256L * 1024L || elapsedSincePersist >= 500_000_000L
+                    if (shouldPersistProgress) {
+                        lastPersistedBytes = transfer.bytesDownloaded
+                        lastPersistedAtNanos = nowNanos
+                        scope.launch {
+                            progressPersistMutex.withLock {
                                 taskDao?.updateProgress(
                                     identity.sourceId!!,
                                     identity.remoteId,
-                                    bytes,
-                                    catalogEpisode.sizeBytes,
+                                    transfer.bytesDownloaded,
+                                    totalBytes ?: catalogEpisode.sizeBytes,
                                     System.currentTimeMillis(),
                                 )
                             }
