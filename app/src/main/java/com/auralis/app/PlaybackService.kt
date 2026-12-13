@@ -444,7 +444,7 @@ class PlaybackService : MediaLibraryService() {
 
     /**
      * Rehydrates the saved playlist when the service is opened by the app again after process death.
-     * It restores metadata and position but deliberately does not prepare or autoplay the item.
+     * It prepares the restored item for controller commands but deliberately does not autoplay it.
      */
     private fun restorePersistedQueueOnServiceStart(player: ExoPlayer) {
         serviceScope.launch {
