@@ -116,6 +116,16 @@ object LocalAudioImport {
         return ext in audioExtensions
     }
 
+    internal fun isLikelyImage(name: String?, mimeType: String?): Boolean {
+        val mime = mimeType?.lowercase(Locale.US).orEmpty()
+        if (mime.startsWith("image/")) return true
+        val ext = name
+            ?.substringAfterLast('.', missingDelimiterValue = "")
+            ?.lowercase(Locale.US)
+            .orEmpty()
+        return ext in setOf("jpg", "jpeg", "png", "webp", "bmp", "gif")
+    }
+
     internal data class AudioScanResult(
         val files: List<Pair<DocumentFile, DocumentFile?>>,
         val totalAudioFiles: Int,
@@ -432,12 +442,13 @@ object LocalAudioImport {
         val matchingEpisodeImage = audioName?.let { baseName ->
             children.firstOrNull { child ->
                 child.isFile &&
+                    isLikelyImage(child.name, child.type) &&
                     child.name?.substringBeforeLast('.', missingDelimiterValue = "")
                         ?.equals(baseName, ignoreCase = true) == true
             }
         }
         if (matchingEpisodeImage != null) {
-            return copyCoverDocument(context, audioUri, matchingEpisodeImage)
+            copyCoverDocument(context, audioUri, matchingEpisodeImage)?.let { return it }
         }
         val namedCover = children.firstOrNull { child ->
             child.isFile && child.name?.lowercase(Locale.US) in coverNames
