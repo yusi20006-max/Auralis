@@ -207,6 +207,22 @@ class PrivateDownloadStore(
         onProgress,
     )
 
+    override fun downloadWithProgress(
+        identity: DownloadIdentity,
+        url: String,
+        expectedSizeBytes: Long?,
+        expectedSha256: String?,
+        onTransferProgress: (DownloadTransferProgress) -> Unit,
+    ): Uri = downloadVerified(
+        identity.sourceId,
+        identity.remoteId,
+        url,
+        expectedSizeBytes,
+        expectedSha256,
+        onProgress = null,
+        onTransferProgress = onTransferProgress,
+    )
+
     fun download(
         sourceId: String?,
         remoteId: String,
@@ -221,6 +237,7 @@ class PrivateDownloadStore(
         expectedSizeBytes: Long?,
         expectedSha256: String?,
         onProgress: ((Float) -> Unit)?,
+        onTransferProgress: ((DownloadTransferProgress) -> Unit)? = null,
     ): Uri {
         require((expectedSizeBytes == null) == (expectedSha256 == null)) {
             "Expected media size and SHA-256 must be supplied together"
@@ -371,6 +388,12 @@ class PrivateDownloadStore(
             }
 
             var receivedThisResponse = 0L
+            onTransferProgress?.invoke(
+                DownloadTransferProgress(
+                    bytesDownloaded = written,
+                    totalBytes = (expectedSizeBytes ?: total).takeIf { it > 0L },
+                ),
+            )
             connection.inputStream.use { input ->
                 FileOutputStream(partial, append).use { output ->
                     val buffer = ByteArray(16 * 1024)
@@ -387,6 +410,12 @@ class PrivateDownloadStore(
                         if (progressTotal > 0L && onProgress != null) {
                             onProgress((written.toFloat() / progressTotal.toFloat()).coerceIn(0f, 1f))
                         }
+                        onTransferProgress?.invoke(
+                            DownloadTransferProgress(
+                                bytesDownloaded = written,
+                                totalBytes = progressTotal.takeIf { it > 0L },
+                            ),
+                        )
                     }
                     output.flush()
                 }
