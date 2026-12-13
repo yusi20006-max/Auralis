@@ -81,6 +81,8 @@ fun DownloadsScreen(
     onDelete: (DownloadIdentity) -> Unit,
     onPriorityChange: (DownloadIdentity, Int) -> Unit,
     onPlay: (Episode) -> Unit,
+    onQueueEpisode: (Episode) -> Unit = {},
+    onPlayNextEpisode: (Episode) -> Unit = {},
     onAddToLibrary: (DownloadIdentity) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -199,6 +201,8 @@ fun DownloadsScreen(
                                 onPriorityChange(task.identity(), (task.priority + delta).coerceIn(-100, 100))
                             },
                             onPlay = { episode?.let(onPlay) },
+                            onQueue = { episode?.let(onQueueEpisode) },
+                            onPlayNext = { episode?.let(onPlayNextEpisode) },
                             onAddToLibrary = { onAddToLibrary(task.identity()) },
                         )
                     }
@@ -242,6 +246,8 @@ private fun DownloadTaskCard(
     onDelete: () -> Unit,
     onPriorityChange: (Int) -> Unit,
     onPlay: () -> Unit,
+    onQueue: () -> Unit,
+    onPlayNext: () -> Unit,
     onAddToLibrary: () -> Unit,
 ) {
     val total = (task.totalBytes ?: task.expectedSizeBytes)?.takeIf { it > 0L }
@@ -417,7 +423,11 @@ private fun DownloadTaskCard(
                     DownloadTaskStatus.FAILED ->
                         DownloadIconAction("↻", "تلاش دوباره برای دانلود", onRetry)
                     DownloadTaskStatus.COMPLETED -> {
-                        if (canPlay) DownloadIconAction("▶", "پخش آفلاین", onPlay)
+                        if (canPlay) {
+                            DownloadIconAction("▶", "پخش آفلاین", onPlay)
+                            DownloadIconAction("≡", "افزودن به انتهای صف پخش", onQueue, AuralisColors.AccentCyan)
+                            DownloadIconAction("⏭", "پخش بعدی", onPlayNext, AuralisColors.PrimaryBlue)
+                        }
                         if (!isInLibrary) {
                             DownloadIconAction("＋", "افزودن به کتابخانه", onAddToLibrary, AuralisColors.AccentCyan)
                         } else {
