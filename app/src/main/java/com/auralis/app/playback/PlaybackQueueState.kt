@@ -54,3 +54,33 @@ data class PlaybackQueueState(
             PlaybackQueueState(ids).normalize(currentEpisodeId)
     }
 }
+
+/**
+ * Durable view of the active playlist. The current item is stored separately from upcoming IDs,
+ * so service restoration never accidentally replays an item that has already advanced.
+ */
+data class PlaybackQueueSnapshot(
+    val currentEpisodeId: String?,
+    val upcomingEpisodeIds: List<String>,
+) {
+    fun normalized(): PlaybackQueueSnapshot {
+        val current = currentEpisodeId?.takeIf(String::isNotBlank)
+        val upcoming = PlaybackQueueState(upcomingEpisodeIds)
+            .normalize(current)
+            .upcomingEpisodeIds
+        return PlaybackQueueSnapshot(current, upcoming)
+    }
+
+    companion object {
+        fun fromPlaylist(mediaIds: List<String?>, currentIndex: Int): PlaybackQueueSnapshot {
+            val currentId = mediaIds.getOrNull(currentIndex)
+            if (currentIndex !in mediaIds.indices || currentId.isNullOrBlank()) {
+                return PlaybackQueueSnapshot(null, emptyList())
+            }
+            return PlaybackQueueSnapshot(
+                currentEpisodeId = currentId,
+                upcomingEpisodeIds = mediaIds.drop(currentIndex + 1).filterNotNull(),
+            ).normalized()
+        }
+    }
+}
