@@ -37,6 +37,9 @@ class LocalAudioImportTest {
         assertFalse(LocalAudioImport.isLikelyAudio("cover.jpg", "image/jpeg"))
         assertFalse(LocalAudioImport.isLikelyAudio("notes.txt", "text/plain"))
         assertFalse(LocalAudioImport.isLikelyAudio("readme", null))
+        assertTrue(LocalAudioImport.isLikelyImage("episode.jpg", null))
+        assertTrue(LocalAudioImport.isLikelyImage("cover", "image/png"))
+        assertFalse(LocalAudioImport.isLikelyImage("episode.txt", "text/plain"))
     }
 
     @Test
