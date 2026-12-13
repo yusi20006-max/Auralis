@@ -9,6 +9,7 @@ import com.auralis.app.data.download.DownloadSettings
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,7 +25,7 @@ class SettingsScreenTest {
     @Test
     fun downloadSettingsExposeConcurrencyNetworkResumeAndStorageControls() {
         val concurrency = AtomicInteger(1)
-        var wifiOnly = true
+        var wifiOnly = false
         var autoResume = true
         var minimumFreeSpace = DownloadSettings().minimumFreeSpaceBytes
 
@@ -51,7 +52,7 @@ class SettingsScreenTest {
         composeRule.runOnIdle { assertEquals(3, concurrency.get()) }
 
         composeRule.onNodeWithContentDescription("فقط Wi-Fi").performScrollTo().performClick()
-        composeRule.runOnIdle { assertFalse(wifiOnly) }
+        composeRule.runOnIdle { assertTrue(wifiOnly) }
 
         composeRule.onNodeWithContentDescription("ادامه خودکار").performScrollTo().performClick()
         composeRule.runOnIdle { assertFalse(autoResume) }
