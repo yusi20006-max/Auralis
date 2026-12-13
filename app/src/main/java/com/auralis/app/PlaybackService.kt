@@ -448,6 +448,9 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun restorePersistedQueueOnServiceStart(player: ExoPlayer) {
         serviceScope.launch {
+            if (playbackQueuePreferences.getString(KEY_CURRENT_EPISODE_ID, null).isNullOrBlank()) {
+                return@launch
+            }
             val session = mediaLibrarySession ?: return@launch
             val restored = loadPlaybackResumption(session) ?: return@launch
             mainHandler.post {
