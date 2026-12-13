@@ -130,4 +130,17 @@ class PlaybackQueueStateTest {
         assertEquals(listOf("ep-2", "ep-3"), snapshot.upcomingEpisodeIds)
     }
 
+
+
+    @Test
+    fun normalizedSnapshotDropsUpcomingItemsWhenCurrentEpisodeIsMissing() {
+        val snapshot = PlaybackQueueSnapshot(
+            currentEpisodeId = " ",
+            upcomingEpisodeIds = listOf("ep-2", "ep-3"),
+        ).normalized()
+
+        assertEquals(null, snapshot.currentEpisodeId)
+        assertEquals(emptyList<String>(), snapshot.upcomingEpisodeIds)
+    }
+
 }
