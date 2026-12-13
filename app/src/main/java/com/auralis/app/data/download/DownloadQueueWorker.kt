@@ -24,7 +24,6 @@ import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -62,7 +61,9 @@ class DownloadQueueWorker(
         val repository = LibraryRepository.get(context)
         val taskDao = AuralisDatabase.get(context).downloadTaskDao()
         val activeIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
-        val foregroundStarted = AtomicBoolean(false)
+        val foregroundGate = DownloadForegroundGate {
+            setForeground(foregroundInfo(context, "در حال دریافت فایل‌ها"))
+        }
         createNotificationChannel(context)
 
         val connectivityManager =
@@ -129,8 +130,10 @@ class DownloadQueueWorker(
                             StatFs(context.filesDir.absolutePath).availableBytes
                         }.getOrDefault(0L)
                         if (!DownloadStoragePolicy.hasEnoughFreeSpace(
-                                freeBytes,
-                                currentSettings.minimumFreeSpaceBytes,
+                                availableBytes = freeBytes,
+                                minimumFreeSpaceBytes = currentSettings.minimumFreeSpaceBytes,
+                                expectedSizeBytes = latestTask.expectedSizeBytes,
+                                bytesAlreadyDownloaded = latestTask.bytesDownloaded,
                             )
                         ) {
                             taskDao.updateState(
@@ -150,12 +153,10 @@ class DownloadQueueWorker(
                     }
                 },
                 execute = { task ->
-                    if (foregroundStarted.compareAndSet(false, true)) {
-                        setForeground(foregroundInfo(context, "در حال دریافت فایل‌ها"))
-                    }
                     val identity = task.identity()
                     activeIdentities.add(identity)
                     try {
+                        foregroundGate.ensureStarted()
                         if (preferences.current.wifiOnly && !isWifiConnected(context)) {
                             repository.interruptDownload(identity)
                         }
@@ -174,9 +175,9 @@ class DownloadQueueWorker(
                                 task.sourceId,
                                 task.remoteId,
                                 DownloadTaskStatus.INTERRUPTED,
-                                0L,
-                                task.expectedSizeBytes,
-                                "دانلود متوقف شد؛ امکان تلاش دوباره وجود دارد.",
+                                current.bytesDownloaded,
+                                current.totalBytes ?: current.expectedSizeBytes,
+                                "دانلود با خطای غیرمنتظره متوقف شد؛ امکان تلاش دوباره وجود دارد.",
                                 null,
                                 System.currentTimeMillis(),
                             )
@@ -201,7 +202,15 @@ class DownloadQueueWorker(
                 },
             )
 
-            if (!engine.run()) return Result.success()
+            val hasRetryablePending = try {
+                engine.run()
+            } catch (_: DownloadForegroundStartException) {
+                // A failed foreground promotion cancels the engine's child transfers.
+                // Reconcile their durable rows before asking WorkManager to retry.
+                repository.reconcileDownloadTasks()
+                return Result.retry()
+            }
+            if (!hasRetryablePending) return Result.success()
             val retryTasks = taskDao.getAll().filter { it.status == DownloadTaskStatus.INTERRUPTED }
             val retryAt = if (retryTasks.any { it.retryAfterEpochMillis == null }) {
                 null
