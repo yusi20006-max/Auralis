@@ -84,6 +84,27 @@ class LibraryRepositoryTest {
     private fun repositoryDownloadStoreFile(sourceId: String, remoteId: String) =
         PrivateDownloadStore(context).fileForIdentity(sourceId, remoteId)
 
+    @Test
+    fun catalogPlaybackEpisodeIsPersistedWithoutAddingLibraryMembership() = runBlocking {
+        val first = repository.addOrGetStreamEpisode(sampleEpisode, samplePodcast)
+        val stored = database.episodeDao().getById(first.id)
+
+        assertNotNull(stored)
+        assertEquals(CatalogConfig.SOURCE_ID, stored?.sourceId)
+        assertEquals(sampleEpisode.id, stored?.remoteId)
+        assertFalse(stored?.isInLibrary ?: true)
+
+        val second = repository.addOrGetStreamEpisode(
+            sampleEpisode.copy(title = "Updated title"),
+            samplePodcast,
+        )
+        val updated = database.episodeDao().getById(first.id)
+
+        assertEquals(first.id, second.id)
+        assertEquals("Updated title", updated?.title)
+        assertFalse(updated?.isInLibrary ?: true)
+    }
+
     @After
     fun tearDown() {
         repositoryScope.cancel()
