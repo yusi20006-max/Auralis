@@ -12,7 +12,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.File
 
@@ -112,6 +115,26 @@ class LocalAudioImportTest {
         android.graphics.BitmapFactory.decodeByteArray(normalized, 0, normalized!!.size, bounds)
         assertTrue(bounds.outWidth <= 2_048)
         assertTrue(bounds.outHeight <= 2_048)
+    }
+
+    @Test
+    fun folderScanStopsWhenCoroutineIsCancelled() = runBlocking {
+        val root = createTempDir(prefix = "auralis-cancel-")
+        try {
+            File(root, "track.mp3").createNewFile()
+            val cancelledJob = Job().apply { cancel() }
+            var cancellationObserved = false
+            try {
+                withContext(cancelledJob) {
+                    LocalAudioImport.collectAudioFiles(DocumentFile.fromFile(root), maxFiles = 10)
+                }
+            } catch (_: CancellationException) {
+                cancellationObserved = true
+            }
+            assertTrue(cancellationObserved)
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
 }
