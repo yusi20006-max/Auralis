@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -567,7 +568,7 @@ private fun FullScreenPlaybackQueue(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.Base)) {
                                     TextButton(
                                         onClick = { onMove(index, index - 1) },
                                         enabled = index > 0,
