@@ -132,9 +132,16 @@ class LibraryRepository internal constructor(
             val privateUri = downloadStore.uriForIdentity(identity)
             val existing = dao.getBySourceAndRemoteId(sourceId, remoteId)
             if (existing != null) {
+                // Refresh catalog-owned metadata without replacing the stable row,
+                // playback position/history, Library membership, or an existing local copy.
                 val updated = existing.copy(
+                    title = catalogEpisode.title,
+                    podcastName = podcast?.title?.takeIf { it.isNotBlank() } ?: existing.podcastName,
+                    description = catalogEpisode.description,
+                    durationMs = catalogEpisode.durationMs.takeIf { it > 0L } ?: existing.durationMs,
                     audioUrl = resolvedUrl,
                     localUri = privateUri?.toString() ?: existing.localUri,
+                    isAiGenerated = catalogEpisode.isAiGenerated,
                 )
                 if (updated != existing) dao.upsert(updated)
                 return@withLock updated.toEpisode()

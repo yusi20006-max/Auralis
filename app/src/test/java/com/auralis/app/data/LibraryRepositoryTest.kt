@@ -96,14 +96,38 @@ class LibraryRepositoryTest {
         assertEquals(sampleEpisode.id, stored?.remoteId)
         assertFalse(stored?.isInLibrary ?: true)
 
+        val existingLocalUri = "content://downloads/existing"
+        database.episodeDao().upsert(
+            EpisodeEntity.from(first).copy(
+                localUri = existingLocalUri,
+                lastPositionMs = 12_345L,
+                lastPlayedAt = 123_456L,
+                isInLibrary = false,
+            ),
+        )
+
         val second = repository.addOrGetStreamEpisode(
-            sampleEpisode.copy(title = "Updated title"),
-            samplePodcast,
+            sampleEpisode.copy(
+                title = "Updated title",
+                description = "Updated description",
+                audioUrl = "https://example.com/updated.mp3",
+                durationMs = 90_000L,
+                isAiGenerated = false,
+            ),
+            samplePodcast.copy(title = "Updated podcast"),
         )
         val updated = database.episodeDao().getById(first.id)
 
         assertEquals(first.id, second.id)
         assertEquals("Updated title", updated?.title)
+        assertEquals("Updated podcast", updated?.podcastName)
+        assertEquals("Updated description", updated?.description)
+        assertEquals(90_000L, updated?.durationMs)
+        assertEquals("https://example.com/updated.mp3", updated?.audioUrl)
+        assertFalse(updated?.isAiGenerated ?: true)
+        assertEquals(existingLocalUri, updated?.localUri)
+        assertEquals(12_345L, updated?.lastPositionMs)
+        assertEquals(123_456L, updated?.lastPlayedAt)
         assertFalse(updated?.isInLibrary ?: true)
     }
 
