@@ -1,7 +1,6 @@
 package com.auralis.app.data
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -85,7 +84,7 @@ object LocalAudioImport {
     ): FolderImportResult = withContext(Dispatchers.IO) {
         val root = DocumentFile.fromTreeUri(context, treeUri)
             ?: return@withContext FolderImportResult(emptyList(), 0, 0, false)
-        val scan = collectAudioFiles(root, maxFiles.coerceAtLeast(0), parent = null)
+        val scan = collectAudioFiles(root, maxFiles.coerceAtLeast(0))
         val imported = mutableListOf<Episode>()
         var failedCount = 0
         for ((doc, parent) in scan.files) {
@@ -117,16 +116,15 @@ object LocalAudioImport {
         return ext in audioExtensions
     }
 
-    private data class AudioScanResult(
+    internal data class AudioScanResult(
         val files: List<Pair<DocumentFile, DocumentFile?>>,
         val totalAudioFiles: Int,
         val depthLimitReached: Boolean,
     )
 
-    private suspend fun collectAudioFiles(
+    internal suspend fun collectAudioFiles(
         dir: DocumentFile,
         maxFiles: Int,
-        parent: DocumentFile?,
         depth: Int = 0,
     ): AudioScanResult {
         currentCoroutineContext().ensureActive()
@@ -139,7 +137,7 @@ object LocalAudioImport {
             currentCoroutineContext().ensureActive()
             when {
                 child.isDirectory -> {
-                    val nested = collectAudioFiles(child, maxFiles - selected.size, child, depth + 1)
+                    val nested = collectAudioFiles(child, maxFiles - selected.size, depth + 1)
                     selected.addAll(nested.files)
                     total += nested.totalAudioFiles
                     depthLimitReached = depthLimitReached || nested.depthLimitReached
@@ -469,7 +467,14 @@ object LocalAudioImport {
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            if (count == 0) continue
+            if (count == 0) {
+                val single = input.read()
+                if (single < 0) break
+                if (total == maxBytes) return null
+                output.write(single)
+                total++
+                continue
+            }
             if (total + count > maxBytes) return null
             output.write(buffer, 0, count)
             total += count
@@ -484,7 +489,7 @@ object LocalAudioImport {
         return "$digest.$extension"
     }
 
-    private fun normalizeArtwork(bytes: ByteArray): ByteArray? {
+    internal fun normalizeArtwork(bytes: ByteArray): ByteArray? {
         if (bytes.isEmpty() || bytes.size > MAX_ARTWORK_SOURCE_BYTES) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
