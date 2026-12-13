@@ -370,7 +370,7 @@ fun NowPlayingScreen(
                     Text("قسمتی برای پخش بعدی در صف نیست.")
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                        itemsIndexed(upcomingEpisodes, key = { _, queued -> queued.id }) { index, queued ->
+                        itemsIndexed(upcomingEpisodes, key = { index, queued -> "$index:${queued.id}" }) { index, queued ->
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
