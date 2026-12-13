@@ -1,6 +1,11 @@
 package com.auralis.app.ui.screens
 
+import android.provider.Settings
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
@@ -35,7 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +56,7 @@ import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
 import com.auralis.app.ui.theme.AuralisTypeScale
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private enum class DownloadFilter(val label: String) {
     ALL("همه"),
@@ -236,15 +244,42 @@ private fun DownloadTaskCard(
     onPlay: () -> Unit,
     onAddToLibrary: () -> Unit,
 ) {
-    val total = task.totalBytes ?: task.expectedSizeBytes
+    val total = (task.totalBytes ?: task.expectedSizeBytes)?.takeIf { it > 0L }
     val progress = when {
         task.status == DownloadTaskStatus.COMPLETED -> 1f
-        total != null && total > 0L -> (task.bytesDownloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+        total != null -> (task.bytesDownloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
         else -> 0f
     }
+    val context = LocalContext.current
+    val animationsEnabled = remember(context) {
+        runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) > 0f
+        }.getOrDefault(true)
+    }
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = if (animationsEnabled) tween(durationMillis = 280) else snap(),
+        label = "download-progress",
+    )
+    val isIndeterminate = task.status == DownloadTaskStatus.DOWNLOADING && total == null
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AuralisColors.Surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    listOf(
+                        AuralisColors.BorderSubtle.copy(alpha = 0.85f),
+                        AuralisColors.AccentCyan.copy(alpha = 0.18f),
+                    ),
+                ),
+                shape = RoundedCornerShape(AuralisCorners.Card),
+            ),
+        colors = CardDefaults.cardColors(containerColor = AuralisColors.Surface.copy(alpha = 0.92f)),
         shape = RoundedCornerShape(AuralisCorners.Card),
     ) {
         Column(
@@ -299,32 +334,65 @@ private fun DownloadTaskCard(
                 }
             }
             Text(
-                text = statusLabel(task.status),
+                text = statusLabel(task),
                 color = if (task.status == DownloadTaskStatus.FAILED) AuralisColors.Error else AuralisColors.PrimaryBlue,
                 fontSize = AuralisTypeScale.Caption,
                 fontWeight = FontWeight.Medium,
             )
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth(),
-                color = AuralisColors.PrimaryBlue,
-                trackColor = AuralisColors.SurfaceElevated,
-            )
+            if (isIndeterminate) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "پیشرفت نامعین دانلود" },
+                    color = AuralisColors.PrimaryBlue,
+                    trackColor = AuralisColors.SurfaceElevated,
+                )
+            } else {
+                LinearProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "پیشرفت دانلود" },
+                    color = AuralisColors.PrimaryBlue,
+                    trackColor = AuralisColors.SurfaceElevated,
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "${formatBytes(task.bytesDownloaded)} / ${total?.let(::formatBytes) ?: "—"}",
+                    text = if (total == null) {
+                        "${formatBytes(task.bytesDownloaded)} دریافت‌شده"
+                    } else {
+                        "${formatBytes(task.bytesDownloaded)} / ${formatBytes(total)}"
+                    },
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.Caption,
                 )
-                if (speedBytesPerSecond > 0L && task.status == DownloadTaskStatus.DOWNLOADING) {
-                    Text(
-                        text = "${formatBytes(speedBytesPerSecond)}/s",
-                        color = AuralisColors.TextTertiary,
-                        fontSize = AuralisTypeScale.Caption,
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
+                    if (total != null) {
+                        Text(
+                            text = "${(progress * 100f).roundToInt()}%",
+                            color = AuralisColors.TextSecondary,
+                            fontSize = AuralisTypeScale.Caption,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    } else if (isIndeterminate) {
+                        Text(
+                            text = "حجم کل نامشخص",
+                            color = AuralisColors.TextTertiary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                    }
+                    if (speedBytesPerSecond > 0L && task.status == DownloadTaskStatus.DOWNLOADING) {
+                        Text(
+                            text = "${formatBytes(speedBytesPerSecond)}/s",
+                            color = AuralisColors.TextTertiary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                    }
                 }
             }
             task.errorMessage?.takeIf { it.isNotBlank() }?.let { error ->
@@ -393,14 +461,15 @@ private fun DownloadIconAction(
     }
 }
 
-private fun statusLabel(status: String): String = when (status) {
+private fun statusLabel(task: DownloadTaskEntity): String = when (task.status) {
     DownloadTaskStatus.QUEUED -> "در صف"
-    DownloadTaskStatus.DOWNLOADING -> "در حال دانلود"
+    DownloadTaskStatus.DOWNLOADING ->
+        if (task.bytesDownloaded <= 0L) "در حال اتصال" else "در حال دانلود"
     DownloadTaskStatus.PAUSED -> "متوقف‌شده"
     DownloadTaskStatus.INTERRUPTED -> "قطع‌شده"
     DownloadTaskStatus.FAILED -> "ناموفق"
     DownloadTaskStatus.COMPLETED -> "تکمیل‌شده"
-    else -> status
+    else -> task.status
 }
 
 private fun formatBytes(bytes: Long): String {
