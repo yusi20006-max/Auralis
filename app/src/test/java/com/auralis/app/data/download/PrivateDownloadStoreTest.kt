@@ -786,15 +786,15 @@ class PrivateDownloadStoreTest {
                     }
                     val output = socket.getOutputStream()
                     output.write(
-                        ("HTTP/1.1 200 OK\\r\\n" +
-                            "Content-Type: audio/mpeg\\r\\n" +
-                            "Transfer-Encoding: chunked\\r\\n" +
-                            "Connection: close\\r\\n\\r\\n").toByteArray(Charsets.UTF_8),
+                        ("HTTP/1.1 200 OK\r\n" +
+                            "Content-Type: audio/mpeg\r\n" +
+                            "Transfer-Encoding: chunked\r\n" +
+                            "Connection: close\r\n\r\n").toByteArray(Charsets.UTF_8),
                     )
                     output.write(payload.size.toString(16).toByteArray(Charsets.UTF_8))
-                    output.write("\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("\r\n".toByteArray(Charsets.UTF_8))
                     output.write(payload)
-                    output.write("\\r\\n0\\r\\n\\r\\n".toByteArray(Charsets.UTF_8))
+                    output.write("\r\n0\r\n\r\n".toByteArray(Charsets.UTF_8))
                     output.flush()
                 }
             } catch (_: Exception) {
