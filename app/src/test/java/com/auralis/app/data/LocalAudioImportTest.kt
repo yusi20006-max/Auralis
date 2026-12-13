@@ -1,14 +1,23 @@
 package com.auralis.app.data
 
+import android.graphics.Bitmap
 import android.net.Uri
+import androidx.documentfile.provider.DocumentFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
+import java.io.File
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class LocalAudioImportTest {
 
     @Test
@@ -55,4 +64,54 @@ class LocalAudioImportTest {
             LocalAudioImport.artworkFileName(second, "jpg"),
         )
     }
+    @Test
+    fun folderScanReportsAudioBeyondTheImportLimit() = runBlocking {
+        val root = createTempDir(prefix = "auralis-import-")
+        try {
+            repeat(205) { index ->
+                File(root, "track-$index.mp3").createNewFile()
+            }
+            val result = LocalAudioImport.collectAudioFiles(
+                dir = DocumentFile.fromFile(root),
+                maxFiles = 200,
+            )
+            assertEquals(205, result.totalAudioFiles)
+            assertEquals(200, result.files.size)
+            assertEquals(5, result.totalAudioFiles - result.files.size)
+            assertFalse(result.depthLimitReached)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun artworkNormalizerRejectsCorruptAndOversizedImages() {
+        assertNull(LocalAudioImport.normalizeArtwork(byteArrayOf(1, 2, 3, 4, 5)))
+
+        val oversized = Bitmap.createBitmap(8_193, 1, Bitmap.Config.ARGB_8888)
+        val bytes = java.io.ByteArrayOutputStream().use { output ->
+            oversized.compress(Bitmap.CompressFormat.PNG, 100, output)
+            output.toByteArray()
+        }
+        oversized.recycle()
+        assertNull(LocalAudioImport.normalizeArtwork(bytes))
+    }
+
+    @Test
+    fun artworkNormalizerDownsamplesValidLargeImages() {
+        val source = Bitmap.createBitmap(4_096, 1_024, Bitmap.Config.ARGB_8888)
+        val bytes = java.io.ByteArrayOutputStream().use { output ->
+            source.compress(Bitmap.CompressFormat.PNG, 100, output)
+            output.toByteArray()
+        }
+        source.recycle()
+
+        val normalized = LocalAudioImport.normalizeArtwork(bytes)
+        assertTrue(normalized != null && normalized.isNotEmpty())
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(normalized, 0, normalized!!.size, bounds)
+        assertTrue(bounds.outWidth <= 2_048)
+        assertTrue(bounds.outHeight <= 2_048)
+    }
+
 }
