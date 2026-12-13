@@ -359,6 +359,7 @@ class PlaybackService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .setSessionActivity(sessionActivity)
             .build()
+        restorePersistedQueueOnServiceStart(player)
         mainHandler.postDelayed(positionCheckpoint, POSITION_CHECKPOINT_TICK_MS)
     }
 
@@ -385,10 +386,12 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private suspend fun buildPlaybackResumption(
-        session: MediaSession,
-        controller: MediaSession.ControllerInfo,
-    ): MediaSession.MediaItemsWithStartPosition {
+    private data class PlaybackResumptionData(
+        val mediaItems: List<MediaItem>,
+        val startPositionMs: Long,
+    )
+
+    private suspend fun loadPlaybackResumption(session: MediaSession): PlaybackResumptionData? {
         val savedCurrentId = playbackQueuePreferences.getString(KEY_CURRENT_EPISODE_ID, null)
         val savedCurrent = savedCurrentId
             ?.let { dao.getById(it) }
@@ -397,7 +400,7 @@ class PlaybackService : MediaLibraryService() {
             }
         val resumption = savedCurrent?.let { it to it.lastPositionMs }
             ?: findEpisodeToResume(session)
-            ?: return MediaSession.MediaItemsWithStartPosition(emptyList(), C.INDEX_UNSET, C.TIME_UNSET)
+            ?: return null
 
         val (currentEpisode, positionMs) = resumption
         val items = mutableListOf<MediaItem>()
@@ -410,8 +413,7 @@ class PlaybackService : MediaLibraryService() {
             return entity.toPlayableMediaItem(uri, packageName)
         }
 
-        val currentItem = addPlayable(currentEpisode)
-            ?: return MediaSession.MediaItemsWithStartPosition(emptyList(), C.INDEX_UNSET, C.TIME_UNSET)
+        val currentItem = addPlayable(currentEpisode) ?: return null
         items += currentItem
 
         // Restore upcoming IDs only when the persisted current item still matches. If it was
@@ -427,9 +429,35 @@ class PlaybackService : MediaLibraryService() {
                     }
                 }
         }
+        return PlaybackResumptionData(items, positionMs.coerceAtLeast(0L))
+    }
 
-        grantArtworkAccess(controller, items)
-        return MediaSession.MediaItemsWithStartPosition(items, 0, positionMs.coerceAtLeast(0L))
+    private suspend fun buildPlaybackResumption(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+    ): MediaSession.MediaItemsWithStartPosition {
+        val restored = loadPlaybackResumption(session)
+            ?: return MediaSession.MediaItemsWithStartPosition(emptyList(), C.INDEX_UNSET, C.TIME_UNSET)
+        grantArtworkAccess(controller, restored.mediaItems)
+        return MediaSession.MediaItemsWithStartPosition(restored.mediaItems, 0, restored.startPositionMs)
+    }
+
+    /**
+     * Rehydrates the saved playlist when the service is opened by the app again after process death.
+     * It restores metadata and position but deliberately does not prepare or autoplay the item.
+     */
+    private fun restorePersistedQueueOnServiceStart(player: ExoPlayer) {
+        serviceScope.launch {
+            val session = mediaLibrarySession ?: return@launch
+            val restored = loadPlaybackResumption(session) ?: return@launch
+            mainHandler.post {
+                runCatching {
+                    if (player.mediaItemCount == 0) {
+                        player.setMediaItems(restored.mediaItems, 0, restored.startPositionMs)
+                    }
+                }
+            }
+        }
     }
 
     private fun persistPositions(positions: List<PlaybackPositionJournal.Position>) {
