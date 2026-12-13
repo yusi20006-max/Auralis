@@ -1,10 +1,18 @@
 package com.auralis.app.data.download
 
+import androidx.work.NetworkType
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DownloadPoliciesTest {
+    @Test
+    fun schedulerUsesUnmeteredOnlyWhenWifiOnlyIsEnabled() {
+        assertEquals(NetworkType.UNMETERED, DownloadQueueScheduler.requiredNetworkType(true))
+        assertEquals(NetworkType.CONNECTED, DownloadQueueScheduler.requiredNetworkType(false))
+    }
+
     @Test
     fun retryPolicyIncludesTimeoutRateLimitAndServerErrorsOnly() {
         listOf(408, 425, 429, 500, 502, 503, 599).forEach {
