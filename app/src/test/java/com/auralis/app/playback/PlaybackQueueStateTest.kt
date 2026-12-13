@@ -89,4 +89,45 @@ class PlaybackQueueStateTest {
         assertEquals(listOf("ep-2"), initial.upcomingEpisodeIds)
         assertEquals(listOf("ep-2", "ep-3"), changed.upcomingEpisodeIds)
     }
+
+
+    @Test
+    fun playlistSnapshotStoresCurrentAndOnlyUniqueUpcomingEpisodesInOrder() {
+        val snapshot = PlaybackQueueSnapshot.fromPlaylist(
+            listOf("ep-1", "ep-2", "ep-3", "ep-3", null, ""),
+            currentIndex = 1,
+        )
+
+        assertEquals("ep-2", snapshot.currentEpisodeId)
+        assertEquals(listOf("ep-3"), snapshot.upcomingEpisodeIds)
+    }
+
+    @Test
+    fun playlistSnapshotDoesNotRestoreUpcomingItemsWithoutAValidCurrentEpisode() {
+        val blankCurrent = PlaybackQueueSnapshot.fromPlaylist(
+            listOf("ep-1", "", "ep-3"),
+            currentIndex = 1,
+        )
+        val invalidIndex = PlaybackQueueSnapshot.fromPlaylist(
+            listOf("ep-1", "ep-2"),
+            currentIndex = 4,
+        )
+
+        assertEquals(null, blankCurrent.currentEpisodeId)
+        assertEquals(emptyList<String>(), blankCurrent.upcomingEpisodeIds)
+        assertEquals(null, invalidIndex.currentEpisodeId)
+        assertEquals(emptyList<String>(), invalidIndex.upcomingEpisodeIds)
+    }
+
+    @Test
+    fun normalizedSnapshotExcludesCurrentAndBlankDuplicateIds() {
+        val snapshot = PlaybackQueueSnapshot(
+            currentEpisodeId = "ep-1",
+            upcomingEpisodeIds = listOf("ep-2", "ep-1", "", "ep-2", "ep-3"),
+        ).normalized()
+
+        assertEquals("ep-1", snapshot.currentEpisodeId)
+        assertEquals(listOf("ep-2", "ep-3"), snapshot.upcomingEpisodeIds)
+    }
+
 }
