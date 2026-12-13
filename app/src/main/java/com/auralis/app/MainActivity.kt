@@ -319,7 +319,10 @@ class MainActivity : ComponentActivity() {
         val endedWhileLoaded = hasItem && player.playbackState == Player.STATE_ENDED
         when {
             endedWhileLoaded -> {
-                player.seekToDefaultPosition()
+                // If an item was queued after the previous item had already ended, Play
+                // should continue into that queue instead of replaying the completed item.
+                if (player.hasNextMediaItem()) player.seekToNextMediaItem()
+                else player.seekToDefaultPosition()
                 player.play()
                 hasPlayerError = false
                 playerErrorMessage = null
