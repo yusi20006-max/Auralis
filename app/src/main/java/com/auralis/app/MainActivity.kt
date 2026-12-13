@@ -400,6 +400,9 @@ class MainActivity : ComponentActivity() {
                         }
 
                         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                            hasMediaItem = connected.currentMediaItem != null
+                            PlaybackAccessPolicy.decodeEpisodeId(connected.currentMediaItem?.mediaId)
+                                .let(libraryRepository::setCurrentEpisode)
                             refreshUpcomingQueue(connected)
                         }
 
