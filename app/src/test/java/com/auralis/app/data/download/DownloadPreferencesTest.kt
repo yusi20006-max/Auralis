@@ -20,11 +20,18 @@ class DownloadPreferencesTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        context.getSharedPreferences("auralis_download_preferences", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         preferences = DownloadPreferences(context)
-        preferences.setMaxConcurrentDownloads(1)
-        preferences.setWifiOnly(false)
-        preferences.setAutoResume(true)
-        preferences.setMinimumFreeSpaceBytes(DownloadPreferences.DEFAULT_MIN_FREE_SPACE)
+    }
+
+    @Test
+    fun freshInstallAllowsMobileDataByDefault() {
+        assertFalse(preferences.current.wifiOnly)
+        val persisted = context.getSharedPreferences("auralis_download_preferences", Context.MODE_PRIVATE)
+        assertFalse(persisted.contains("wifi_only"))
     }
 
     @Test

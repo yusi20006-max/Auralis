@@ -31,18 +31,22 @@ import java.util.concurrent.TimeUnit
 object DownloadQueueScheduler {
     private const val UNIQUE_WORK_NAME = "auralis-persistent-download-queue"
 
+    internal fun requiredNetworkType(wifiOnly: Boolean): NetworkType =
+        if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
+
     fun enqueue(context: Context) {
+        val wifiOnly = DownloadPreferences.get(context).current.wifiOnly
         val request = OneTimeWorkRequestBuilder<DownloadQueueWorker>()
             .setConstraints(
                 Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .setRequiredNetworkType(requiredNetworkType(wifiOnly))
                     .build(),
             )
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
         WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
             UNIQUE_WORK_NAME,
-            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            ExistingWorkPolicy.REPLACE,
             request,
         )
     }
