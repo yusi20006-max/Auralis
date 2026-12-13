@@ -243,22 +243,20 @@ class MainActivity : ComponentActivity() {
 
         val existingIndex = (currentIndex + 1 until player.mediaItemCount)
             .firstOrNull { player.getMediaItemAt(it).mediaId == mediaItem.mediaId }
-        if (existingIndex != null) {
+        val message = if (existingIndex != null) {
             if (playNext && existingIndex != currentIndex + 1) {
                 player.moveMediaItem(existingIndex, currentIndex + 1)
+                "برای پخش بعدی تنظیم شد."
             } else {
-                Toast.makeText(this, "این قسمت از قبل در صف است.", Toast.LENGTH_SHORT).show()
+                "این قسمت از قبل در صف است."
             }
         } else {
             val insertionIndex = if (playNext) currentIndex + 1 else player.mediaItemCount
             player.addMediaItem(insertionIndex, mediaItem)
+            if (playNext) "برای پخش بعدی تنظیم شد." else "به انتهای صف پخش افزوده شد."
         }
         refreshUpcomingQueue(player)
-        Toast.makeText(
-            this,
-            if (playNext) "برای پخش بعدی تنظیم شد." else "به انتهای صف پخش افزوده شد.",
-            Toast.LENGTH_SHORT,
-        ).show()
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private fun removeQueuedEpisode(index: Int) {
