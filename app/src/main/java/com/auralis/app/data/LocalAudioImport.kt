@@ -1,6 +1,8 @@
 package com.auralis.app.data
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -8,9 +10,15 @@ import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.io.RandomAccessFile
+import java.security.MessageDigest
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Imports local audio with title, duration and artwork extraction.
@@ -22,10 +30,24 @@ import java.util.Locale
  *
  * Cached under filesDir/artwork/ and exposed via FileProvider for Coil.
  */
+data class FolderImportResult(
+    val imported: List<Episode>,
+    val failedCount: Int,
+    val skippedByLimitCount: Int,
+    val depthLimitReached: Boolean,
+)
+
 object LocalAudioImport {
 
+    private const val MAX_ARTWORK_SOURCE_BYTES = 8 * 1024 * 1024
+    private const val MAX_ARTWORK_OUTPUT_BYTES = 8 * 1024 * 1024
+    private const val MAX_ARTWORK_DIMENSION = 8_192
+    private const val MAX_ARTWORK_PIXELS = 40_000_000L
+    private const val MAX_DECODED_ARTWORK_PIXELS = 4_194_304L
+    private const val MAX_DECODED_ARTWORK_DIMENSION = 2_048
+
     private val audioExtensions = setOf(
-        "mp3", "m4a", "aac", "ogg", "opus", "wav", "flac", "wma", "mp4",
+        "mp3", "m4a", "m4b", "aac", "ogg", "opus", "wav", "flac", "wma", "mp4",
     )
 
     private val coverNames = setOf(
@@ -60,17 +82,28 @@ object LocalAudioImport {
         treeUri: Uri,
         repository: LibraryRepository,
         maxFiles: Int = 200,
-    ): List<Episode> = withContext(Dispatchers.IO) {
-        val root = DocumentFile.fromTreeUri(context, treeUri) ?: return@withContext emptyList()
-        val files = mutableListOf<Pair<DocumentFile, DocumentFile?>>()
-        collectAudioFiles(root, files, maxFiles, parent = null)
-        files.mapNotNull { (doc, parent) ->
+    ): FolderImportResult = withContext(Dispatchers.IO) {
+        val root = DocumentFile.fromTreeUri(context, treeUri)
+            ?: return@withContext FolderImportResult(emptyList(), 0, 0, false)
+        val scan = collectAudioFiles(root, maxFiles.coerceAtLeast(0))
+        val imported = mutableListOf<Episode>()
+        var failedCount = 0
+        for ((doc, parent) in scan.files) {
+            currentCoroutineContext().ensureActive()
             try {
-                importOne(context, doc.uri, repository, parentDir = parent)
+                imported += importOne(context, doc.uri, repository, parentDir = parent)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
-                null
+                failedCount++
             }
         }
+        FolderImportResult(
+            imported = imported,
+            failedCount = failedCount,
+            skippedByLimitCount = (scan.totalAudioFiles - scan.files.size).coerceAtLeast(0),
+            depthLimitReached = scan.depthLimitReached,
+        )
     }
 
     fun isLikelyAudio(name: String?, mimeType: String?): Boolean {
@@ -84,22 +117,49 @@ object LocalAudioImport {
         return ext in audioExtensions
     }
 
-    private fun collectAudioFiles(
+    internal fun isLikelyImage(name: String?, mimeType: String?): Boolean {
+        val mime = mimeType?.lowercase(Locale.US).orEmpty()
+        if (mime.startsWith("image/")) return true
+        val ext = name
+            ?.substringAfterLast('.', missingDelimiterValue = "")
+            ?.lowercase(Locale.US)
+            .orEmpty()
+        return ext in setOf("jpg", "jpeg", "png", "webp", "bmp", "gif")
+    }
+
+    internal data class AudioScanResult(
+        val files: List<Pair<DocumentFile, DocumentFile?>>,
+        val totalAudioFiles: Int,
+        val depthLimitReached: Boolean,
+    )
+
+    internal suspend fun collectAudioFiles(
         dir: DocumentFile,
-        out: MutableList<Pair<DocumentFile, DocumentFile?>>,
         maxFiles: Int,
-        parent: DocumentFile?,
         depth: Int = 0,
-    ) {
-        if (out.size >= maxFiles || depth > 6) return
-        val children = dir.listFiles() ?: return
+    ): AudioScanResult {
+        currentCoroutineContext().ensureActive()
+        if (depth > 6) return AudioScanResult(emptyList(), 0, true)
+        val selected = mutableListOf<Pair<DocumentFile, DocumentFile?>>()
+        var total = 0
+        var depthLimitReached = false
+        val children = dir.listFiles() ?: return AudioScanResult(selected, total, false)
         for (child in children) {
-            if (out.size >= maxFiles) return
+            currentCoroutineContext().ensureActive()
             when {
-                child.isDirectory -> collectAudioFiles(child, out, maxFiles, parent = child, depth = depth + 1)
-                child.isFile && isLikelyAudio(child.name, child.type) -> out.add(child to dir)
+                child.isDirectory -> {
+                    val nested = collectAudioFiles(child, maxFiles - selected.size, depth + 1)
+                    selected.addAll(nested.files)
+                    total += nested.totalAudioFiles
+                    depthLimitReached = depthLimitReached || nested.depthLimitReached
+                }
+                child.isFile && isLikelyAudio(child.name, child.type) -> {
+                    total++
+                    if (selected.size < maxFiles) selected += child to dir
+                }
             }
         }
+        return AudioScanResult(selected, total, depthLimitReached)
     }
 
     private data class LocalMeta(
@@ -196,22 +256,23 @@ object LocalAudioImport {
     }
 
     private fun extractMp4Cover(context: Context, uri: Uri): ByteArray? {
-        val tmp = File(context.cacheDir, "covr_scan_${uri.toString().hashCode()}.tmp")
-        try {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                tmp.outputStream().use { output -> input.copyTo(output) }
-            } ?: return null
-            if (!tmp.exists() || tmp.length() < 16L) return null
-            return RandomAccessFile(tmp, "r").use { raf ->
-                scanCovrAtom(raf) ?: scanCovrLinear(raf)
+        // SAF providers may expose a non-seekable pipe. In that case skip the
+        // manual atom scan rather than copying an arbitrarily large audio file.
+        return try {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+                // statSize is -1 for pipe-backed/non-seekable SAF descriptors.
+                // Reopen the live descriptor through procfs only when it is a
+                // regular seekable file descriptor.
+                if (descriptor.statSize < 16L) {
+                    null
+                } else {
+                    RandomAccessFile("/proc/self/fd/${descriptor.fd}", "r").use { raf ->
+                        scanCovrAtom(raf) ?: scanCovrLinear(raf)
+                    }
+                }
             }
         } catch (_: Exception) {
-            return null
-        } finally {
-            try {
-                tmp.delete()
-            } catch (_: Exception) {
-            }
+            null
         }
     }
 
@@ -383,39 +444,114 @@ object LocalAudioImport {
             ?: DocumentFile.fromSingleUri(context, audioUri)?.parentFile
             ?: return null
         val children = dir.listFiles() ?: return null
-        val byName = children.firstOrNull { child ->
+        val audioName = queryDisplayName(context, audioUri)
+            ?.substringBeforeLast('.', missingDelimiterValue = "")
+            ?.takeIf { it.isNotBlank() }
+        val matchingEpisodeImage = audioName?.let { baseName ->
+            children.firstOrNull { child ->
+                child.isFile &&
+                    isLikelyImage(child.name, child.type) &&
+                    child.name?.substringBeforeLast('.', missingDelimiterValue = "")
+                        ?.equals(baseName, ignoreCase = true) == true
+            }
+        }
+        if (matchingEpisodeImage != null) {
+            copyCoverDocument(context, audioUri, matchingEpisodeImage)?.let { return it }
+        }
+        val namedCover = children.firstOrNull { child ->
             child.isFile && child.name?.lowercase(Locale.US) in coverNames
         }
-        if (byName != null) return copyCoverDocument(context, audioUri, byName)
-        val anyImage = children.firstOrNull { child ->
-            if (!child.isFile) return@firstOrNull false
-            val n = child.name?.lowercase(Locale.US).orEmpty()
-            val mime = child.type?.lowercase(Locale.US).orEmpty()
-            mime.startsWith("image/") ||
-                n.endsWith(".jpg") || n.endsWith(".jpeg") ||
-                n.endsWith(".png") || n.endsWith(".webp") || n.endsWith(".bmp")
-        }
-        return anyImage?.let { copyCoverDocument(context, audioUri, it) }
+        return namedCover?.let { copyCoverDocument(context, audioUri, it) }
     }
 
     private fun copyCoverDocument(context: Context, sourceUri: Uri, cover: DocumentFile): Uri? {
         return try {
             context.contentResolver.openInputStream(cover.uri)?.use { input ->
-                val bytes = input.readBytes()
-                if (bytes.isEmpty()) null else persistArtworkBytes(context, sourceUri, bytes)
+                val bytes = readBoundedArtwork(input) ?: return null
+                persistArtworkBytes(context, sourceUri, bytes)
             }
         } catch (_: Exception) {
             null
         }
     }
 
+    internal fun readBoundedArtwork(
+        input: InputStream,
+        maxBytes: Int = MAX_ARTWORK_SOURCE_BYTES,
+    ): ByteArray? {
+        if (maxBytes <= 0) return null
+        val output = ByteArrayOutputStream(minOf(maxBytes, 16 * 1024))
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (count == 0) {
+                val single = input.read()
+                if (single < 0) break
+                if (total == maxBytes) return null
+                output.write(single)
+                total++
+                continue
+            }
+            if (total + count > maxBytes) return null
+            output.write(buffer, 0, count)
+            total += count
+        }
+        return output.toByteArray().takeIf { it.isNotEmpty() }
+    }
+
+    internal fun artworkFileName(sourceUri: Uri, extension: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(sourceUri.toString().toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+        return "$digest.$extension"
+    }
+
+    internal fun normalizeArtwork(bytes: ByteArray): ByteArray? {
+        if (bytes.isEmpty() || bytes.size > MAX_ARTWORK_SOURCE_BYTES) return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val width = bounds.outWidth
+        val height = bounds.outHeight
+        if (width <= 0 || height <= 0 ||
+            width > MAX_ARTWORK_DIMENSION || height > MAX_ARTWORK_DIMENSION ||
+            width.toLong() * height.toLong() > MAX_ARTWORK_PIXELS
+        ) return null
+
+        var sampleSize = 1
+        while (
+            (width.toLong() / sampleSize) * (height.toLong() / sampleSize) > MAX_DECODED_ARTWORK_PIXELS ||
+            maxOf(width / sampleSize, height / sampleSize) > MAX_DECODED_ARTWORK_DIMENSION
+        ) {
+            sampleSize *= 2
+        }
+        val bitmap = BitmapFactory.decodeByteArray(
+            bytes,
+            0,
+            bytes.size,
+            BitmapFactory.Options().apply { inSampleSize = sampleSize },
+        ) ?: return null
+        return try {
+            ByteArrayOutputStream().use { output ->
+                val format = if (bitmap.hasAlpha()) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+                if (!bitmap.compress(format, 88, output)) return null
+                output.toByteArray().takeIf {
+                    it.isNotEmpty() && it.size <= MAX_ARTWORK_OUTPUT_BYTES
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     private fun persistArtworkBytes(context: Context, sourceUri: Uri, bytes: ByteArray): Uri? {
         return try {
+            val normalized = normalizeArtwork(bytes) ?: return null
             val dir = File(context.filesDir, "artwork").apply { mkdirs() }
-            val safe = Integer.toHexString(sourceUri.toString().hashCode())
-            val ext = sniffImageExtension(bytes)
-            val file = File(dir, "$safe.$ext")
-            file.outputStream().use { it.write(bytes) }
+            val ext = sniffImageExtension(normalized)
+            val file = File(dir, artworkFileName(sourceUri, ext))
+            file.outputStream().use { it.write(normalized) }
             // Never expose app-private artwork as file://. If FileProvider is
             // unavailable or misconfigured, omit artwork rather than publish an
             // inaccessible URI to Android Auto or another media controller.

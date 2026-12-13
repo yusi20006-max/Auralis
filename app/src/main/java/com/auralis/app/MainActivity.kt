@@ -8,6 +8,7 @@ import android.net.NetworkCapabilities
 import com.auralis.app.data.LocalAudioImport
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -154,13 +155,18 @@ class MainActivity : ComponentActivity() {
             )
         } catch (_: Exception) { }
         lifecycleScope.launch {
-            val imported = withContext(Dispatchers.IO) {
-                LocalAudioImport.importTree(this@MainActivity, treeUri, libraryRepository)
+            val result = LocalAudioImport.importTree(this@MainActivity, treeUri, libraryRepository)
+            result.imported.firstOrNull()?.let { first ->
+                libraryRepository.setCurrentEpisode(first.id)
+                playEpisode(first)
             }
-            if (imported.isNotEmpty()) {
-                libraryRepository.setCurrentEpisode(imported.first().id)
-                playEpisode(imported.first())
+            val message = buildString {
+                append("واردسازی: ${result.imported.size} موفق")
+                if (result.failedCount > 0) append("، ${result.failedCount} ناموفق")
+                if (result.skippedByLimitCount > 0) append("، ${result.skippedByLimitCount} فایل به‌دلیل سقف ۲۰۰تایی باقی ماند")
+                if (result.depthLimitReached) append("، بخشی از پوشه‌های عمیق‌تر بررسی نشد")
             }
+            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
         }
     }
 
