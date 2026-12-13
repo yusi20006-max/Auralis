@@ -1,6 +1,7 @@
 package com.auralis.app.data
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -259,9 +260,16 @@ object LocalAudioImport {
         // manual atom scan rather than copying an arbitrarily large audio file.
         return try {
             context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
-                val raf = RandomAccessFile(descriptor.fileDescriptor, "r")
-                if (raf.length() < 16L) null
-                else scanCovrAtom(raf) ?: scanCovrLinear(raf)
+                // statSize is -1 for pipe-backed/non-seekable SAF descriptors.
+                // Reopen the live descriptor through procfs only when it is a
+                // regular seekable file descriptor.
+                if (descriptor.statSize < 16L) {
+                    null
+                } else {
+                    RandomAccessFile("/proc/self/fd/${descriptor.fd}", "r").use { raf ->
+                        scanCovrAtom(raf) ?: scanCovrLinear(raf)
+                    }
+                }
             }
         } catch (_: Exception) {
             null
