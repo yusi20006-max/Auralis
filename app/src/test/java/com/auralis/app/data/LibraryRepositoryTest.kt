@@ -1066,6 +1066,81 @@ class LibraryRepositoryTest {
         assertEquals(1, members.size)
     }
 
+    @Test
+    fun unknownLengthTransferPersistsBytesWhileDownloadIsStillActive() = runBlocking {
+        val taskDao = database.downloadTaskDao()
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val completedUri = Uri.parse("content://test/progress-download")
+        val store = object : DownloadStore {
+            override fun hasLocalCopy(identity: DownloadIdentity): Boolean = false
+            override fun uriForIdentity(identity: DownloadIdentity): Uri? = null
+            override fun cancel(identity: DownloadIdentity) = Unit
+            override fun download(
+                identity: DownloadIdentity,
+                url: String,
+                expectedSizeBytes: Long?,
+                expectedSha256: String?,
+                onProgress: ((Float) -> Unit)?,
+            ): Uri = error("The byte-progress API should be used")
+            override fun downloadWithProgress(
+                identity: DownloadIdentity,
+                url: String,
+                expectedSizeBytes: Long?,
+                expectedSha256: String?,
+                onTransferProgress: (com.auralis.app.data.download.DownloadTransferProgress) -> Unit,
+            ): Uri {
+                onTransferProgress(
+                    com.auralis.app.data.download.DownloadTransferProgress(
+                        bytesDownloaded = 256L * 1024L,
+                        totalBytes = null,
+                    ),
+                )
+                started.countDown()
+                if (!release.await(5, TimeUnit.SECONDS)) throw IOException("Timed out waiting for test release")
+                onTransferProgress(
+                    com.auralis.app.data.download.DownloadTransferProgress(
+                        bytesDownloaded = 512L * 1024L,
+                        totalBytes = null,
+                    ),
+                )
+                return completedUri
+            }
+            override fun completedBytes(identity: DownloadIdentity): Long = 512L * 1024L
+            override fun deleteExact(identity: DownloadIdentity): Boolean = true
+        }
+        val testRepository = LibraryRepository(
+            database.episodeDao(),
+            store,
+            repositoryScope,
+            taskDao,
+        )
+        val queued = testRepository.enqueueDownload(sampleEpisode, samplePodcast)!!
+        val transfer = async(Dispatchers.IO) { testRepository.downloadPersistedTask(queued) }
+
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            val inFlight = kotlinx.coroutines.withTimeout(5_000L) {
+                taskDao.observeAll().first { tasks ->
+                    tasks.any {
+                        it.sourceId == queued.sourceId &&
+                            it.remoteId == queued.remoteId &&
+                            it.status == DownloadTaskStatus.DOWNLOADING &&
+                            it.bytesDownloaded == 256L * 1024L
+                    }
+                }.first { it.sourceId == queued.sourceId && it.remoteId == queued.remoteId }
+            }
+            assertNull(inFlight.totalBytes)
+        } finally {
+            release.countDown()
+        }
+
+        transfer.await()
+        val completed = taskDao.getByIdentity(queued.sourceId, queued.remoteId)
+        assertEquals(DownloadTaskStatus.COMPLETED, completed?.status)
+        assertEquals(512L * 1024L, completed?.bytesDownloaded)
+    }
+
     private class RecordingDownloadStore(
         val started: CountDownLatch? = null,
         val release: CountDownLatch? = null,
