@@ -579,6 +579,8 @@ class MainActivity : ComponentActivity() {
                                     playEpisode(episode)
                                     showNowPlaying = true
                                 },
+                                onQueueEpisode = { episode -> enqueueEpisode(episode) },
+                                onPlayNextEpisode = { episode -> enqueueEpisode(episode, playNext = true) },
                                 onAddToLibrary = { identity ->
                                     lifecycleScope.launch {
                                         libraryRepository.addDownloadedTaskToLibrary(identity)
@@ -782,7 +784,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         AuralisDestination.Profile -> {
                                             ProfileScreen(
-                                                episodeCount = episodes.size,
+                                                episodeCount = libraryEpisodes.size,
                                                 versionName = BuildConfig.VERSION_NAME,
                                                 versionCode = BuildConfig.VERSION_CODE,
                                                 onOpenSettings = { showSettings = true },
