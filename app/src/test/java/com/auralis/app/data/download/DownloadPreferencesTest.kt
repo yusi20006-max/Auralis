@@ -25,9 +25,6 @@ class DownloadPreferencesTest {
             .clear()
             .commit()
         preferences = DownloadPreferences(context)
-        preferences.setMaxConcurrentDownloads(1)
-        preferences.setAutoResume(true)
-        preferences.setMinimumFreeSpaceBytes(DownloadPreferences.DEFAULT_MIN_FREE_SPACE)
     }
 
     @Test
