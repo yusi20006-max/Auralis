@@ -3,7 +3,7 @@ package com.auralis.app
 import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
 import com.auralis.app.playback.PlaybackAccessPolicy
 import com.auralis.app.playback.PlaybackPositionJournal
-import com.auralis.app.playback.PlaybackQueueState
+import com.auralis.app.playback.PlaybackQueueSnapshot
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -366,21 +366,15 @@ class PlaybackService : MediaLibraryService() {
         PlaybackAccessPolicy.decodeEpisodeId(player.currentMediaItem?.mediaId)
 
     private fun persistPlaybackQueue(player: Player) {
-        val currentIndex = player.currentMediaItemIndex
-        val currentId = currentEpisodeId(player)
-        val upcomingIds = if (currentIndex >= 0) {
-            (currentIndex + 1 until player.mediaItemCount)
-                .mapNotNull { index ->
-                    PlaybackAccessPolicy.decodeEpisodeId(player.getMediaItemAt(index).mediaId)
-                }
-        } else {
-            emptyList()
+        val mediaIds = (0 until player.mediaItemCount).map { index ->
+            PlaybackAccessPolicy.decodeEpisodeId(player.getMediaItemAt(index).mediaId)
         }
-        val normalized = PlaybackQueueState(upcomingIds).normalize(currentId)
+        val snapshot = PlaybackQueueSnapshot.fromPlaylist(mediaIds, player.currentMediaItemIndex)
         playbackQueuePreferences.edit().apply {
+            val currentId = snapshot.currentEpisodeId
             if (currentId == null) remove(KEY_CURRENT_EPISODE_ID)
             else putString(KEY_CURRENT_EPISODE_ID, currentId)
-            putString(KEY_UPCOMING_EPISODE_IDS, normalized.upcomingEpisodeIds.joinToString("\n"))
+            putString(KEY_UPCOMING_EPISODE_IDS, snapshot.upcomingEpisodeIds.joinToString("\n"))
         }.apply()
     }
 
