@@ -892,12 +892,17 @@ class LibraryRepositoryTest {
     }
 
     @Test
-    fun streamResolveDoesNotCreatePermanentLibraryMembership() = runBlocking {
+    fun streamResolvePersistsPlayableRowWithoutLibraryMembership() = runBlocking {
         val resolved = repository.addOrGetStreamEpisode(sampleEpisode, samplePodcast)
 
         assertEquals(CatalogConfig.SOURCE_ID, resolved.sourceId)
         assertEquals(sampleEpisode.id, resolved.remoteId)
-        assertEquals(0, database.episodeDao().observeAll().first().size)
+        val stored = database.episodeDao().getById(resolved.id)
+        assertNotNull(stored)
+        assertFalse(stored?.isInLibrary ?: true)
+        assertEquals(1, database.episodeDao().observeAll().first().size)
+        repository.episodes.first { rows -> rows.any { it.id == resolved.id } }
+        assertTrue(repository.libraryEpisodes.first().isEmpty())
     }
 
     @Test
