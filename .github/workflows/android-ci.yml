@@ -2,9 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [main, "feat/**", "feature/**", "test/**"]
+    branches: [main, "feat/**", "feature/**", "test/**", "debug/**"]
   pull_request:
-    branches: [main, "feat/**", "feature/**"]
+    branches: [main, "feat/**", "feature/**", "debug/**"]
   workflow_dispatch:
     inputs:
       loopback_catalog_url:
@@ -50,8 +50,65 @@ jobs:
       - name: Install brand launcher icons
         run: sh scripts/install-brand-icons.sh
 
-      - name: Run unit tests
-        run: gradle --no-daemon :app:testDebugUnitTest --continue
+      - name: Run unit tests with diagnostics
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p ci-diagnostics
+          {
+            echo "=== Runner baseline ==="
+            date -u
+            uname -a
+            nproc
+            free -h
+            df -h "$GITHUB_WORKSPACE"
+            echo "=== cgroup memory ==="
+            for file in /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events; do
+              if [ -r "$file" ]; then echo "--- $file"; cat "$file"; fi
+            done
+          } | tee ci-diagnostics/runner-baseline.log
+
+          cat > ci-diagnostics/test-logging.init.gradle <<'GRADLE'
+          allprojects {
+              tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+                  testLogging {
+                      events "started", "passed", "skipped", "failed"
+                      exceptionFormat "full"
+                      showStandardStreams = false
+                  }
+                  beforeTest { descriptor ->
+                      println("CI_TEST_STARTED class=${descriptor.className} test=${descriptor.name} at=${new Date().format("yyyy-MM-dd'T'HH:mm:ss.SSSXXX")}")
+                  }
+                  afterTest { descriptor, result ->
+                      println("CI_TEST_FINISHED class=${descriptor.className} test=${descriptor.name} result=${result.resultType} duration_ms=${result.endTime - result.startTime}")
+                  }
+              }
+          }
+          GRADLE
+
+          (
+            while true; do
+              {
+                echo "=== SAMPLE $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
+                free -b
+                for file in /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events; do
+                  if [ -r "$file" ]; then echo "--- $file"; cat "$file"; fi
+                done
+                ps -eo pid,ppid,stat,%cpu,%mem,rss,etime,args --sort=-%cpu | head -n 16
+              } >> ci-diagnostics/resource-samples.log 2>&1
+              sleep 15
+            done
+          ) &
+          SAMPLER_PID=$!
+          cleanup() {
+            kill "$SAMPLER_PID" 2>/dev/null || true
+            wait "$SAMPLER_PID" 2>/dev/null || true
+            echo "=== Test step finished: $(date -u +%Y-%m-%dT%H:%M:%SZ) ===" | tee -a ci-diagnostics/test-command.log
+          }
+          trap cleanup EXIT
+
+          echo "Starting Gradle unit tests at $(date -u +%Y-%m-%dT%H:%M:%SZ)" | tee ci-diagnostics/test-command.log
+          gradle --no-daemon --console=plain -I ci-diagnostics/test-logging.init.gradle :app:testDebugUnitTest --continue 2>&1 | tee -a ci-diagnostics/test-command.log
 
       - name: Validate loopback Catalog debug override
         run: gradle --no-daemon -PauralisCatalogUrl=http://127.0.0.1:8766/catalog.json :app:compileDebugKotlin
@@ -70,6 +127,15 @@ jobs:
           path: app/build/reports/tests/
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Upload CI diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auralis-ci-diagnostics
+          path: ci-diagnostics/
+          if-no-files-found: warn
+          retention-days: 14
 
   build-apks:
     name: Build APKs
