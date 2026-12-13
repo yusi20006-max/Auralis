@@ -54,6 +54,7 @@ fun AuralisMiniPlayer(
     onPlayPause: () -> Unit,
     modifier: Modifier = Modifier,
     artworkUri: Uri? = null,
+    artworkData: ByteArray? = null,
 ) {
     val stateLabel = miniPlayerStateLabel(state)
     val labelColor = if (state == MiniPlayerUiState.ERROR) {
@@ -80,11 +81,12 @@ fun AuralisMiniPlayer(
         ) {
             AuralisArtworkContainer(
                 modifier = Modifier.size(AuralisSpacing.Artwork),
-                contentDescription = if (artworkUri != null) "تصویر جلد" else "جلد تصویری برای این فایل موجود نیست",
+                contentDescription = if (artworkData != null || artworkUri != null) "تصویر جلد" else "جلد تصویری برای این فایل موجود نیست",
             ) {
-                if (artworkUri != null) {
+                val artworkModel = artworkData ?: artworkUri
+                if (artworkModel != null) {
                     AsyncImage(
-                        model = artworkUri,
+                        model = artworkModel,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
