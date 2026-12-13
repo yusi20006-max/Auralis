@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilledIconButton
@@ -89,6 +87,7 @@ fun NowPlayingScreen(
     if (showQueueDialog) {
         FullScreenPlaybackQueue(
             currentEpisode = episode,
+            currentArtworkData = artworkData,
             upcomingEpisodes = upcomingEpisodes,
             onClose = { showQueueDialog = false },
             onPlay = { index ->
@@ -387,6 +386,7 @@ fun NowPlayingScreen(
 @Composable
 private fun FullScreenPlaybackQueue(
     currentEpisode: Episode?,
+    currentArtworkData: ByteArray?,
     upcomingEpisodes: List<Episode>,
     onClose: () -> Unit,
     onPlay: (Int) -> Unit,
@@ -445,9 +445,10 @@ private fun FullScreenPlaybackQueue(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (currentEpisode?.artworkUri != null) {
+                    val currentArtwork = currentArtworkData ?: currentEpisode?.artworkUri
+                    if (currentArtwork != null) {
                         AsyncImage(
-                            model = currentEpisode.artworkUri,
+                            model = currentArtwork,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
@@ -492,7 +493,7 @@ private fun FullScreenPlaybackQueue(
 
         if (upcomingEpisodes.isEmpty()) {
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -503,7 +504,7 @@ private fun FullScreenPlaybackQueue(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {
                 itemsIndexed(upcomingEpisodes, key = { _, item -> item.id }) { index, queued ->
