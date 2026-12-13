@@ -457,6 +457,9 @@ class PlaybackService : MediaLibraryService() {
                 runCatching {
                     if (player.mediaItemCount == 0) {
                         player.setMediaItems(restored.mediaItems, 0, restored.startPositionMs)
+                        // Prepare without autoplay so app, notification and Android Auto controls
+                        // can resume the restored current item using the normal play command.
+                        player.prepare()
                     }
                 }
             }
