@@ -15,6 +15,7 @@ import com.auralis.app.data.download.DownloadCancelledException
 import com.auralis.app.data.download.DownloadPausedException
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadStore
+import com.auralis.app.data.download.DownloadTransferProgress
 import com.auralis.app.data.download.PrivateDownloadStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -966,16 +968,29 @@ class LibraryRepositoryTest {
         val firstTask = async(Dispatchers.IO) { testRepository.downloadEpisodeOffline(first, sampleEpisode, samplePodcast) }
         val secondTask = async(Dispatchers.IO) { testRepository.downloadEpisodeOffline(second, sampleEpisode, samplePodcast) }
 
-        assertTrue("both source identities should enter download concurrently", store.started!!.await(5, TimeUnit.SECONDS))
-        val active = testRepository.downloadingIdentities.first { it.contains(first) && it.contains(second) }
-        assertEquals(setOf(first, second), active)
-        val progress = testRepository.downloadProgress.first { it[first] == 0.25f && it[second] == 0.75f }
-        assertEquals(0.25f, progress[first]!!, 0.001f)
-        assertEquals(0.75f, progress[second]!!, 0.001f)
+        try {
+            assertTrue(
+                "both source identities should enter download concurrently",
+                store.started!!.await(5, TimeUnit.SECONDS),
+            )
+            val active = withTimeout(5_000) {
+                testRepository.downloadingIdentities.first { it.contains(first) && it.contains(second) }
+            }
+            assertEquals(setOf(first, second), active)
+            val progress = withTimeout(5_000) {
+                testRepository.downloadProgress.first {
+                    it[first] == 0.25f && it[second] == 0.75f
+                }
+            }
+            assertEquals(0.25f, progress[first]!!, 0.001f)
+            assertEquals(0.75f, progress[second]!!, 0.001f)
+        } finally {
+            // Always release the fake transfers, including when a bounded assertion fails.
+            store.release!!.countDown()
+        }
 
-        store.release!!.countDown()
-        val firstEpisode = firstTask.await()
-        val secondEpisode = secondTask.await()
+        val firstEpisode = withTimeout(5_000) { firstTask.await() }
+        val secondEpisode = withTimeout(5_000) { secondTask.await() }
         assertEquals(first.sourceId, firstEpisode?.sourceId)
         assertEquals(second.sourceId, secondEpisode?.sourceId)
         assertEquals(2, store.totalCalls.get())
@@ -1215,6 +1230,26 @@ class LibraryRepositoryTest {
             onProgress?.invoke(1f)
             return uriForIdentity(identity)!!
         }
+        override fun downloadWithProgress(
+            identity: DownloadIdentity,
+            url: String,
+            expectedSizeBytes: Long?,
+            expectedSha256: String?,
+            onTransferProgress: (DownloadTransferProgress) -> Unit,
+        ): Uri = download(
+            identity = identity,
+            url = url,
+            expectedSizeBytes = expectedSizeBytes,
+            expectedSha256 = expectedSha256,
+        ) { fraction ->
+            onTransferProgress(
+                DownloadTransferProgress(
+                    bytesDownloaded = (fraction * 100).toLong(),
+                    totalBytes = 100L,
+                ),
+            )
+        }
+
         override fun deleteExact(identity: DownloadIdentity): Boolean {
             completed.remove(identity)
             return true
