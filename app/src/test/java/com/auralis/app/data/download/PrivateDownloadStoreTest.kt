@@ -160,6 +160,16 @@ class PrivateDownloadStoreTest {
     }
 
     @Test
+    fun availableBytesFailsClosedWhenStorageProbeThrows() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val unavailableStore = PrivateDownloadStore(context) {
+            throw IllegalStateException("storage probe unavailable")
+        }
+
+        assertEquals(0L, unavailableStore.availableBytes())
+    }
+
+    @Test
     fun sameRemoteIdDifferentSourcesUseDistinctFiles() {
         val remoteId = "shared-remote-${System.nanoTime()}"
         val catalogFile = store.fileForIdentity("catalog:auralis", remoteId)
