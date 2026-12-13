@@ -9,12 +9,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilledIconButton
@@ -25,6 +29,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,8 +71,12 @@ fun NowPlayingScreen(
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onClose: () -> Unit,
+    upcomingEpisodes: List<Episode> = emptyList(),
+    onQueueRemove: (Int) -> Unit = {},
+    onQueueMove: (Int, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
+    var showQueueDialog by remember { mutableStateOf(false) }
     val title = episode?.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان"
     val progress = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f
 
@@ -334,6 +346,67 @@ fun NowPlayingScreen(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(AuralisSpacing.X2))
+        TextButton(
+            onClick = { showQueueDialog = true },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = "نمایش صف پخش، ${upcomingEpisodes.size} قسمت بعدی" },
+        ) {
+            Text("صف پخش (${upcomingEpisodes.size})", color = AuralisColors.AccentCyan)
+        }
+    }
+
+    if (showQueueDialog) {
+        AlertDialog(
+            onDismissRequest = { showQueueDialog = false },
+            title = { Text("صف پخش") },
+            text = {
+                if (upcomingEpisodes.isEmpty()) {
+                    Text("قسمتی برای پخش بعدی در صف نیست.")
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                        itemsIndexed(upcomingEpisodes, key = { _, queued -> queued.id }) { index, queued ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = AuralisSpacing.X1),
+                            ) {
+                                Text(
+                                    text = queued.title,
+                                    color = AuralisColors.TextPrimary,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = queued.podcastName,
+                                    color = AuralisColors.TextTertiary,
+                                    fontSize = AuralisTypeScale.Caption,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                                    TextButton(
+                                        onClick = { onQueueMove(index, index - 1) },
+                                        enabled = index > 0,
+                                    ) { Text("بالا") }
+                                    TextButton(
+                                        onClick = { onQueueMove(index, index + 1) },
+                                        enabled = index < upcomingEpisodes.lastIndex,
+                                    ) { Text("پایین") }
+                                    TextButton(
+                                        onClick = { onQueueRemove(index) },
+                                    ) { Text("حذف", color = AuralisColors.Error) }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showQueueDialog = false }) { Text("بستن") }
+            },
+        )
     }
 }
 
