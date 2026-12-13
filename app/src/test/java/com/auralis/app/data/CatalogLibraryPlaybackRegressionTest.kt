@@ -88,10 +88,16 @@ class CatalogLibraryPlaybackRegressionTest {
         assertTrue(catalog.observePodcasts().first().any { it.id == podcast.id })
         assertTrue(catalog.observeEpisodes(podcast.id).first().any { it.id == catalogEpisode.id })
 
-        // Resolving a stream item for Play must not insert a Room row or Library member.
+        // Queue restoration needs a durable row, but resolving a stream item must not
+        // create Library membership.
         val streamEpisode = library.addOrGetStreamEpisode(catalogEpisode, podcast)
         assertEquals(CatalogConfig.SOURCE_ID, streamEpisode.sourceId)
-        assertTrue(database.episodeDao().observeAll().first().isEmpty())
+        assertEquals(catalogEpisode.id, streamEpisode.remoteId)
+        val streamRow = database.episodeDao().getById(streamEpisode.id)
+        assertNotNull(streamRow)
+        assertFalse(streamRow?.isInLibrary ?: true)
+        assertEquals(1, database.episodeDao().observeAll().first().size)
+        library.episodes.first { rows -> rows.any { it.id == streamEpisode.id } }
         assertTrue(library.libraryEpisodes.first().isEmpty())
         val streamUri = LocalUriAccess.resolvePlayableUri(context, streamEpisode)
         assertEquals(catalogEpisode.audioUrl, streamUri?.toString())
