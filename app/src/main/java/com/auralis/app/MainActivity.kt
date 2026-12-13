@@ -229,6 +229,7 @@ class MainActivity : ComponentActivity() {
         val mediaItem = mediaItemForEpisode(episode) ?: return
         if (player.currentMediaItem == null || player.currentMediaItemIndex < 0) {
             playEpisode(episode)
+            showNowPlaying = true
             return
         }
 
