@@ -114,40 +114,48 @@ class LibraryRepository internal constructor(
         return dao.getOrInsertLocalEpisode(EpisodeEntity.from(candidate)).toEpisode()
     }
 
-    fun addOrGetStreamEpisode(
+    /**
+     * Resolves and durably stores a playable catalog episode without adding Library membership.
+     * Playback queue restoration is ID-based, so every queued catalog item must have a Room row.
+     */
+    suspend fun addOrGetStreamEpisode(
         catalogEpisode: CatalogEpisode,
         podcast: CatalogPodcast?,
-    ): Episode {
+    ): Episode = withContext(Dispatchers.IO) {
         val sourceId = CatalogConfig.SOURCE_ID
         val remoteId = catalogEpisode.id
+        val identity = DownloadIdentity(sourceId, remoteId)
         val resolvedUrl = CatalogConfig.resolveAudioUrl(catalogEpisode.audioUrl)
+        val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
 
-        val existing = episodes.value.find {
-            it.sourceId == sourceId && it.remoteId == remoteId
-        }
-        if (existing != null) {
-            val privateUri = downloadStore.uriForIdentity(DownloadIdentity(sourceId, remoteId))
-            if (privateUri != null && existing.localUri == null) {
-                scope.launch { dao.updateLocalUri(existing.id, privateUri.toString()) }
-                return existing.copy(localUri = privateUri, audioUrl = resolvedUrl)
+        mutex.withLock {
+            val privateUri = downloadStore.uriForIdentity(identity)
+            val existing = dao.getBySourceAndRemoteId(sourceId, remoteId)
+            if (existing != null) {
+                val updated = existing.copy(
+                    audioUrl = resolvedUrl,
+                    localUri = privateUri?.toString() ?: existing.localUri,
+                )
+                if (updated != existing) dao.upsert(updated)
+                return@withLock updated.toEpisode()
             }
-            return existing.copy(audioUrl = resolvedUrl)
-        }
 
-        val privateUri = downloadStore.uriForIdentity(DownloadIdentity(sourceId, remoteId))
-        return Episode(
-            id = UUID.randomUUID().toString(),
-            title = catalogEpisode.title,
-            podcastName = podcast?.title ?: "Auralis",
-            description = catalogEpisode.description,
-            durationMs = catalogEpisode.durationMs,
-            remoteId = remoteId,
-            audioUrl = resolvedUrl,
-            localUri = privateUri,
-            isAiGenerated = catalogEpisode.isAiGenerated,
-            sourceId = sourceId,
-            isInLibrary = false,
-        )
+            val episode = Episode(
+                id = UUID.randomUUID().toString(),
+                title = catalogEpisode.title,
+                podcastName = podcast?.title ?: "Auralis",
+                description = catalogEpisode.description,
+                durationMs = catalogEpisode.durationMs,
+                remoteId = remoteId,
+                audioUrl = resolvedUrl,
+                localUri = privateUri,
+                isAiGenerated = catalogEpisode.isAiGenerated,
+                sourceId = sourceId,
+                isInLibrary = false,
+            )
+            dao.upsert(EpisodeEntity.from(episode))
+            episode
+        }
     }
 
     suspend fun addToLibrary(
