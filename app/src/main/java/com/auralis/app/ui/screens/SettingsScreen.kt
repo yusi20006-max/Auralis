@@ -127,7 +127,7 @@ fun SettingsScreen(
                 }
                 SettingsToggleRow(
                     title = "فقط Wi-Fi",
-                    subtitle = "در حالت خاموش، استفاده از داده همراه مجاز است",
+                    subtitle = "در حالت خاموش، داده همراه مجاز است و ممکن است هزینه داشته باشد",
                     checked = downloadSettings.wifiOnly,
                     onCheckedChange = onWifiOnlyChange,
                 )
