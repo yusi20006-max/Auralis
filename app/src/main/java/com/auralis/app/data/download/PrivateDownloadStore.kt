@@ -180,10 +180,10 @@ class PrivateDownloadStore(
         cancelFlags[DownloadIdentity(sourceId, remoteId)]?.set(false)
     }
 
-    fun availableBytes(): Long = availableBytesOverride?.invoke() ?: try {
-        StatFs(root.absolutePath).availableBytes
+    fun availableBytes(): Long = try {
+        availableBytesOverride?.invoke() ?: StatFs(root.absolutePath).availableBytes
     } catch (_: Exception) {
-        Long.MAX_VALUE
+        0L
     }
 
     fun download(
