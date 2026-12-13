@@ -393,7 +393,7 @@ class PlaybackService : MediaLibraryService() {
         val savedCurrent = savedCurrentId
             ?.let { dao.getById(it) }
             ?.takeIf { entity ->
-                entity.playbackUriOrNull()?.let(PlaybackAccessPolicy::isAllowedPlaybackUri) == true
+                entity.playbackUriOrNull()?.let { PlaybackAccessPolicy.isAllowedPlaybackUri(it) } == true
             }
         val resumption = savedCurrent?.let { it to it.lastPositionMs }
             ?: findEpisodeToResume(session)
@@ -405,7 +405,7 @@ class PlaybackService : MediaLibraryService() {
 
         fun addPlayable(entity: EpisodeEntity): MediaItem? {
             val uri = entity.playbackUriOrNull()
-                ?.takeIf(PlaybackAccessPolicy::isAllowedPlaybackUri)
+                ?.takeIf { PlaybackAccessPolicy.isAllowedPlaybackUri(it) }
                 ?: return null
             return entity.toPlayableMediaItem(uri, packageName)
         }
