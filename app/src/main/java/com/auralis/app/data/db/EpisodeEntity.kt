@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.auralis.app.data.Episode
+import com.auralis.app.data.AudioChapterJson
 import android.net.Uri
 
 @Entity(
@@ -25,6 +26,7 @@ data class EpisodeEntity(
     val lastPlayedAt: Long? = null,
     val sourceId: String? = null,
     val isInLibrary: Boolean = true,
+    val chaptersJson: String? = null,
 ) {
     fun toEpisode(): Episode = Episode(
         id = id,
@@ -41,6 +43,7 @@ data class EpisodeEntity(
         lastPlayedAt = lastPlayedAt,
         sourceId = sourceId,
         isInLibrary = isInLibrary,
+        chapters = AudioChapterJson.decode(chaptersJson),
     )
 
     companion object {
@@ -59,6 +62,7 @@ data class EpisodeEntity(
             lastPlayedAt = episode.lastPlayedAt,
             sourceId = episode.sourceId,
             isInLibrary = episode.isInLibrary,
+            chaptersJson = AudioChapterJson.encode(episode.chapters),
         )
     }
 }
