@@ -2,8 +2,7 @@ package com.auralis.app.data
 
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
-import java.io.File
-import java.io.RandomAccessFile
+import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,18 +34,10 @@ class Mp4ChapterParserTest {
             }
         }.toByteArray()
         val fileBytes = atom("moov", atom("udta", atom("chpl", chplPayload)))
-        val file = File.createTempFile("auralis-chapters-", ".m4b")
-        try {
-            file.writeBytes(fileBytes)
-            val parsed = RandomAccessFile(file, "r").use {
-                Mp4ChapterParser.parse(it, 1_050_671L)
-            }
-            assertEquals(6, parsed.size)
-            assertEquals(chapters.map { it.first }, parsed.map { it.startMs })
-            assertEquals(chapters.map { it.second }, parsed.map { it.title })
-        } finally {
-            file.delete()
-        }
+        val parsed = Mp4ChapterParser.parse(ByteArrayInputStream(fileBytes), 1_050_671L)
+        assertEquals(6, parsed.size)
+        assertEquals(chapters.map { it.first }, parsed.map { it.startMs })
+        assertEquals(chapters.map { it.second }, parsed.map { it.title })
     }
 
     @Test
