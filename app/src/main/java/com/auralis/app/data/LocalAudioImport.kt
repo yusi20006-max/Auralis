@@ -267,16 +267,24 @@ object LocalAudioImport {
     private fun extractMp4Chapters(context: Context, uri: Uri, durationMs: Long): List<AudioChapter> {
         if (durationMs <= 0L) return emptyList()
         return try {
-            context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
-                // SAF providers may return a pipe. Chapter atom parsing requires a seekable file.
+            val seekableResult = context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+                // SAF providers may return a pipe with statSize == -1.
                 if (descriptor.statSize < 16L) {
-                    emptyList()
+                    null
                 } else {
                     RandomAccessFile("/proc/self/fd/${descriptor.fd}", "r").use { file ->
                         Mp4ChapterParser.parse(file, durationMs)
                     }
                 }
-            } ?: emptyList()
+            }
+            if (seekableResult != null) {
+                seekableResult
+            } else {
+                // Stream providers (including some cloud document providers) remain supported.
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    Mp4ChapterParser.parse(input, durationMs)
+                } ?: emptyList()
+            }
         } catch (_: Exception) {
             emptyList()
         }
