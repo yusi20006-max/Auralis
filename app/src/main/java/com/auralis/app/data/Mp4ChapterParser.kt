@@ -74,12 +74,12 @@ internal object Mp4ChapterParser {
         val count = file.readUnsignedByte().coerceAtMost(MAX_CHAPTERS)
         val chapters = ArrayList<AudioChapter>(count)
 
-        repeat(count) {
-            if (file.filePointer > end - 9L) return@repeat
+        for (index in 0 until count) {
+            if (file.filePointer > end - 9L) break
             val timestamp100ns = file.readLong()
-            if (timestamp100ns < 0L) return@repeat
-            val titleLength = file.readUnsignedByte().coerceAtMost(MAX_TITLE_BYTES)
-            if (file.filePointer > end - titleLength) return@repeat
+            if (timestamp100ns < 0L) break
+            val titleLength = file.readUnsignedByte()
+            if (titleLength > MAX_TITLE_BYTES || file.filePointer > end - titleLength) break
             val titleBytes = ByteArray(titleLength)
             file.readFully(titleBytes)
             val title = String(titleBytes, StandardCharsets.UTF_8).trim()
