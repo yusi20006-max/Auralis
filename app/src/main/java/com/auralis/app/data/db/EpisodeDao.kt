@@ -129,6 +129,7 @@ interface EpisodeDao {
             val merged = existing.copy(
                 isInLibrary = true,
                 artworkUri = episode.artworkUri ?: existing.artworkUri,
+                chaptersJson = episode.chaptersJson ?: existing.chaptersJson,
                 durationMs = if (existing.durationMs > 0L) existing.durationMs else episode.durationMs,
                 title = if (existing.title.isNotBlank() && existing.title != "اپیزود بدون عنوان") {
                     existing.title
