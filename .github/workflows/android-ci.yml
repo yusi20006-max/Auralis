@@ -2,9 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [main, "feat/**", "feature/**", "test/**"]
+    branches: [main, "feat/**", "feature/**", "test/**", "release/**"]
   pull_request:
-    branches: [main, "feat/**", "feature/**"]
+    branches: [main, "feat/**", "feature/**", "release/**"]
   workflow_dispatch:
     inputs:
       loopback_catalog_url:
@@ -75,6 +75,11 @@ jobs:
     name: Build APKs
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      AURALIS_RELEASE_KEYSTORE_BASE64: ${{ secrets.AURALIS_RELEASE_KEYSTORE_BASE64 }}
+      AURALIS_RELEASE_STORE_PASSWORD: ${{ secrets.AURALIS_RELEASE_STORE_PASSWORD }}
+      AURALIS_RELEASE_KEY_ALIAS: ${{ secrets.AURALIS_RELEASE_KEY_ALIAS }}
+      AURALIS_RELEASE_KEY_PASSWORD: ${{ secrets.AURALIS_RELEASE_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -100,8 +105,34 @@ jobs:
       - name: Install brand launcher icons
         run: sh scripts/install-brand-icons.sh
 
-      - name: Build debug and release APKs
-        run: gradle --no-daemon :app:assembleDebug :app:assembleRelease
+      - name: Configure dedicated release signing (when secrets are available)
+        id: release-signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$AURALIS_RELEASE_KEYSTORE_BASE64" || -z "$AURALIS_RELEASE_STORE_PASSWORD" || -z "$AURALIS_RELEASE_KEY_ALIAS" || -z "$AURALIS_RELEASE_KEY_PASSWORD" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Dedicated release signing secrets are not configured; release APK build is intentionally skipped."
+            exit 0
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/auralis-release.jks"
+          printf '%s' "$AURALIS_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          {
+            printf 'storeFile=%s\n' "$KEYSTORE_PATH"
+            printf 'storePassword=%s\n' "$AURALIS_RELEASE_STORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$AURALIS_RELEASE_KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$AURALIS_RELEASE_KEY_PASSWORD"
+          } > keystore.properties
+          chmod 600 keystore.properties "$KEYSTORE_PATH"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build Debug APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Build signed Release APK
+        if: steps.release-signing.outputs.ready == 'true'
+        run: gradle --no-daemon :app:assembleRelease
 
       - name: Generate release dependency license inventory
         run: gradle --no-daemon :app:generateLicenseReport
@@ -123,7 +154,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload release APK
+      - name: Upload signed Release APK
+        if: steps.release-signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: auralis-release-apk
