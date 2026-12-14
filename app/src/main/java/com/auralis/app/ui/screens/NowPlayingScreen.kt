@@ -538,9 +538,15 @@ private fun FullScreenPlaybackQueue(
                                     .background(AuralisColors.BackgroundDeep),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (queued.artworkUri != null) {
+                                // Episodes from the active podcast can reuse its embedded
+                                // session artwork when the catalog has no separate cover URI.
+                                val queueArtwork = queued.artworkUri ?: currentArtworkData?.takeIf {
+                                    !currentEpisode?.podcastName.isNullOrBlank() &&
+                                        currentEpisode?.podcastName == queued.podcastName
+                                }
+                                if (queueArtwork != null) {
                                     AsyncImage(
-                                        model = queued.artworkUri,
+                                        model = queueArtwork,
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize(),
