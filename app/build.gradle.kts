@@ -24,7 +24,7 @@ licenseReport {
 
 val localCatalogUrlOverride = providers.gradleProperty("auralisCatalogUrl").orNull?.trim()?.takeIf { it.isNotEmpty() }
 if (localCatalogUrlOverride != null) {
-    require(Regex("""^http://(127\.0\.0\.1|localhost):[0-9]{1,5}(/.*)?$""").matches(localCatalogUrlOverride)) {
+    require(Regex("""^http://(127\\.0\\.0\\.1|localhost):[0-9]{1,5}(/.*)?$""").matches(localCatalogUrlOverride)) {
         "auralisCatalogUrl must be an HTTP loopback URL (127.0.0.1 or localhost)"
     }
 }
@@ -41,6 +41,31 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
+val validateReleaseSigning = tasks.register("validateReleaseSigning") {
+    group = "verification"
+    description = "Fails closed unless a dedicated release keystore and credentials are configured."
+    doLast {
+        require(keystorePropertiesFile.isFile) {
+            "Release signing is not configured. Supply keystore.properties locally or configure the protected CI signing secrets."
+        }
+        listOf("storeFile", "storePassword", "keyAlias", "keyPassword").forEach { key ->
+            require(!keystoreProperties.getProperty(key).isNullOrBlank()) {
+                "Release signing configuration is missing required property: $key"
+            }
+        }
+        val configuredStore = rootProject.file(keystoreProperties.getProperty("storeFile"))
+        require(configuredStore.isFile) {
+            "Configured release keystore does not exist: ${configuredStore.absolutePath}"
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "assembleRelease" || name == "bundleRelease") {
+        dependsOn(validateReleaseSigning)
+    }
+}
+
 android {
     namespace = "com.auralis.app"
     compileSdk = 36
@@ -48,8 +73,8 @@ android {
         applicationId = "com.auralis.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 5
+        versionName = "0.4.0"
         vectorDrawables.useSupportLibrary = true
         buildConfigField(
             "String",
@@ -60,21 +85,17 @@ android {
     signingConfigs {
         create("release") {
             if (keystorePropertiesFile.exists()) {
-                storeFile = rootProject.file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
             }
         }
     }
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
         }
         debug {
             applicationIdSuffix = ".debug"
