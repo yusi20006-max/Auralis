@@ -24,7 +24,7 @@ internal object Mp4ChapterParser {
 
     fun parse(file: RandomAccessFile, durationMs: Long): List<AudioChapter> {
         if (durationMs <= 0L || file.length() < 16L) return emptyList()
-        return runCatching {
+        return runCatching<List<AudioChapter>> {
             findChpl(file, 0L, file.length(), 0)?.let { AudioChapterValidation.normalize(it, durationMs) }
                 ?: emptyList()
         }.getOrDefault(emptyList())
@@ -36,7 +36,7 @@ internal object Mp4ChapterParser {
      */
     fun parse(input: InputStream, durationMs: Long): List<AudioChapter> {
         if (durationMs <= 0L) return emptyList()
-        return runCatching {
+        return runCatching<List<AudioChapter>> {
             val stream = BufferedInputStream(input)
             val window = ByteArray(8)
             if (!readFully(stream, window)) return emptyList()
@@ -137,7 +137,7 @@ internal object Mp4ChapterParser {
     private fun parseChplPayload(payload: ByteArray): List<AudioChapter> {
         // FullBox version/flags (4), reserved (4), chapter count (1).
         if (payload.size < 9) return emptyList()
-        return runCatching {
+        return runCatching<List<AudioChapter>> {
             DataInputStream(ByteArrayInputStream(payload)).use { input ->
                 val versionAndFlags = input.readInt()
                 val version = (versionAndFlags ushr 24) and 0xff
