@@ -20,15 +20,6 @@
       "isAiGenerated": false,
       "episodeCount": 5,
       "category": "ادبیات / داستان"
-    },
-    {
-      "id": "spotify-fahrenheit-451",
-      "title": "اسپاتیفای فارنهایت ۴۵۱",
-      "description": "نسخهٔ آزمایشی مستقل فارنهایت ۴۵۱ با میزبانی Spotify for Creators.",
-      "coverUrl": null,
-      "isAiGenerated": false,
-      "episodeCount": 1,
-      "category": "ادبیات / داستان"
     }
   ],
   "episodes": [
@@ -138,16 +129,6 @@
       "title": "04 - Chera dar Fahrenheit 451 Ketabha Misozand",
       "description": "",
       "audioUrl": "https://drive.google.com/uc?export=download&id=14HkvVkVuAXcirVYtH7ykqiaD20J6gOFF",
-      "durationMs": 0,
-      "publishedAtEpochMs": 0,
-      "isAiGenerated": false
-    },
-    {
-      "id": "spotify-fahrenheit-451-00",
-      "podcastId": "spotify-fahrenheit-451",
-      "title": "قسمت ۰۰ (پیش‌درآمد): چرا در فارنهایت ۴۵۱ کتاب‌ها می‌سوزند؟",
-      "description": "اپیزود آزمایشی میزبانی‌شده در Spotify for Creators.",
-      "audioUrl": "https://d3ctxlq1ktw2nl.cloudfront.net/staging/2026-11-13/777df2b1-4224-cef3-6524-c36f0a5b64fb.mp3",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
       "isAiGenerated": false
