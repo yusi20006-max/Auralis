@@ -218,7 +218,7 @@ object LocalAudioImport {
             artworkUri = findFolderCover(context, uri, parentDir)
         }
 
-        val chapters = if (ext in m4aExtensions || looksLikeMpeg4(context, uri)) {
+        val chapters = if (ext in setOf("m4b", "m4a", "mp4") || looksLikeMpeg4(context, uri)) {
             extractMp4Chapters(context, uri, durationMs)
         } else {
             emptyList()
