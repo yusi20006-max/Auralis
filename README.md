@@ -7,7 +7,7 @@
 - App version: **0.2.2** (versionCode **4**)
 - Application ID: **com.auralis.app**
 - Minimum Android: API 26; compile/target SDK: 36/36
-- Room schema: version **3**
+- Room schema: version **4**
 - CI Debug and Release APKs are internal development/QA artifacts. Without owner-provided signing configuration, the Release variant falls back to the debug signing configuration and is **not production-signed**.
 - Catalog refresh currently reads a static sample/test JSON file from this repository's raw GitHub URL; this is not a production API/backend or managed hosting service.
 
@@ -34,6 +34,8 @@ Run from the repository root: bootstrap the Gradle wrapper, then execute ./gradl
 CI also runs scripts/install-brand-icons.sh before assembling APKs. That script may use a remote icon fallback; see [Asset and license audit](docs/ASSET-LICENSE-AUDIT.md).
 
 ## Documentation
+
+- [Latest release-readiness snapshot — 2026-12-14](docs/RELEASE-READINESS-2026-12-14.md)
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Catalog API v1 and hosting decision](docs/CATALOG-API-DECISION.md)
