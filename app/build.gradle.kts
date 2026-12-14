@@ -24,7 +24,7 @@ licenseReport {
 
 val localCatalogUrlOverride = providers.gradleProperty("auralisCatalogUrl").orNull?.trim()?.takeIf { it.isNotEmpty() }
 if (localCatalogUrlOverride != null) {
-    require(Regex("""^http://(127\\.0\\.0\\.1|localhost):[0-9]{1,5}(/.*)?$""").matches(localCatalogUrlOverride)) {
+    require(Regex("""^http://(127\.0\.0\.1|localhost):[0-9]{1,5}(/.*)?$""").matches(localCatalogUrlOverride)) {
         "auralisCatalogUrl must be an HTTP loopback URL (127.0.0.1 or localhost)"
     }
 }
