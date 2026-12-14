@@ -571,6 +571,7 @@ class MainActivity : ComponentActivity() {
                                 onQueueMove = ::moveQueuedEpisode,
                                 onQueuePlay = ::playQueuedEpisode,
                                 artworkData = sessionArtworkData,
+                                chapters = currentEpisode?.chapters.orEmpty(),
                             )
                         }
                         showDownloads -> {
