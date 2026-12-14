@@ -27,6 +27,7 @@ data class Episode(
     val sourceId: String? = null,
     /** Whether this episode has explicit, durable Library membership. */
     val isInLibrary: Boolean = true,
+    val chapters: List<AudioChapter> = emptyList(),
 ) {
     val hasLocalSource: Boolean get() = localUri != null
     val progressFraction: Float
