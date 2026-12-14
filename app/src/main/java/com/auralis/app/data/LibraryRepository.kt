@@ -100,6 +100,7 @@ class LibraryRepository internal constructor(
         title: String,
         durationMs: Long = 0L,
         artworkUri: Uri? = null,
+        chapters: List<AudioChapter> = emptyList(),
     ): Episode {
         val candidate = Episode(
             id = UUID.randomUUID().toString(),
@@ -110,6 +111,7 @@ class LibraryRepository internal constructor(
             localUri = uri,
             isAiGenerated = true,
             sourceId = null,
+            chapters = AudioChapterValidation.normalize(chapters, durationMs),
         )
         return dao.getOrInsertLocalEpisode(EpisodeEntity.from(candidate)).toEpisode()
     }
