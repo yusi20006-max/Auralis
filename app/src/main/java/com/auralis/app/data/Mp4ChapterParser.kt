@@ -1,6 +1,10 @@
 package com.auralis.app.data
 
 import java.io.RandomAccessFile
+import java.io.BufferedInputStream
+import java.io.ByteArrayInputStream
+import java.io.DataInputStream
+import java.io.InputStream
 import java.nio.charset.StandardCharsets
 
 /**
@@ -14,6 +18,8 @@ internal object Mp4ChapterParser {
     private const val MAX_DEPTH = 12
     private const val MAX_CHAPTERS = 255
     private const val MAX_TITLE_BYTES = 255
+    private const val MAX_STREAM_SCAN_BYTES = 512L * 1024L * 1024L
+    private const val MAX_CHPL_ATOM_BYTES = 65_536
     private val containers = setOf("moov", "udta")
 
     fun parse(file: RandomAccessFile, durationMs: Long): List<AudioChapter> {
@@ -22,6 +28,62 @@ internal object Mp4ChapterParser {
             findChpl(file, 0L, file.length(), 0)?.let { AudioChapterValidation.normalize(it, durationMs) }
                 ?: emptyList()
         }.getOrDefault(emptyList())
+    }
+
+    /**
+     * Streaming fallback for SAF/cloud providers that expose a non-seekable pipe.
+     * It scans with a fixed 8-byte window and reads only a bounded chpl atom.
+     */
+    fun parse(input: InputStream, durationMs: Long): List<AudioChapter> {
+        if (durationMs <= 0L) return emptyList()
+        return runCatching {
+            val stream = BufferedInputStream(input)
+            val window = ByteArray(8)
+            if (!readFully(stream, window)) return emptyList()
+            var scanned = 8L
+            while (scanned <= MAX_STREAM_SCAN_BYTES) {
+                val isChpl = window[4] == 'c'.code.toByte() &&
+                    window[5] == 'h'.code.toByte() &&
+                    window[6] == 'p'.code.toByte() &&
+                    window[7] == 'l'.code.toByte()
+                if (isChpl) {
+                    val atomSize = ((window[0].toLong() and 0xffL) shl 24) or
+                        ((window[1].toLong() and 0xffL) shl 16) or
+                        ((window[2].toLong() and 0xffL) shl 8) or
+                        (window[3].toLong() and 0xffL)
+                    if (atomSize in 17L..MAX_CHPL_ATOM_BYTES.toLong()) {
+                        val payload = ByteArray((atomSize - 8L).toInt())
+                        if (!readFully(stream, payload)) return emptyList()
+                        val parsed = AudioChapterValidation.normalize(
+                            parseChplPayload(payload),
+                            durationMs,
+                        )
+                        if (parsed.isNotEmpty()) return parsed
+                        scanned += atomSize
+                        if (!readFully(stream, window)) return emptyList()
+                        scanned += 8L
+                        continue
+                    }
+                }
+                System.arraycopy(window, 1, window, 0, 7)
+                val next = stream.read()
+                if (next < 0) break
+                window[7] = next.toByte()
+                scanned++
+            }
+            emptyList()
+        }.getOrDefault(emptyList())
+    }
+
+    private fun readFully(input: InputStream, target: ByteArray): Boolean {
+        var offset = 0
+        while (offset < target.size) {
+            val count = input.read(target, offset, target.size - offset)
+            if (count < 0) return false
+            if (count == 0) continue
+            offset += count
+        }
+        return true
     }
 
     private fun findChpl(
@@ -64,28 +126,39 @@ internal object Mp4ChapterParser {
     }
 
     private fun parseChpl(file: RandomAccessFile, start: Long, end: Long): List<AudioChapter> {
-        // FullBox version/flags (4), reserved (4), chapter count (1).
-        if (end - start < 9L) return emptyList()
+        val payloadSize = end - start
+        if (payloadSize !in 9L..(MAX_CHPL_ATOM_BYTES - 8).toLong()) return emptyList()
+        val payload = ByteArray(payloadSize.toInt())
         file.seek(start)
-        val versionAndFlags = file.readInt()
-        val version = (versionAndFlags ushr 24) and 0xff
-        if (version != 1) return emptyList()
-        file.readInt() // reserved
-        val count = file.readUnsignedByte().coerceAtMost(MAX_CHAPTERS)
-        val chapters = ArrayList<AudioChapter>(count)
+        file.readFully(payload)
+        return parseChplPayload(payload)
+    }
 
-        for (index in 0 until count) {
-            if (file.filePointer > end - 9L) break
-            val timestamp100ns = file.readLong()
-            if (timestamp100ns < 0L) break
-            val titleLength = file.readUnsignedByte()
-            if (titleLength > MAX_TITLE_BYTES || file.filePointer > end - titleLength) break
-            val titleBytes = ByteArray(titleLength)
-            file.readFully(titleBytes)
-            val title = String(titleBytes, StandardCharsets.UTF_8).trim()
-            val startMs = timestamp100ns / 10_000L
-            if (title.isNotEmpty()) chapters += AudioChapter(startMs, title)
-        }
-        return chapters
+    private fun parseChplPayload(payload: ByteArray): List<AudioChapter> {
+        // FullBox version/flags (4), reserved (4), chapter count (1).
+        if (payload.size < 9) return emptyList()
+        return runCatching {
+            DataInputStream(ByteArrayInputStream(payload)).use { input ->
+                val versionAndFlags = input.readInt()
+                val version = (versionAndFlags ushr 24) and 0xff
+                if (version != 1) return emptyList()
+                input.readInt() // reserved
+                val count = input.readUnsignedByte().coerceAtMost(MAX_CHAPTERS)
+                val chapters = ArrayList<AudioChapter>(count)
+                for (index in 0 until count) {
+                    if (input.available() < 9) break
+                    val timestamp100ns = input.readLong()
+                    if (timestamp100ns < 0L) break
+                    val titleLength = input.readUnsignedByte()
+                    if (titleLength > MAX_TITLE_BYTES || input.available() < titleLength) break
+                    val titleBytes = ByteArray(titleLength)
+                    input.readFully(titleBytes)
+                    val title = String(titleBytes, StandardCharsets.UTF_8).trim()
+                    val startMs = timestamp100ns / 10_000L
+                    if (title.isNotEmpty()) chapters += AudioChapter(startMs, title)
+                }
+                chapters
+            }
+        }.getOrDefault(emptyList())
     }
 }
