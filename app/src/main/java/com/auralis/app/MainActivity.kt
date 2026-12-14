@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
     private var hasPlayerError by mutableStateOf(false)
     private var playerErrorMessage by mutableStateOf<String?>(null)
     private var sessionTitle by mutableStateOf<String?>(null)
+    private var sessionArtworkData by mutableStateOf<ByteArray?>(null)
     private var attachedFileName by mutableStateOf<String?>(null)
     private var positionMs by mutableStateOf(0L)
     private var durationMs by mutableStateOf(0L)
@@ -283,6 +284,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun playQueuedEpisode(queueIndex: Int) {
+        val player = controller ?: return
+        val currentIndex = player.currentMediaItemIndex
+        val targetIndex = currentIndex + 1 + queueIndex
+        if (currentIndex < 0 || targetIndex !in 0 until player.mediaItemCount) return
+        try {
+            hasPlayerError = false
+            playerErrorMessage = null
+            player.seekTo(targetIndex, 0L)
+            player.playWhenReady = true
+            player.play()
+            refreshUpcomingQueue(player)
+            showNowPlaying = true
+        } catch (_: RuntimeException) {
+            hasPlayerError = true
+            playerErrorMessage = "پخش این قسمت ممکن نشد."
+        }
+    }
+
     private fun playEpisode(episode: Episode) {
         val player = controller ?: return
         val mediaItem = mediaItemForEpisode(episode) ?: return
@@ -377,6 +397,7 @@ class MainActivity : ComponentActivity() {
                         resolveDisplayNameOffMain(uri) { name -> attachedFileName = name }
                     }
                     sessionTitle = connected.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() }
+                    sessionArtworkData = connected.mediaMetadata.artworkData?.copyOf()
 
                     connected.addListener(object : Player.Listener {
                         override fun onIsPlayingChanged(playing: Boolean) {
@@ -415,11 +436,14 @@ class MainActivity : ComponentActivity() {
                                 resolveDisplayNameOffMain(uri) { name -> attachedFileName = name }
                             }
                             sessionTitle = mediaItem?.mediaMetadata?.title?.toString()?.takeIf { it.isNotBlank() }
+                            sessionArtworkData = mediaItem?.mediaMetadata?.artworkData?.copyOf()
+                                ?: connected.mediaMetadata.artworkData?.copyOf()
                             applyPlaybackSpeed(playbackPreferences.speed.value)
                         }
 
                         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
                             sessionTitle = mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() }
+                            sessionArtworkData = mediaMetadata.artworkData?.copyOf()
                         }
 
                         override fun onPlayerError(error: PlaybackException) {
@@ -545,6 +569,8 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onQueueRemove = ::removeQueuedEpisode,
                                 onQueueMove = ::moveQueuedEpisode,
+                                onQueuePlay = ::playQueuedEpisode,
+                                artworkData = sessionArtworkData,
                             )
                         }
                         showDownloads -> {
@@ -645,6 +671,7 @@ class MainActivity : ComponentActivity() {
                                                 showPauseAction = showPauseAction,
                                                 onPlayPause = { togglePlayback() },
                                                 artworkUri = currentEpisode?.artworkUri,
+                                                artworkData = sessionArtworkData,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .padding(horizontal = AuralisSpacing.X3)

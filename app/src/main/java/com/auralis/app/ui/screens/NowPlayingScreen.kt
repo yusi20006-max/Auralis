@@ -1,6 +1,7 @@
 package com.auralis.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilledIconButton
@@ -76,11 +75,29 @@ fun NowPlayingScreen(
     upcomingEpisodes: List<Episode> = emptyList(),
     onQueueRemove: (Int) -> Unit = {},
     onQueueMove: (Int, Int) -> Unit = { _, _ -> },
+    onQueuePlay: (Int) -> Unit = {},
+    artworkData: ByteArray? = null,
     modifier: Modifier = Modifier,
 ) {
     var showQueueDialog by remember { mutableStateOf(false) }
     val title = episode?.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان"
     val progress = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f
+
+    if (showQueueDialog) {
+        FullScreenPlaybackQueue(
+            currentEpisode = episode,
+            currentArtworkData = artworkData,
+            upcomingEpisodes = upcomingEpisodes,
+            onClose = { showQueueDialog = false },
+            onPlay = { index ->
+                showQueueDialog = false
+                onQueuePlay(index)
+            },
+            onRemove = onQueueRemove,
+            onMove = onQueueMove,
+        )
+        return
+    }
 
     Column(
         modifier = modifier
@@ -149,6 +166,7 @@ fun NowPlayingScreen(
         Spacer(modifier = Modifier.height(AuralisSpacing.X2))
 
         val artworkUri = episode?.artworkUri
+        val artworkModel = artworkData ?: artworkUri
         Box(
             modifier = Modifier
                 .size(220.dp)
@@ -164,9 +182,9 @@ fun NowPlayingScreen(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            if (artworkUri != null) {
+            if (artworkModel != null) {
                 AsyncImage(
-                    model = artworkUri,
+                    model = artworkModel,
                     contentDescription = "تصویر جلد $title",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -361,55 +379,225 @@ fun NowPlayingScreen(
         }
     }
 
-    if (showQueueDialog) {
-        AlertDialog(
-            onDismissRequest = { showQueueDialog = false },
-            title = { Text("صف پخش") },
-            text = {
-                if (upcomingEpisodes.isEmpty()) {
-                    Text("قسمتی برای پخش بعدی در صف نیست.")
-                } else {
-                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                        itemsIndexed(upcomingEpisodes, key = { index, queued -> "$index:${queued.id}" }) { index, queued ->
-                            Column(
+
+}
+
+@Composable
+private fun FullScreenPlaybackQueue(
+    currentEpisode: Episode?,
+    currentArtworkData: ByteArray?,
+    upcomingEpisodes: List<Episode>,
+    onClose: () -> Unit,
+    onPlay: (Int) -> Unit,
+    onRemove: (Int) -> Unit,
+    onMove: (Int, Int) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AuralisColors.BackgroundDeep)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = AuralisSpacing.X4),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = AuralisSpacing.X3),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onClose) {
+                Text("بازگشت", color = AuralisColors.TextSecondary)
+            }
+            Text(
+                text = "صف پخش",
+                color = AuralisColors.TextPrimary,
+                fontSize = AuralisTypeScale.TitleMediumMax,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = "${upcomingEpisodes.size} قسمت",
+                color = AuralisColors.AccentCyan,
+                fontSize = AuralisTypeScale.Caption,
+            )
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = AuralisColors.SurfaceElevated,
+            shape = RoundedCornerShape(AuralisCorners.Large),
+        ) {
+            Row(
+                modifier = Modifier.padding(AuralisSpacing.X3),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(AuralisCorners.Artwork))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(AuralisColors.PrimaryBlue, AuralisColors.PrimaryViolet),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val currentArtwork = currentArtworkData ?: currentEpisode?.artworkUri
+                    if (currentArtwork != null) {
+                        AsyncImage(
+                            model = currentArtwork,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Text(
+                            currentEpisode?.title?.firstOrNull()?.toString() ?: "♪",
+                            color = AuralisColors.TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "اکنون در حال پخش",
+                        color = AuralisColors.AccentCyan,
+                        fontSize = AuralisTypeScale.Caption,
+                    )
+                    Text(
+                        currentEpisode?.title ?: "قسمتی در حال پخش نیست",
+                        color = AuralisColors.TextPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        currentEpisode?.podcastName.orEmpty(),
+                        color = AuralisColors.TextTertiary,
+                        fontSize = AuralisTypeScale.Caption,
+                    )
+                }
+            }
+        }
+
+        Text(
+            text = "قسمت‌های بعدی",
+            color = AuralisColors.TextSecondary,
+            fontSize = AuralisTypeScale.BodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(vertical = AuralisSpacing.X3),
+        )
+
+        if (upcomingEpisodes.isEmpty()) {
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "صف پخش خالی است",
+                    color = AuralisColors.TextTertiary,
+                    fontSize = AuralisTypeScale.BodyMedium,
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+            ) {
+                itemsIndexed(upcomingEpisodes, key = { _, item -> item.id }) { index, queued ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                onClickLabel = "پخش ${queued.title}",
+                                onClick = { onPlay(index) },
+                            ),
+                        color = AuralisColors.SurfaceElevated,
+                        shape = RoundedCornerShape(AuralisCorners.Card),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            AuralisColors.BorderSubtle,
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(AuralisSpacing.X3),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
+                        ) {
+                            Text(
+                                text = "${index + 1}",
+                                color = AuralisColors.AccentCyan,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = AuralisSpacing.Base),
+                                    .size(52.dp)
+                                    .clip(RoundedCornerShape(AuralisCorners.Small))
+                                    .background(AuralisColors.BackgroundDeep),
+                                contentAlignment = Alignment.Center,
                             ) {
+                                // Episodes from the active podcast can reuse its embedded
+                                // session artwork when the catalog has no separate cover URI.
+                                val queueArtwork = queued.artworkUri ?: currentArtworkData?.takeIf {
+                                    !currentEpisode?.podcastName.isNullOrBlank() &&
+                                        currentEpisode?.podcastName == queued.podcastName
+                                }
+                                if (queueArtwork != null) {
+                                    AsyncImage(
+                                        model = queueArtwork,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    Text(
+                                        queued.title.firstOrNull()?.toString() ?: "♪",
+                                        color = AuralisColors.TextSecondary,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = queued.title,
+                                    queued.title,
                                     color = AuralisColors.TextPrimary,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = queued.podcastName,
+                                    queued.podcastName,
                                     color = AuralisColors.TextTertiary,
                                     fontSize = AuralisTypeScale.Caption,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.Base)) {
                                     TextButton(
-                                        onClick = { onQueueMove(index, index - 1) },
+                                        onClick = { onMove(index, index - 1) },
                                         enabled = index > 0,
                                     ) { Text("بالا") }
                                     TextButton(
-                                        onClick = { onQueueMove(index, index + 1) },
+                                        onClick = { onMove(index, index + 1) },
                                         enabled = index < upcomingEpisodes.lastIndex,
                                     ) { Text("پایین") }
                                     TextButton(
-                                        onClick = { onQueueRemove(index) },
+                                        onClick = { onRemove(index) },
                                     ) { Text("حذف", color = AuralisColors.Error) }
                                 }
                             }
+                            Text(
+                                text = "▶",
+                                color = AuralisColors.AccentCyan,
+                                fontSize = AuralisTypeScale.TitleMediumMax,
+                            )
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showQueueDialog = false }) { Text("بستن") }
-            },
-        )
+            }
+        }
     }
 }
 
