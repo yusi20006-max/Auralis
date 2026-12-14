@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.auralis.app.data.AudioChapter
 import com.auralis.app.data.Episode
 import com.auralis.app.ui.components.AuralisWaveform
 import com.auralis.app.ui.theme.AuralisColors
@@ -77,11 +78,14 @@ fun NowPlayingScreen(
     onQueueMove: (Int, Int) -> Unit = { _, _ -> },
     onQueuePlay: (Int) -> Unit = {},
     artworkData: ByteArray? = null,
+    chapters: List<AudioChapter> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     var showQueueDialog by remember { mutableStateOf(false) }
+    var showChapters by remember { mutableStateOf(false) }
     val title = episode?.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان"
     val progress = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f
+    val currentChapterIndex = chapters.indexOfLast { it.startMs <= positionMs }
 
     if (showQueueDialog) {
         FullScreenPlaybackQueue(
@@ -225,6 +229,116 @@ fun NowPlayingScreen(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+
+        if (chapters.isNotEmpty()) {
+            val currentChapter = chapters.getOrNull(currentChapterIndex)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = AuralisColors.SurfaceElevated,
+                shape = RoundedCornerShape(AuralisCorners.Card),
+            ) {
+                Column(modifier = Modifier.padding(AuralisSpacing.X3)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "فصل فعلی",
+                                color = AuralisColors.TextTertiary,
+                                fontSize = AuralisTypeScale.Caption,
+                            )
+                            Text(
+                                currentChapter?.title ?: "هنوز به فصل اول نرسیده‌اید",
+                                color = AuralisColors.TextPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        TextButton(onClick = { showChapters = !showChapters }) {
+                            Text(
+                                if (showChapters) "بستن فهرست" else "فهرست فصل‌ها (${chapters.size})",
+                                color = AuralisColors.AccentCyan,
+                            )
+                        }
+                    }
+                    if (showChapters) {
+                        Spacer(modifier = Modifier.height(AuralisSpacing.X2))
+                        chapters.forEachIndexed { index, chapter ->
+                            val selected = index == currentChapterIndex
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(
+                                        onClickLabel = "رفتن به ${chapter.title}",
+                                        onClick = { onSeek(chapter.startMs) },
+                                    )
+                                    .padding(vertical = 2.dp),
+                                color = if (selected) AuralisColors.BackgroundDeep else AuralisColors.SurfaceElevated,
+                                shape = RoundedCornerShape(AuralisCorners.Small),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = AuralisSpacing.X2),
+                                    horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        "${index + 1}",
+                                        color = AuralisColors.AccentCyan,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            chapter.title,
+                                            color = AuralisColors.TextPrimary,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            formatTime(chapter.startMs),
+                                            color = AuralisColors.TextTertiary,
+                                            fontSize = AuralisTypeScale.Caption,
+                                        )
+                                    }
+                                    if (selected) {
+                                        Text("در حال پخش", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(AuralisSpacing.X3))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                TextButton(
+                    onClick = {
+                        val target = when {
+                            currentChapterIndex < 0 -> 0
+                            positionMs - chapters[currentChapterIndex].startMs <= 3_000L ->
+                                (currentChapterIndex - 1).coerceAtLeast(0)
+                            else -> currentChapterIndex
+                        }
+                        onSeek(chapters[target].startMs)
+                    },
+                    enabled = currentChapterIndex >= 0,
+                ) {
+                    Text("فصل قبلی", color = AuralisColors.TextSecondary)
+                }
+                TextButton(
+                    onClick = { chapters.getOrNull(currentChapterIndex + 1)?.let { onSeek(it.startMs) } },
+                    enabled = currentChapterIndex + 1 < chapters.size,
+                ) {
+                    Text("فصل بعدی", color = AuralisColors.TextSecondary)
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X4))
