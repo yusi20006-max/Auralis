@@ -74,6 +74,7 @@ object LocalAudioImport {
             title = meta.title,
             durationMs = meta.durationMs,
             artworkUri = meta.artworkUri,
+            chapters = meta.chapters,
         )
     }
 
@@ -166,6 +167,7 @@ object LocalAudioImport {
         val title: String,
         val durationMs: Long,
         val artworkUri: Uri?,
+        val chapters: List<AudioChapter>,
     )
 
     private fun readMetadata(
@@ -216,10 +218,17 @@ object LocalAudioImport {
             artworkUri = findFolderCover(context, uri, parentDir)
         }
 
+        val chapters = if (ext in m4aExtensions || looksLikeMpeg4(context, uri)) {
+            extractMp4Chapters(context, uri, durationMs)
+        } else {
+            emptyList()
+        }
+
         return LocalMeta(
             title = embeddedTitle ?: titleFromName,
             durationMs = durationMs,
             artworkUri = artworkUri,
+            chapters = chapters,
         )
     }
 
@@ -252,6 +261,24 @@ object LocalAudioImport {
             } ?: false
         } catch (_: Exception) {
             false
+        }
+    }
+
+    private fun extractMp4Chapters(context: Context, uri: Uri, durationMs: Long): List<AudioChapter> {
+        if (durationMs <= 0L) return emptyList()
+        return try {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+                // SAF providers may return a pipe. Chapter atom parsing requires a seekable file.
+                if (descriptor.statSize < 16L) {
+                    emptyList()
+                } else {
+                    RandomAccessFile("/proc/self/fd/${descriptor.fd}", "r").use { file ->
+                        Mp4ChapterParser.parse(file, durationMs)
+                    }
+                }
+            } ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
         }
     }
 
