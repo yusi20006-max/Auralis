@@ -5,6 +5,8 @@ import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.auralis.app.data.AudioChapter
+import com.auralis.app.data.AudioChapterJson
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -75,6 +77,28 @@ class EpisodeDaoTest {
         val all = dao.observeAll().first()
         assertEquals(1, all.size)
         assertEquals("new", all.single().title)
+    }
+
+    @Test
+    fun reimportingSameLocalUriRefreshesChaptersWithoutResettingPlaybackState() = runBlocking {
+        val uri = "content://provider/book.m4b"
+        val initial = entity("book", localUri = uri).copy(lastPositionMs = 42_000L)
+        dao.getOrInsertLocalEpisode(initial)
+
+        val chapters = listOf(
+            AudioChapter(0L, "فصل ۱"),
+            AudioChapter(180_000L, "فصل ۲"),
+        )
+        val reimported = dao.getOrInsertLocalEpisode(
+            entity("new-id", localUri = uri).copy(
+                durationMs = 360_000L,
+                chaptersJson = AudioChapterJson.encode(chapters),
+            ),
+        )
+
+        assertEquals("book", reimported.id)
+        assertEquals(42_000L, reimported.lastPositionMs)
+        assertEquals(chapters, AudioChapterJson.decode(reimported.chaptersJson))
     }
 
     @Test

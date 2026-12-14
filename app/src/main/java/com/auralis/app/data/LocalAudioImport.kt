@@ -74,6 +74,7 @@ object LocalAudioImport {
             title = meta.title,
             durationMs = meta.durationMs,
             artworkUri = meta.artworkUri,
+            chapters = meta.chapters,
         )
     }
 
@@ -166,6 +167,7 @@ object LocalAudioImport {
         val title: String,
         val durationMs: Long,
         val artworkUri: Uri?,
+        val chapters: List<AudioChapter>,
     )
 
     private fun readMetadata(
@@ -216,10 +218,17 @@ object LocalAudioImport {
             artworkUri = findFolderCover(context, uri, parentDir)
         }
 
+        val chapters = if (ext in setOf("m4b", "m4a", "mp4") || looksLikeMpeg4(context, uri)) {
+            extractMp4Chapters(context, uri, durationMs)
+        } else {
+            emptyList()
+        }
+
         return LocalMeta(
             title = embeddedTitle ?: titleFromName,
             durationMs = durationMs,
             artworkUri = artworkUri,
+            chapters = chapters,
         )
     }
 
@@ -253,6 +262,31 @@ object LocalAudioImport {
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun extractMp4Chapters(context: Context, uri: Uri, durationMs: Long): List<AudioChapter> {
+        if (durationMs <= 0L) return emptyList()
+        val seekableResult = runCatching {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+                // SAF providers may return a pipe with statSize == -1.
+                if (descriptor.statSize < 16L) {
+                    null
+                } else {
+                    RandomAccessFile("/proc/self/fd/${descriptor.fd}", "r").use { file ->
+                        Mp4ChapterParser.parse(file, durationMs)
+                    }
+                }
+            }
+        }.getOrNull()
+        if (seekableResult != null) return seekableResult
+
+        // Stream providers (including cloud document providers) remain supported,
+        // even when a provider reports a size but does not expose a seekable descriptor.
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                Mp4ChapterParser.parse(input, durationMs)
+            } ?: emptyList()
+        }.getOrDefault(emptyList())
     }
 
     private fun extractMp4Cover(context: Context, uri: Uri): ByteArray? {
