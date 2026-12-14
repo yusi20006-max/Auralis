@@ -19,7 +19,7 @@ internal object Mp4ChapterParser {
     private const val MAX_CHAPTERS = 255
     private const val MAX_TITLE_BYTES = 255
     private const val MAX_STREAM_SCAN_BYTES = 512L * 1024L * 1024L
-    private const val MAX_CHPL_ATOM_BYTES = 65_536
+    private const val MAX_CHPL_ATOM_BYTES = 70_000
     private val containers = setOf("moov", "udta")
 
     fun parse(file: RandomAccessFile, durationMs: Long): List<AudioChapter> {
