@@ -266,8 +266,8 @@ object LocalAudioImport {
 
     private fun extractMp4Chapters(context: Context, uri: Uri, durationMs: Long): List<AudioChapter> {
         if (durationMs <= 0L) return emptyList()
-        return try {
-            val seekableResult = context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+        val seekableResult = runCatching {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
                 // SAF providers may return a pipe with statSize == -1.
                 if (descriptor.statSize < 16L) {
                     null
@@ -277,17 +277,16 @@ object LocalAudioImport {
                     }
                 }
             }
-            if (seekableResult != null) {
-                seekableResult
-            } else {
-                // Stream providers (including some cloud document providers) remain supported.
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    Mp4ChapterParser.parse(input, durationMs)
-                } ?: emptyList()
-            }
-        } catch (_: Exception) {
-            emptyList()
-        }
+        }.getOrNull()
+        if (seekableResult != null) return seekableResult
+
+        // Stream providers (including cloud document providers) remain supported,
+        // even when a provider reports a size but does not expose a seekable descriptor.
+        return runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                Mp4ChapterParser.parse(input, durationMs)
+            } ?: emptyList()
+        }.getOrDefault(emptyList())
     }
 
     private fun extractMp4Cover(context: Context, uri: Uri): ByteArray? {
