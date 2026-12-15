@@ -48,6 +48,7 @@ import com.auralis.app.BuildConfig
 import com.auralis.app.data.Episode
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.DownloadTaskEntity
+import com.auralis.app.data.rss.FeedSubscriptionRepository
 import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadPreferences
@@ -519,6 +520,7 @@ class MainActivity : ComponentActivity() {
                     DownloadIdentity(sourceId, remoteId).takeIf(libraryRepository::isDownloaded)
                 }.toSet()
                 val catalogSourceId = CatalogConfig.SOURCE_ID
+                val feedSubscriptionRepository = remember { FeedSubscriptionRepository(applicationContext) }
 
                 BackHandler(enabled = showNowPlaying || showDownloads || showSettings || showOpenSourceLicenses) {
                     when {
@@ -750,6 +752,20 @@ class MainActivity : ComponentActivity() {
                                             ExploreScreen(
                                                 onImportClick = {
                                                     openAudio.launch(arrayOf("audio/*"))
+                                                },
+                                                feedSubscriptionRepository = feedSubscriptionRepository,
+                                                onPlayFeedEpisode = { episode ->
+                                                    playEpisode(episode)
+                                                    showNowPlaying = true
+                                                },
+                                                onDownloadFeedEpisode = { episode ->
+                                                    lifecycleScope.launch {
+                                                        val task = libraryRepository.enqueueFeedDownload(episode)
+                                                        if (task != null) {
+                                                            DownloadQueueScheduler.enqueue(applicationContext)
+                                                            showDownloads = true
+                                                        }
+                                                    }
                                                 },
                                                 downloadedIdentities = downloadedIdentities,
                                                 downloadingIdentities = downloadingIdentities,

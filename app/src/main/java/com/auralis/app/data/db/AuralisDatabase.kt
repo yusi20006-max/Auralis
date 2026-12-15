@@ -8,13 +8,14 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [EpisodeEntity::class, DownloadTaskEntity::class],
-    version = 5,
+    entities = [EpisodeEntity::class, DownloadTaskEntity::class, FeedSubscriptionEntity::class],
+    version = 6,
     exportSchema = true,
 )
 abstract class AuralisDatabase : RoomDatabase() {
     abstract fun episodeDao(): EpisodeDao
     abstract fun downloadTaskDao(): DownloadTaskDao
+    abstract fun feedSubscriptionDao(): FeedSubscriptionDao
 
     companion object {
         @Volatile
@@ -106,6 +107,32 @@ abstract class AuralisDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS feed_subscriptions (
+                        id TEXT NOT NULL,
+                        url TEXT NOT NULL,
+                        title TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        artworkUrl TEXT,
+                        etag TEXT,
+                        lastModified TEXT,
+                        lastFetchedAt INTEGER,
+                        lastError TEXT,
+                        createdAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_feed_subscriptions_url " +
+                        "ON feed_subscriptions (url)",
+                )
+            }
+        }
+
         fun get(context: Context): AuralisDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -113,7 +140,7 @@ abstract class AuralisDatabase : RoomDatabase() {
                     AuralisDatabase::class.java,
                     "auralis.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { instance = it }
             }

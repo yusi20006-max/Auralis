@@ -1,0 +1,154 @@
+package com.auralis.app.data.rss
+
+import java.net.InetAddress
+import java.net.URI
+import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
+import okhttp3.Dns
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+object FeedUrlPolicy {
+    fun normalize(raw: String): String {
+        val uri = runCatching { URI(raw.trim()) }.getOrElse { throw FeedException.InvalidUrl() }
+        if (!uri.scheme.equals("https", true) || uri.host.isNullOrBlank() ||
+            uri.userInfo != null || uri.fragment != null
+        ) throw FeedException.InvalidUrl()
+        return uri.toASCIIString()
+    }
+
+    fun resolvePublic(host: String): List<InetAddress> {
+        val addresses = try {
+            InetAddress.getAllByName(host).toList()
+        } catch (_: Exception) {
+            throw FeedException.UnsafeDestination()
+        }
+        if (addresses.isEmpty() || addresses.any { !isPublicAddress(it) }) {
+            throw FeedException.UnsafeDestination()
+        }
+        return addresses
+    }
+
+    fun requirePublicHttps(raw: String): String {
+        val normalized = normalize(raw)
+        val host = URI(normalized).host?.removePrefix("[")?.removeSuffix("]")
+            ?: throw FeedException.InvalidUrl()
+        resolvePublic(host)
+        return normalized
+    }
+
+    fun isPublicAddress(address: InetAddress): Boolean {
+        if (address.isAnyLocalAddress || address.isLoopbackAddress ||
+            address.isLinkLocalAddress || address.isSiteLocalAddress ||
+            address.isMulticastAddress
+        ) return false
+        val b = address.address.map { it.toInt() and 0xff }
+        if (b.size == 4) {
+            val a = b[0]
+            val second = b[1]
+            val third = b[2]
+            if (a == 0 || a == 10 || a == 127 || a >= 224) return false
+            if (a == 100 && second in 64..127) return false
+            if (a == 169 && second == 254) return false
+            if (a == 172 && second in 16..31) return false
+            if (a == 192 && (second == 168 || second == 0 && third in setOf(0, 2))) return false
+            if (a == 198 && (second in 18..19 || second == 51 && third == 100)) return false
+            if (a == 203 && second == 0 && third == 113) return false
+        } else if (b.size == 16) {
+            if ((b[0] and 0xfe) == 0xfc) return false
+            if (b[0] == 0xfe && (b[1] and 0xc0) == 0x80) return false
+            if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x0d && b[3] == 0xb8) return false
+            if (b.all { it == 0 }) return false
+        }
+        return true
+    }
+}
+
+fun interface FeedHttpClient {
+    fun fetch(url: String, etag: String?, lastModified: String?): FeedHttpResponse
+}
+
+/**
+ * OkHttp's Dns hook validates and returns the exact address set used by the socket
+ * connection. This avoids a second, unvalidated DNS lookup between policy check and connect.
+ */
+class UrlConnectionFeedHttpClient(
+    private val connectTimeoutMs: Long = 15_000,
+    private val readTimeoutMs: Long = 30_000,
+) : FeedHttpClient {
+    private val client = OkHttpClient.Builder()
+        .dns(Dns { host ->
+            try {
+                InetAddress.getAllByName(host).toList().also { addresses ->
+                    if (addresses.isEmpty() || addresses.any { !FeedUrlPolicy.isPublicAddress(it) }) {
+                        throw UnknownHostException("Non-public destination")
+                    }
+                }
+            } catch (failure: FeedException) {
+                throw UnknownHostException(failure.message)
+            }
+        })
+        .connectTimeout(connectTimeoutMs, TimeUnit.MILLISECONDS)
+        .readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+
+    override fun fetch(url: String, etag: String?, lastModified: String?): FeedHttpResponse {
+        var current = FeedUrlPolicy.requirePublicHttps(url)
+        for (redirect in 0..MAX_REDIRECTS) {
+            current = FeedUrlPolicy.requirePublicHttps(current)
+            val builder = Request.Builder()
+                .url(current)
+                .header("Accept", "application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.1")
+                .header("User-Agent", "Auralis/0.5 (Android podcast reader)")
+            if (!etag.isNullOrBlank()) builder.header("If-None-Match", etag)
+            if (!lastModified.isNullOrBlank()) builder.header("If-Modified-Since", lastModified)
+
+            val response = client.newCall(builder.get().build()).execute()
+            try {
+                val responseEtag = response.header("ETag")
+                val responseModified = response.header("Last-Modified")
+                if (response.code == 304) {
+                    return FeedHttpResponse(304, null, responseEtag ?: etag, responseModified ?: lastModified)
+                }
+                if (response.code in REDIRECT_CODES) {
+                    if (redirect == MAX_REDIRECTS) throw FeedException.HttpStatus(response.code)
+                    val location = response.header("Location") ?: throw FeedException.HttpStatus(response.code)
+                    current = FeedUrlPolicy.normalize(URI(current).resolve(location).toString())
+                    continue
+                }
+                if (!response.isSuccessful) throw FeedException.HttpStatus(response.code)
+                val body = response.body ?: throw FeedException.InvalidDocument()
+                if (body.contentLength() > MAX_FEED_BYTES) throw FeedException.TooLarge()
+                val output = java.io.ByteArrayOutputStream()
+                body.byteStream().use { input ->
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_FEED_BYTES) throw FeedException.TooLarge()
+                        output.write(buffer, 0, count)
+                    }
+                }
+                return FeedHttpResponse(
+                    response.code,
+                    output.toByteArray().toString(Charsets.UTF_8),
+                    responseEtag,
+                    responseModified,
+                )
+            } finally {
+                response.close()
+            }
+        }
+        throw FeedException.HttpStatus(310)
+    }
+
+    companion object {
+        private const val MAX_FEED_BYTES = 2 * 1024 * 1024
+        private const val MAX_REDIRECTS = 5
+        private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
+    }
+}
