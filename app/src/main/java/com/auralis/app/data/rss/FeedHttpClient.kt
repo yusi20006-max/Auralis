@@ -77,11 +77,13 @@ class OkHttpFeedHttpClient(
     private val readTimeoutMs: Long = 30_000,
 ) : FeedHttpClient {
     private val client = OkHttpClient.Builder()
-        .dns(Dns { host ->
-            InetAddress.getAllByName(host).toList().also { addresses ->
+        .dns(object : Dns {
+            override fun lookup(hostname: String): List<InetAddress> {
+                val addresses = InetAddress.getAllByName(hostname).toList()
                 if (addresses.isEmpty() || addresses.any { !FeedUrlPolicy.isPublicAddress(it) }) {
                     throw UnknownHostException("Non-public destination")
                 }
+                return addresses
             }
         })
         .connectTimeout(connectTimeoutMs, TimeUnit.MILLISECONDS)
