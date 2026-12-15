@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.auralis.app.data.Episode
+import com.auralis.app.data.rss.FeedSubscriptionRepository
 import com.auralis.app.data.catalog.CatalogCategory
 import com.auralis.app.data.catalog.CatalogEpisode
 import com.auralis.app.data.catalog.CatalogLoadState
@@ -72,10 +74,14 @@ fun ExploreScreen(
     onAddToLibrary: suspend (CatalogPodcast, CatalogEpisode) -> Unit = { _, _ -> },
     onRemoveFromLibrary: suspend (CatalogPodcast, CatalogEpisode) -> Unit = { _, _ -> },
     catalogRepository: CatalogRepository = remember { CatalogRepository() },
+    feedSubscriptionRepository: FeedSubscriptionRepository? = null,
+    onPlayFeedEpisode: (Episode) -> Unit = {},
+    onDownloadFeedEpisode: (Episode) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var selectedPodcast by remember { mutableStateOf<CatalogPodcast?>(null) }
+    var showingFeedSubscriptions by remember { mutableStateOf(false) }
     val categories by catalogRepository.observeCategories().collectAsState(initial = emptyList())
     val collectionsFlow = remember(selectedCategoryId, catalogRepository) {
         selectedCategoryId?.let(catalogRepository::observeCategoryCollections)
@@ -98,12 +104,24 @@ fun ExploreScreen(
         }
     }
 
-    BackHandler(enabled = selectedPodcast != null || selectedCategoryId != null) {
-        if (selectedPodcast != null) {
+    BackHandler(enabled = selectedPodcast != null || selectedCategoryId != null || showingFeedSubscriptions) {
+        if (showingFeedSubscriptions) {
+            showingFeedSubscriptions = false
+        } else if (selectedPodcast != null) {
             selectedPodcast = null
         } else {
             selectedCategoryId = null
         }
+    }
+
+    if (showingFeedSubscriptions && feedSubscriptionRepository != null) {
+        FeedSubscriptionsScreen(
+            repository = feedSubscriptionRepository,
+            onBack = { showingFeedSubscriptions = false },
+            onPlayEpisode = onPlayFeedEpisode,
+            onDownloadEpisode = onDownloadFeedEpisode,
+        )
+        return
     }
 
     val podcast = selectedPodcast
@@ -157,6 +175,19 @@ fun ExploreScreen(
                 modifier = Modifier.padding(bottom = AuralisSpacing.X2),
             )
             CatalogLoadStatus(loadState = catalogLoadState, onRetry = retryCatalog)
+            if (feedSubscriptionRepository != null) {
+                Surface(
+                    onClick = { showingFeedSubscriptions = true },
+                    color = AuralisColors.Surface,
+                    shape = RoundedCornerShape(AuralisCorners.Card),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = AuralisSpacing.X2),
+                ) {
+                    Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
+                        Text("اشتراک‌های RSS و Atom", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                        Text("افزودن پادکست با نشانی فید", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                    }
+                }
+            }
         }
 
         if (selectedCategory == null) {

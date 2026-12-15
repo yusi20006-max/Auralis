@@ -7,6 +7,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -27,7 +28,7 @@ class AuralisDatabaseMigrationTest {
 
     @Test
     fun migrationFromVersionOnePreservesLocalLegacyAndDownloadedEpisodes() = runBlocking {
-        val databaseName = "migration-v1-to-v5.db"
+        val databaseName = "migration-v1-to-v6.db"
         context.deleteDatabase(databaseName)
         try {
             createVersionOneDatabase(databaseName)
@@ -37,7 +38,7 @@ class AuralisDatabaseMigrationTest {
                 AuralisDatabase::class.java,
                 databaseName,
             )
-                .addMigrations(AuralisDatabase.MIGRATION_1_2, AuralisDatabase.MIGRATION_2_3, AuralisDatabase.MIGRATION_3_4, AuralisDatabase.MIGRATION_4_5)
+                .addMigrations(AuralisDatabase.MIGRATION_1_2, AuralisDatabase.MIGRATION_2_3, AuralisDatabase.MIGRATION_3_4, AuralisDatabase.MIGRATION_4_5, AuralisDatabase.MIGRATION_5_6)
                 .allowMainThreadQueries()
                 .build()
 
@@ -64,6 +65,22 @@ class AuralisDatabaseMigrationTest {
                 assertEquals("Downloaded episode", downloaded.title)
                 assertNull(downloaded.sourceId)
                 assertEquals(true, downloaded.isInLibrary)
+
+                migrated.feedSubscriptionDao().insert(
+                    FeedSubscriptionEntity(
+                        id = "feed-1",
+                        url = "https://example.com/feed.xml",
+                        title = "Migration Feed",
+                        description = "",
+                        artworkUrl = null,
+                        etag = null,
+                        lastModified = null,
+                        lastFetchedAt = null,
+                        lastError = null,
+                        createdAt = 1_700_000_000_000L,
+                    ),
+                )
+                assertEquals(1, migrated.feedSubscriptionDao().observeAll().first().size)
             } finally {
                 migrated.close()
             }

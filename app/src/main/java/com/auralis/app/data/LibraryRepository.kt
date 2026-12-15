@@ -400,6 +400,101 @@ class LibraryRepository internal constructor(
         }
     }
 
+    /** Queue a source-aware RSS/Atom episode without routing it through CatalogConfig. */
+    suspend fun enqueueFeedDownload(episode: Episode): DownloadTaskEntity? = withContext(Dispatchers.IO) {
+        val sourceId = episode.sourceId?.takeIf { it.startsWith("rss:") } ?: return@withContext null
+        val remoteId = episode.remoteId?.takeIf { it.isNotBlank() } ?: return@withContext null
+        val url = runCatching {
+            com.auralis.app.data.rss.FeedUrlPolicy.requirePublicHttps(episode.audioUrl.orEmpty())
+        }.getOrNull() ?: return@withContext null
+        val taskDao = downloadTaskDao ?: return@withContext null
+        val identity = DownloadIdentity(sourceId, remoteId)
+        val existingBeforeLock = taskDao.getByIdentity(sourceId, remoteId)
+        if (existingBeforeLock?.status == DownloadTaskStatus.DOWNLOADING ||
+            existingBeforeLock?.status == DownloadTaskStatus.QUEUED
+        ) return@withContext existingBeforeLock
+
+        val mutex = downloadMutexes.getOrPut(identity) { Mutex() }
+        mutex.withLock {
+            val existing = taskDao.getByIdentity(sourceId, remoteId)
+            if (existing?.status == DownloadTaskStatus.DOWNLOADING ||
+                existing?.status == DownloadTaskStatus.QUEUED
+            ) return@withLock existing
+
+            val now = System.currentTimeMillis()
+            if (downloadStore.hasLocalCopy(identity)) {
+                val bytes = downloadStore.completedBytes(identity)
+                val completed = existing?.copy(
+                    status = DownloadTaskStatus.COMPLETED,
+                    bytesDownloaded = bytes,
+                    totalBytes = bytes,
+                    errorMessage = null,
+                    retryAfterEpochMillis = null,
+                    updatedAtEpochMs = now,
+                ) ?: DownloadTaskEntity(
+                    sourceId = sourceId,
+                    remoteId = remoteId,
+                    title = episode.title,
+                    podcastName = episode.podcastName,
+                    description = episode.description,
+                    durationMs = episode.durationMs,
+                    artworkUri = episode.artworkUri?.toString(),
+                    audioUrl = url,
+                    expectedSizeBytes = null,
+                    expectedSha256 = null,
+                    status = DownloadTaskStatus.COMPLETED,
+                    bytesDownloaded = bytes,
+                    totalBytes = bytes,
+                    createdAtEpochMs = now,
+                    updatedAtEpochMs = now,
+                )
+                taskDao.upsert(completed)
+                return@withLock completed
+            }
+
+            if (existing?.status in setOf(
+                    DownloadTaskStatus.PAUSED,
+                    DownloadTaskStatus.INTERRUPTED,
+                    DownloadTaskStatus.FAILED,
+                )
+            ) downloadStore.resume(identity)
+            pauseRequests.remove(identity)
+            workerInterrupts.remove(identity)
+            val partialBytes = downloadStore.partialBytes(identity)
+            val queued = existing?.copy(
+                title = episode.title,
+                podcastName = episode.podcastName,
+                description = episode.description,
+                durationMs = episode.durationMs,
+                artworkUri = episode.artworkUri?.toString() ?: existing.artworkUri,
+                audioUrl = url,
+                status = DownloadTaskStatus.QUEUED,
+                bytesDownloaded = partialBytes,
+                errorMessage = null,
+                retryAfterEpochMillis = null,
+                updatedAtEpochMs = now,
+            ) ?: DownloadTaskEntity(
+                sourceId = sourceId,
+                remoteId = remoteId,
+                title = episode.title,
+                podcastName = episode.podcastName,
+                description = episode.description,
+                durationMs = episode.durationMs,
+                artworkUri = episode.artworkUri?.toString(),
+                audioUrl = url,
+                expectedSizeBytes = null,
+                expectedSha256 = null,
+                status = DownloadTaskStatus.QUEUED,
+                bytesDownloaded = partialBytes,
+                totalBytes = null,
+                createdAtEpochMs = now,
+                updatedAtEpochMs = now,
+            )
+            taskDao.upsert(queued)
+            queued
+        }
+    }
+
     suspend fun resumeDownloadTask(identity: DownloadIdentity): Boolean = withContext(Dispatchers.IO) {
         val sourceId = identity.sourceId ?: return@withContext false
         val taskDao = downloadTaskDao ?: return@withContext false
@@ -636,7 +731,13 @@ class LibraryRepository internal constructor(
                 (identity to "منبع دانلود مشخص نیست؛ فایل Legacy به‌صورت خودکار ساخته نمی‌شود.") }
             return@withContext null
         }
-        val url = CatalogConfig.resolveAudioUrl(catalogEpisode.audioUrl)
+        val url = if (identity.sourceId?.startsWith("rss:") == true) {
+            runCatching {
+                com.auralis.app.data.rss.FeedUrlPolicy.requirePublicHttps(catalogEpisode.audioUrl)
+            }.getOrDefault("")
+        } else {
+            CatalogConfig.resolveAudioUrl(catalogEpisode.audioUrl)
+        }
         if (url.isBlank()) {
             _downloadErrors.update { it + (identity to "آدرس فایل خالی است.") }
             return@withContext null
