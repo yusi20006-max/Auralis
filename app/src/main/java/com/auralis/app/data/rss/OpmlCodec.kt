@@ -54,6 +54,8 @@ object OpmlCodec {
             parser.setInput(StringReader(xml))
 
             var rootSeen = false
+            var rootClosed = false
+            var rootDepth = -1
             var outlineCount = 0
             var unsupported = 0
             val feeds = mutableListOf<OpmlFeed>()
@@ -62,12 +64,14 @@ object OpmlCodec {
             while (event != XmlPullParser.END_DOCUMENT) {
                 if (event == XmlPullParser.DOCDECL) throw OpmlException.InvalidDocument()
                 if (event == XmlPullParser.START_TAG) {
+                    if (rootClosed) throw OpmlException.InvalidDocument()
                     if (parser.depth > MAX_DEPTH) throw OpmlException.TooDeep()
                     if (!rootSeen) {
                         if (!parser.name.equals("opml", ignoreCase = true)) {
                             throw OpmlException.InvalidDocument()
                         }
                         rootSeen = true
+                        rootDepth = parser.depth
                     } else if (parser.name.equals("outline", ignoreCase = true)) {
                         outlineCount += 1
                         if (outlineCount > MAX_OUTLINES) throw OpmlException.TooManyOutlines()
@@ -90,10 +94,15 @@ object OpmlCodec {
                             unsupported += 1
                         }
                     }
+                } else if (event == XmlPullParser.END_TAG &&
+                    rootSeen && parser.depth == rootDepth &&
+                    parser.name.equals("opml", ignoreCase = true)
+                ) {
+                    rootClosed = true
                 }
                 event = parser.next()
             }
-            if (!rootSeen) throw OpmlException.InvalidDocument()
+            if (!rootSeen || !rootClosed) throw OpmlException.InvalidDocument()
             return OpmlDocument(feeds, unsupported)
         } catch (failure: OpmlException) {
             throw failure
