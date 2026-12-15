@@ -93,7 +93,11 @@ class DownloadTaskMigrationTest {
         }
 
         val migrated = Room.databaseBuilder(context, AuralisDatabase::class.java, name)
-            .addMigrations(AuralisDatabase.MIGRATION_3_4, AuralisDatabase.MIGRATION_4_5)
+            .addMigrations(
+                AuralisDatabase.MIGRATION_3_4,
+                AuralisDatabase.MIGRATION_4_5,
+                AuralisDatabase.MIGRATION_5_6,
+            )
             .allowMainThreadQueries()
             .build()
         try {
