@@ -47,6 +47,11 @@ object OpmlCodec {
     fun parse(xml: String): OpmlDocument {
         if (xml.isBlank()) throw OpmlException.InvalidDocument()
         if (xml.toByteArray(Charsets.UTF_8).size > MAX_OPML_BYTES) throw OpmlException.TooLarge()
+        // Some XmlPullParser implementations suppress DOCDECL events when document
+        // processing is disabled. Reject declarations before handing input to parser.
+        if (xml.contains("<!DOCTYPE", ignoreCase = true) ||
+            xml.contains("<!ENTITY", ignoreCase = true)
+        ) throw OpmlException.InvalidDocument()
 
         try {
             val parser = XmlPullParserFactory.newInstance().newPullParser()
