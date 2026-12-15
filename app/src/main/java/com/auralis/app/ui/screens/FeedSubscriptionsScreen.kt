@@ -228,15 +228,16 @@ fun FeedSubscriptionsScreen(
                                     scope.launch {
                                         var added = 0
                                         var failed = 0
+                                        val completedUrls = mutableSetOf<String>()
                                         selected.forEach { entry ->
                                             try {
                                                 repository.addFeed(entry.normalizedUrl ?: entry.url)
+                                                entry.normalizedUrl?.let(completedUrls::add)
                                                 added += 1
                                             } catch (_: Exception) {
                                                 failed += 1
                                             }
                                         }
-                                        val completedUrls = selected.mapNotNull { it.normalizedUrl }.toSet()
                                         importPreview = importPreview.orEmpty().map { entry ->
                                             if (entry.normalizedUrl in completedUrls && entry.status == OpmlImportStatus.VALID) {
                                                 entry.copy(status = OpmlImportStatus.DUPLICATE, reason = "به اشتراک‌ها اضافه شد.")
