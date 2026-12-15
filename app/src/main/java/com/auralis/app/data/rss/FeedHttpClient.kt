@@ -72,24 +72,21 @@ fun interface FeedHttpClient {
  * OkHttp's Dns hook validates and returns the exact address set used by the socket
  * connection. This avoids a second, unvalidated DNS lookup between policy check and connect.
  */
-class UrlConnectionFeedHttpClient(
+class OkHttpFeedHttpClient(
     private val connectTimeoutMs: Long = 15_000,
     private val readTimeoutMs: Long = 30_000,
 ) : FeedHttpClient {
     private val client = OkHttpClient.Builder()
         .dns(Dns { host ->
-            try {
-                InetAddress.getAllByName(host).toList().also { addresses ->
-                    if (addresses.isEmpty() || addresses.any { !FeedUrlPolicy.isPublicAddress(it) }) {
-                        throw UnknownHostException("Non-public destination")
-                    }
+            InetAddress.getAllByName(host).toList().also { addresses ->
+                if (addresses.isEmpty() || addresses.any { !FeedUrlPolicy.isPublicAddress(it) }) {
+                    throw UnknownHostException("Non-public destination")
                 }
-            } catch (failure: FeedException) {
-                throw UnknownHostException(failure.message)
             }
         })
         .connectTimeout(connectTimeoutMs, TimeUnit.MILLISECONDS)
         .readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS)
+        .callTimeout(45, TimeUnit.SECONDS)
         .followRedirects(false)
         .followSslRedirects(false)
         .build()

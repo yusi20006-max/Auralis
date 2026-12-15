@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 class FeedSubscriptionRepository(
     private val subscriptions: FeedSubscriptionDao,
     private val episodes: EpisodeDao,
-    private val http: FeedHttpClient = UrlConnectionFeedHttpClient(),
+    private val http: FeedHttpClient = OkHttpFeedHttpClient(),
 ) {
     constructor(context: Context) : this(
         AuralisDatabase.get(context).feedSubscriptionDao(),
