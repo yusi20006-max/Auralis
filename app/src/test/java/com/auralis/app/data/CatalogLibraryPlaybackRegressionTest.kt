@@ -265,8 +265,11 @@ class CatalogLibraryPlaybackRegressionTest {
         val catalogDownload = requireNotNull(
             library.downloadEpisodeOffline(catalogIdentity, catalogEpisode, podcast),
         )
+        // Use a literal public IP so the RSS URL policy test does not depend on
+        // external DNS availability in the CI runner. The download store is fake.
+        val rssEpisode = catalogEpisode.copy(audioUrl = "https://1.1.1.1/audio/test-episode.mp3")
         val otherDownload = requireNotNull(
-            library.downloadEpisodeOffline(otherIdentity, catalogEpisode, podcast),
+            library.downloadEpisodeOffline(otherIdentity, rssEpisode, podcast),
         )
         assertNotEquals(catalogDownload.id, otherDownload.id)
         assertNotEquals(catalogDownload.localUri, otherDownload.localUri)
