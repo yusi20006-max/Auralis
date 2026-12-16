@@ -205,7 +205,14 @@ class PlaybackService : MediaLibraryService() {
                     else -> {
                         val id = PlaybackAccessPolicy.decodeEpisodeId(mediaId)
                         val entity = id?.let { dao.getById(it) }
-                        if (entity != null) {
+                        val isBrowsable = entity?.let {
+                            PlaybackAccessPolicy.isEpisodeBrowsable(
+                                isInLibrary = it.isInLibrary,
+                                localUri = it.localUri?.let(Uri::parse),
+                                audioUrl = it.audioUrl?.let(Uri::parse),
+                            )
+                        } == true
+                        if (entity != null && isBrowsable) {
                             val item = entity.toBrowsableMediaItem(packageName)
                             grantArtworkAccess(browser, listOf(item))
                             LibraryResult.ofItem(item, null)
@@ -743,9 +750,21 @@ class PlaybackService : MediaLibraryService() {
             params: MediaLibraryService.LibraryParams?,
             grantArtwork: (List<MediaItem>) -> Unit,
         ): LibraryResult<ImmutableList<MediaItem>> {
-            val start = (page * pageSize).coerceAtMost(episodes.size)
-            val end = (start + pageSize).coerceAtMost(episodes.size)
-            val pageItems = episodes.subList(start, end).map { it.toBrowsableMediaItem(appPackageName) }
+            val browsableEpisodes = episodes.filter { episode ->
+                PlaybackAccessPolicy.isEpisodeBrowsable(
+                    isInLibrary = episode.isInLibrary,
+                    localUri = episode.localUri?.let(Uri::parse),
+                    audioUrl = episode.audioUrl?.let(Uri::parse),
+                )
+            }
+            val safePage = page.coerceAtLeast(0)
+            val safePageSize = pageSize.coerceAtLeast(0)
+            val start = (safePage.toLong() * safePageSize)
+                .coerceAtMost(browsableEpisodes.size.toLong()).toInt()
+            val end = (start.toLong() + safePageSize)
+                .coerceAtMost(browsableEpisodes.size.toLong()).toInt()
+            val pageItems = browsableEpisodes.subList(start, end)
+                .map { it.toBrowsableMediaItem(appPackageName) }
             grantArtwork(pageItems)
             return LibraryResult.ofItemList(ImmutableList.copyOf(pageItems), params)
         }
