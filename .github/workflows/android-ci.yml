@@ -134,6 +134,46 @@ jobs:
         if: steps.release-signing.outputs.ready == 'true'
         run: gradle --no-daemon :app:assembleRelease
 
+      - name: Build signed Release App Bundle
+        if: steps.release-signing.outputs.ready == 'true'
+        run: gradle --no-daemon :app:bundleRelease
+
+      - name: Generate Cafe Bazaar BIN
+        if: steps.release-signing.outputs.ready == 'true'
+        env:
+          AURALIS_RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/auralis-release.jks
+        run: |
+          set -euo pipefail
+          BUNDLE_SIGNER_VERSION="0.1.14"
+          BUNDLE_SIGNER_JAR="$RUNNER_TEMP/bundlesigner-${BUNDLE_SIGNER_VERSION}.jar"
+          curl --fail --location --silent --show-error \
+            "https://github.com/cafebazaar/bundle-signer/releases/download/v${BUNDLE_SIGNER_VERSION}/bundlesigner-${BUNDLE_SIGNER_VERSION}.jar" \
+            --output "$BUNDLE_SIGNER_JAR"
+          test -s "$BUNDLE_SIGNER_JAR"
+          mkdir -p app/build/outputs/cafebazaar
+          java -jar "$BUNDLE_SIGNER_JAR" genbin --verbose \
+            --bundle app/build/outputs/bundle/release/app-release.aab \
+            --bin app/build/outputs/cafebazaar \
+            --v2-signing-enabled true \
+            --v3-signing-enabled false \
+            --ks "$AURALIS_RELEASE_KEYSTORE_PATH" \
+            --ks-type PKCS12 \
+            --ks-key-alias "$AURALIS_RELEASE_KEY_ALIAS" \
+            --ks-pass env:AURALIS_RELEASE_STORE_PASSWORD \
+            --key-pass env:AURALIS_RELEASE_KEY_PASSWORD
+          test -s app/build/outputs/cafebazaar/app-release.bin
+
+      - name: Upload Cafe Bazaar AAB and BIN
+        if: steps.release-signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: auralis-cafebazaar-aab-bin
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/cafebazaar/app-release.bin
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Generate release dependency license inventory
         run: gradle --no-daemon :app:generateLicenseReport
 
