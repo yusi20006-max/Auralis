@@ -61,4 +61,14 @@ internal object PlaybackAccessPolicy {
             else -> false
         }
     }
+
+    /**
+     * Android Auto browse items must both belong to the visible media scope and resolve to
+     * a URI the player accepts. A removed stream-only row is not browseable; a downloaded
+     * copy remains browseable even after Library membership is removed.
+     */
+    fun isEpisodeBrowsable(isInLibrary: Boolean, localUri: Uri?, audioUrl: Uri?): Boolean {
+        if (!isInLibrary && localUri == null) return false
+        return isAllowedPlaybackUri(localUri ?: audioUrl)
+    }
 }
