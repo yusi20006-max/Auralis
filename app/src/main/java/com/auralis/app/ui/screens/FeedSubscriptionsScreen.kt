@@ -1,5 +1,9 @@
 package com.auralis.app.ui.screens
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,11 +27,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.auralis.app.data.Episode
 import com.auralis.app.data.db.FeedSubscriptionEntity
 import com.auralis.app.data.rss.FeedSubscriptionRepository
+import com.auralis.app.data.rss.OpmlCodec
+import com.auralis.app.data.rss.OpmlFeed
+import com.auralis.app.data.rss.OpmlImportEntry
+import com.auralis.app.data.rss.OpmlImportStatus
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
 @Composable
 fun FeedSubscriptionsScreen(
@@ -34,48 +48,269 @@ fun FeedSubscriptionsScreen(
     onPlayEpisode: (Episode) -> Unit,
     onDownloadEpisode: (Episode) -> Unit,
 ) {
+    val context = LocalContext.current
     val feeds by repository.observeSubscriptions().collectAsState(initial = emptyList())
     var url by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var selectedFeedIds by remember { mutableStateOf(emptySet<String>()) }
+    var importPreview by remember { mutableStateOf<List<OpmlImportEntry>?>(null) }
+    var selectedImportUrls by remember { mutableStateOf(emptySet<String>()) }
+    var unsupportedOutlineCount by remember { mutableStateOf(0) }
+    var pendingExportContent by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("اشتراک‌های پادکست")
-            TextButton(onClick = onBack) { Text("بازگشت") }
-        }
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it; message = null },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("نشانی RSS یا Atom") },
-            placeholder = { Text("https://example.com/feed.xml") },
-            singleLine = true,
-        )
-        Button(
-            onClick = {
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
                 busy = true
                 message = null
-                scope.launch {
-                    try {
-                        repository.addFeed(url)
-                        url = ""
-                        message = "اشتراک با موفقیت اضافه شد."
-                    } catch (failure: Exception) {
-                        message = failure.message ?: "افزودن اشتراک ناموفق بود."
-                    } finally {
-                        busy = false
+                try {
+                    val previewData = withContext(Dispatchers.IO) {
+                        val xml = readBoundedOpml(context, uri)
+                        val document = OpmlCodec.parse(xml)
+                        val plan = OpmlCodec.planImport(document, feeds.map { it.url })
+                        document.unsupportedOutlineCount to plan
+                    }
+                    unsupportedOutlineCount = previewData.first
+                    importPreview = previewData.second
+                    selectedImportUrls = emptySet()
+                    message = "پیش‌نمایش آماده است؛ هیچ اشتراکی هنوز اضافه نشده."
+                } catch (failure: Exception) {
+                    importPreview = null
+                    message = failure.message ?: "خواندن فایل OPML ناموفق بود."
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/xml"),
+    ) { uri ->
+        val content = pendingExportContent
+        pendingExportContent = null
+        if (uri != null && content != null) {
+            scope.launch {
+                busy = true
+                try {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(content.toByteArray(Charsets.UTF_8))
+                        } ?: error("امکان نوشتن فایل وجود ندارد.")
+                    }
+                    message = "فایل OPML با موفقیت ذخیره شد."
+                } catch (failure: Exception) {
+                    message = failure.message ?: "ذخیره فایل OPML ناموفق بود."
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+
+    val selectedFeeds = feeds.filter { it.id in selectedFeedIds }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("اشتراک‌های پادکست")
+                TextButton(onClick = onBack) { Text("بازگشت") }
+            }
+        }
+        item {
+            OutlinedTextField(
+                value = url,
+                onValueChange = { url = it; message = null },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("نشانی RSS یا Atom") },
+                placeholder = { Text("https://example.com/feed.xml") },
+                singleLine = true,
+            )
+            Button(
+                onClick = {
+                    busy = true
+                    message = null
+                    scope.launch {
+                        try {
+                            repository.addFeed(url)
+                            url = ""
+                            message = "اشتراک با موفقیت اضافه شد."
+                        } catch (failure: Exception) {
+                            message = failure.message ?: "افزودن اشتراک ناموفق بود."
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                enabled = !busy && url.isNotBlank(),
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text(if (busy) "در حال بررسی…" else "افزودن اشتراک") }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("انتقال اشتراک‌ها با OPML")
+                    Text("فایل را وارد کنید تا پیش از افزودن، فهرست و وضعیت Feedها را بررسی کنید.")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { importLauncher.launch(arrayOf("*/*")) },
+                            enabled = !busy,
+                        ) { Text("وارد کردن OPML") }
+                        Button(
+                            onClick = {
+                                if (selectedFeeds.isNotEmpty()) {
+                                    try {
+                                        pendingExportContent = OpmlCodec.export(
+                                            selectedFeeds.map { OpmlFeed(it.title, it.url) },
+                                        )
+                                        exportLauncher.launch("auralis-subscriptions.opml")
+                                    } catch (failure: Exception) {
+                                        message = failure.message ?: "ساخت فایل OPML ناموفق بود."
+                                    }
+                                }
+                            },
+                            enabled = !busy && selectedFeeds.isNotEmpty(),
+                        ) { Text("خروجی OPML (${selectedFeeds.size})") }
+                    }
+                    if (feeds.isNotEmpty()) {
+                        TextButton(
+                            onClick = {
+                                selectedFeedIds = if (selectedFeedIds.size == feeds.size) {
+                                    emptySet()
+                                } else {
+                                    feeds.map { it.id }.toSet()
+                                }
+                            },
+                        ) {
+                            Text(if (selectedFeedIds.size == feeds.size) "لغو انتخاب همه" else "انتخاب همه برای خروجی")
+                        }
                     }
                 }
-            },
-            enabled = !busy && url.isNotBlank(),
-        ) { Text(if (busy) "در حال بررسی…" else "افزودن اشتراک") }
-        message?.let { Text(it) }
-        if (feeds.isEmpty()) Text("هنوز اشتراکی اضافه نشده است.")
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            }
+        }
+        if (importPreview != null) {
+            item {
+                val preview = importPreview.orEmpty()
+                val validCount = preview.count { it.status == OpmlImportStatus.VALID }
+                val duplicateCount = preview.count { it.status == OpmlImportStatus.DUPLICATE }
+                val invalidCount = preview.count { it.status == OpmlImportStatus.INVALID }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("پیش‌نمایش فایل OPML")
+                        Text("قابل افزودن: $validCount | تکراری: $duplicateCount | نامعتبر: $invalidCount")
+                        Text("قالب پشتیبانی‌نشده: $unsupportedOutlineCount")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                selectedImportUrls = if (selectedImportUrls.size == validCount) {
+                                    emptySet()
+                                } else {
+                                    preview.filter { it.status == OpmlImportStatus.VALID }
+                                        .mapNotNull { it.normalizedUrl }.toSet()
+                                }
+                            }) { Text("انتخاب Feedهای معتبر") }
+                            TextButton(onClick = {
+                                importPreview = null
+                                selectedImportUrls = emptySet()
+                            }) { Text("بستن پیش‌نمایش") }
+                        }
+                        Button(
+                            onClick = {
+                                val selected = preview.filter {
+                                    it.status == OpmlImportStatus.VALID && it.normalizedUrl in selectedImportUrls
+                                }
+                                if (selected.isNotEmpty()) {
+                                    busy = true
+                                    scope.launch {
+                                        var added = 0
+                                        var failed = 0
+                                        val completedUrls = mutableSetOf<String>()
+                                        selected.forEach { entry ->
+                                            try {
+                                                repository.addFeed(entry.normalizedUrl ?: entry.url)
+                                                entry.normalizedUrl?.let(completedUrls::add)
+                                                added += 1
+                                            } catch (_: Exception) {
+                                                failed += 1
+                                            }
+                                        }
+                                        importPreview = importPreview.orEmpty().map { entry ->
+                                            if (entry.normalizedUrl in completedUrls && entry.status == OpmlImportStatus.VALID) {
+                                                entry.copy(status = OpmlImportStatus.DUPLICATE, reason = "به اشتراک‌ها اضافه شد.")
+                                            } else entry
+                                        }
+                                        selectedImportUrls = emptySet()
+                                        message = "افزوده شد: $added | ناموفق: $failed"
+                                        busy = false
+                                    }
+                                }
+                            },
+                            enabled = !busy && selectedImportUrls.isNotEmpty(),
+                        ) { Text(if (busy) "در حال افزودن…" else "افزودن Feedهای انتخاب‌شده") }
+                    }
+                }
+            }
+            itemsIndexed(importPreview.orEmpty(), key = { index, entry -> "opml-$index-${entry.url}" }) { _, entry ->
+                OpmlPreviewRow(
+                    entry = entry,
+                    checked = entry.normalizedUrl != null && entry.normalizedUrl in selectedImportUrls,
+                    onCheckedChange = { checked ->
+                        val key = entry.normalizedUrl
+                        if (key != null) {
+                            selectedImportUrls = if (checked) selectedImportUrls + key else selectedImportUrls - key
+                        }
+                    },
+                )
+            }
+        }
+        if (feeds.isEmpty()) {
+            item { Text("هنوز اشتراکی اضافه نشده است.") }
+        } else {
             items(feeds, key = { it.id }) { feed ->
-                FeedCard(feed, repository, onPlayEpisode, onDownloadEpisode)
+                FeedCard(
+                    feed = feed,
+                    repository = repository,
+                    selected = feed.id in selectedFeedIds,
+                    onSelectedChange = { checked ->
+                        selectedFeedIds = if (checked) selectedFeedIds + feed.id else selectedFeedIds - feed.id
+                    },
+                    onPlayEpisode = onPlayEpisode,
+                    onDownloadEpisode = onDownloadEpisode,
+                    onRemove = { selectedFeedIds = selectedFeedIds - feed.id },
+                )
+            }
+        }
+        if (message != null) item { Text(message.orEmpty()) }
+    }
+}
+
+@Composable
+private fun OpmlPreviewRow(
+    entry: OpmlImportEntry,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = entry.status == OpmlImportStatus.VALID,
+            )
+            Column(Modifier.weight(1f)) {
+                Text(entry.title)
+                Text(entry.url)
+                Text(
+                    when (entry.status) {
+                        OpmlImportStatus.VALID -> "قابل افزودن"
+                        OpmlImportStatus.DUPLICATE -> entry.reason ?: "تکراری"
+                        OpmlImportStatus.INVALID -> entry.reason ?: "نامعتبر"
+                    },
+                )
             }
         }
     }
@@ -85,16 +320,24 @@ fun FeedSubscriptionsScreen(
 private fun FeedCard(
     feed: FeedSubscriptionEntity,
     repository: FeedSubscriptionRepository,
+    selected: Boolean,
+    onSelectedChange: (Boolean) -> Unit,
     onPlayEpisode: (Episode) -> Unit,
     onDownloadEpisode: (Episode) -> Unit,
+    onRemove: () -> Unit,
 ) {
     val episodes by repository.observeEpisodes(feed.id).collectAsState(initial = emptyList())
     var status by remember(feed.id) { mutableStateOf<String?>(feed.lastError) }
     val scope = rememberCoroutineScope()
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(feed.title)
-            Text(feed.url)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f)) {
+                    Text(feed.title)
+                    Text(feed.url)
+                }
+                Checkbox(checked = selected, onCheckedChange = onSelectedChange)
+            }
             if (feed.description.isNotBlank()) Text(feed.description)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = {
@@ -105,7 +348,10 @@ private fun FeedCard(
                     }
                 }) { Text("به‌روزرسانی") }
                 TextButton(onClick = {
-                    scope.launch { repository.removeSubscription(feed.id) }
+                    scope.launch {
+                        repository.removeSubscription(feed.id)
+                        onRemove()
+                    }
                 }) { Text("حذف اشتراک") }
             }
             status?.let { Text(it) }
@@ -118,4 +364,20 @@ private fun FeedCard(
             if (episodes.isEmpty()) Text("قسمتی برای نمایش وجود ندارد.")
         }
     }
+}
+
+private fun readBoundedOpml(context: Context, uri: Uri): String {
+    val output = ByteArrayOutputStream()
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > OpmlCodec.MAX_OPML_BYTES) throw com.auralis.app.data.rss.OpmlException.TooLarge()
+            output.write(buffer, 0, count)
+        }
+    } ?: error("امکان خواندن فایل انتخاب‌شده وجود ندارد.")
+    return output.toByteArray().toString(Charsets.UTF_8)
 }
