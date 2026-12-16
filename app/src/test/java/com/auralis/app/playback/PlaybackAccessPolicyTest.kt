@@ -1,5 +1,6 @@
 package com.auralis.app.playback
 
+import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -82,5 +83,44 @@ class PlaybackAccessPolicyTest {
         assertNull(PlaybackAccessPolicy.decodeEpisodeId("episode:   "))
         assertNull(PlaybackAccessPolicy.decodeEpisodeId("episode: padded "))
         assertNull(PlaybackAccessPolicy.decodeEpisodeId("other:episode-uuid-1"))
+    }
+
+    @Test
+    fun browseEligibilityRequiresVisibleMembershipAndPlayableUri() {
+        assertTrue(
+            PlaybackAccessPolicy.isEpisodeBrowsable(
+                isInLibrary = true,
+                localUri = null,
+                audioUrl = Uri.parse("https://cdn.example.test/episode.mp3"),
+            ),
+        )
+        assertTrue(
+            PlaybackAccessPolicy.isEpisodeBrowsable(
+                isInLibrary = false,
+                localUri = Uri.parse("content://com.auralis.app.fileprovider/downloads/episode.mp3"),
+                audioUrl = null,
+            ),
+        )
+        assertFalse(
+            PlaybackAccessPolicy.isEpisodeBrowsable(
+                isInLibrary = false,
+                localUri = null,
+                audioUrl = Uri.parse("https://cdn.example.test/removed.mp3"),
+            ),
+        )
+        assertFalse(
+            PlaybackAccessPolicy.isEpisodeBrowsable(
+                isInLibrary = true,
+                localUri = null,
+                audioUrl = null,
+            ),
+        )
+        assertFalse(
+            PlaybackAccessPolicy.isEpisodeBrowsable(
+                isInLibrary = true,
+                localUri = null,
+                audioUrl = Uri.parse("javascript:alert(1)"),
+            ),
+        )
     }
 }
