@@ -15,6 +15,7 @@ interface EpisodeDao {
 
     @Query(
         "SELECT * FROM episodes WHERE isInLibrary = 1 " +
+            "AND (localUri IS NOT NULL OR audioUrl IS NOT NULL) " +
             "ORDER BY lastPlayedAt DESC, title ASC",
     )
     suspend fun getLibraryEpisodes(): List<EpisodeEntity>
@@ -26,7 +27,10 @@ interface EpisodeDao {
     suspend fun getDownloadedEpisodes(): List<EpisodeEntity>
 
     @Query(
-        "SELECT * FROM episodes WHERE lastPlayedAt IS NOT NULL " +
+        "SELECT * FROM episodes " +
+            "WHERE lastPlayedAt IS NOT NULL " +
+            "AND (localUri IS NOT NULL OR audioUrl IS NOT NULL) " +
+            "AND (isInLibrary = 1 OR localUri IS NOT NULL) " +
             "ORDER BY lastPlayedAt DESC LIMIT :limit",
     )
     suspend fun getRecentlyPlayed(limit: Int = 50): List<EpisodeEntity>
