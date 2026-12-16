@@ -211,11 +211,25 @@ class EpisodeDaoTest {
     }
 
     @Test
-    fun getLibraryEpisodesIncludesOnlyExplicitLibraryMembersInRecentOrder() = runBlocking {
-        dao.upsert(entity("library-old", lastPlayedAt = 100L).copy(isInLibrary = true))
-        dao.upsert(entity("library-new", lastPlayedAt = 300L).copy(isInLibrary = true))
+    fun getLibraryEpisodesIncludesOnlyPlayableExplicitLibraryMembersInRecentOrder() = runBlocking {
+        dao.upsert(
+            entity("library-old", lastPlayedAt = 100L, audioUrl = "https://cdn.example.test/old.mp3")
+                .copy(isInLibrary = true),
+        )
+        dao.upsert(
+            entity("library-new", lastPlayedAt = 300L, audioUrl = "https://cdn.example.test/new.mp3")
+                .copy(isInLibrary = true),
+        )
         dao.upsert(entity("download-only", localUri = "content://downloads/file").copy(isInLibrary = false))
-        dao.upsert(entity("not-played", lastPlayedAt = null).copy(isInLibrary = true))
+        dao.upsert(
+            entity("not-played", audioUrl = "https://cdn.example.test/not-played.mp3")
+                .copy(isInLibrary = true),
+        )
+        dao.upsert(entity("unplayable-library", lastPlayedAt = 500L).copy(isInLibrary = true))
+        dao.upsert(
+            entity("removed-stream", lastPlayedAt = 400L, audioUrl = "https://cdn.example.test/removed.mp3")
+                .copy(isInLibrary = false),
+        )
 
         assertEquals(
             listOf("library-new", "library-old", "not-played"),
@@ -233,11 +247,16 @@ class EpisodeDaoTest {
     }
 
     @Test
-    fun getRecentlyPlayedExcludesUnplayedAndOrdersNewestFirstWithinLimit() = runBlocking {
-        dao.upsert(entity("old", lastPlayedAt = 100L))
-        dao.upsert(entity("newest", lastPlayedAt = 300L))
-        dao.upsert(entity("middle", lastPlayedAt = 200L))
+    fun getRecentlyPlayedIncludesOnlyPlayableVisibleRowsAndOrdersNewestFirstWithinLimit() = runBlocking {
+        dao.upsert(entity("old", lastPlayedAt = 100L, audioUrl = "https://cdn.example.test/old.mp3"))
+        dao.upsert(entity("newest", lastPlayedAt = 300L, audioUrl = "https://cdn.example.test/newest.mp3"))
+        dao.upsert(entity("middle", lastPlayedAt = 200L, audioUrl = "https://cdn.example.test/middle.mp3"))
         dao.upsert(entity("never-played", lastPlayedAt = null))
+        dao.upsert(entity("unplayable-recent", lastPlayedAt = 500L))
+        dao.upsert(
+            entity("removed-stream", lastPlayedAt = 400L, audioUrl = "https://cdn.example.test/removed.mp3")
+                .copy(isInLibrary = false),
+        )
 
         assertEquals(
             listOf("newest", "middle"),
