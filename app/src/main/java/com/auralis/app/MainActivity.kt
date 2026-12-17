@@ -55,6 +55,10 @@ import com.auralis.app.data.download.DownloadPreferences
 import com.auralis.app.data.download.DownloadQueueScheduler
 import com.auralis.app.data.LocalUriAccess
 import com.auralis.app.data.PlaybackPreferences
+import com.auralis.app.data.backup.BackupRestoreMode
+import com.auralis.app.data.backup.BackupRestorePreview
+import com.auralis.app.data.backup.LibraryBackupDocument
+import com.auralis.app.data.backup.LibraryBackupRepository
 import com.auralis.app.playback.PlaybackAccessPolicy
 import com.auralis.app.playback.PlaybackErrorMapper
 import com.auralis.app.ui.components.AuralisErrorBanner
@@ -89,6 +93,10 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var libraryRepository: LibraryRepository
     private lateinit var playbackPreferences: PlaybackPreferences
+    private lateinit var backupRepository: LibraryBackupRepository
+    private var backupPreview by mutableStateOf<BackupRestorePreview?>(null)
+    private var pendingBackupDocument by mutableStateOf<LibraryBackupDocument?>(null)
+    private var backupBusy by mutableStateOf(false)
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
@@ -133,6 +141,50 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             val name = displayNameFor(uri)
             withContext(Dispatchers.Main) { onResolved(name) }
+        }
+    }
+
+    private val createBackupDocument = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            backupBusy = true
+            try {
+                withContext(Dispatchers.IO) { backupRepository.writeBackup(uri) }
+                Toast.makeText(this@MainActivity, "نسخه پشتیبان ذخیره شد.", Toast.LENGTH_LONG).show()
+            } catch (error: Exception) {
+                Toast.makeText(
+                    this@MainActivity,
+                    error.message ?: "تهیه نسخه پشتیبان انجام نشد.",
+                    Toast.LENGTH_LONG,
+                ).show()
+            } finally {
+                backupBusy = false
+            }
+        }
+    }
+
+    private val openBackupDocument = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            backupBusy = true
+            try {
+                val document = withContext(Dispatchers.IO) { backupRepository.readBackup(uri) }
+                val preview = withContext(Dispatchers.IO) { backupRepository.preview(document) }
+                pendingBackupDocument = document
+                backupPreview = preview
+            } catch (error: Exception) {
+                Toast.makeText(
+                    this@MainActivity,
+                    error.message ?: "فایل پشتیبان معتبر نیست.",
+                    Toast.LENGTH_LONG,
+                ).show()
+            } finally {
+                backupBusy = false
+            }
         }
     }
 
@@ -369,6 +421,7 @@ class MainActivity : ComponentActivity() {
         requestNotificationPermissionIfNeeded()
         libraryRepository = LibraryRepository.get(applicationContext)
         playbackPreferences = PlaybackPreferences(applicationContext)
+        backupRepository = LibraryBackupRepository(applicationContext)
         lifecycleScope.launch(Dispatchers.IO) {
             libraryRepository.reconcileDownloadTasks()
             DownloadQueueScheduler.enqueue(applicationContext)
@@ -660,6 +713,47 @@ class MainActivity : ComponentActivity() {
                                     showSettings = false
                                     showOpenSourceLicenses = true
                                 },
+                                onExportBackup = {
+                                    createBackupDocument.launch("auralis-backup.json")
+                                },
+                                onImportBackup = {
+                                    openBackupDocument.launch(arrayOf("application/json", "text/json"))
+                                },
+                                backupPreview = backupPreview,
+                                onRestoreBackup = { mode ->
+                                    val document = pendingBackupDocument
+                                    if (document != null && !backupBusy) {
+                                        lifecycleScope.launch {
+                                            backupBusy = true
+                                            try {
+                                                withContext(Dispatchers.IO) {
+                                                    backupRepository.restore(document, mode)
+                                                }
+                                                backupPreview = null
+                                                pendingBackupDocument = null
+                                                DownloadQueueScheduler.enqueue(applicationContext)
+                                                Toast.makeText(
+                                                    this@MainActivity,
+                                                    if (mode == BackupRestoreMode.MERGE) "بازیابی و ادغام انجام شد." else "جایگزینی و بازیابی انجام شد.",
+                                                    Toast.LENGTH_LONG,
+                                                ).show()
+                                            } catch (error: Exception) {
+                                                Toast.makeText(
+                                                    this@MainActivity,
+                                                    error.message ?: "بازیابی انجام نشد.",
+                                                    Toast.LENGTH_LONG,
+                                                ).show()
+                                            } finally {
+                                                backupBusy = false
+                                            }
+                                        }
+                                    }
+                                },
+                                onDismissBackupPreview = {
+                                    backupPreview = null
+                                    pendingBackupDocument = null
+                                },
+                                backupBusy = backupBusy,
                             )
                         }
                         else -> {

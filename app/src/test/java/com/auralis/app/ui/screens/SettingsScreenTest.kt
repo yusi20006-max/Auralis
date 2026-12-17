@@ -42,6 +42,12 @@ class SettingsScreenTest {
                 onAutoResumeChange = { autoResume = it },
                 onMinimumFreeSpaceChange = { minimumFreeSpace = it },
                 onOpenLicenses = {},
+                onExportBackup = {},
+                onImportBackup = {},
+                backupPreview = null,
+                onRestoreBackup = {},
+                onDismissBackupPreview = {},
+                backupBusy = false,
             )
         }
 

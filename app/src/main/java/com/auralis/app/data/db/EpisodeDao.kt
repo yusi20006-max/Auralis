@@ -86,6 +86,15 @@ interface EpisodeDao {
     )
     suspend fun searchForPlayback(query: String, limit: Int = 50): List<EpisodeEntity>
 
+    @Query("SELECT * FROM episodes ORDER BY id ASC")
+    suspend fun getAllForBackup(): List<EpisodeEntity>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(episodes: List<EpisodeEntity>)
+
+    @Query("DELETE FROM episodes")
+    suspend fun deleteAll()
+
     @Query("SELECT * FROM episodes WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): EpisodeEntity?
 

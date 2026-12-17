@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.auralis.app.data.download.DownloadSettings
+import com.auralis.app.data.backup.BackupRestoreMode
+import com.auralis.app.data.backup.BackupRestorePreview
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -33,10 +35,17 @@ fun SettingsScreen(
     onAutoResumeChange: (Boolean) -> Unit,
     onMinimumFreeSpaceChange: (Long) -> Unit,
     onOpenLicenses: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    backupPreview: BackupRestorePreview?,
+    onRestoreBackup: (BackupRestoreMode) -> Unit,
+    onDismissBackupPreview: () -> Unit,
+    backupBusy: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var notificationsEnabled by remember { mutableStateOf(true) }
     var darkTheme by remember { mutableStateOf(true) }
+    var confirmReplace by remember { mutableStateOf(false) }
     var minimumFreeSpaceMb by remember(downloadSettings.minimumFreeSpaceBytes) {
         mutableStateOf(downloadSettings.minimumFreeSpaceBytes.toFloat() / (1024f * 1024f))
     }
@@ -181,6 +190,35 @@ fun SettingsScreen(
             )
         }
 
+        SectionTitle("پشتیبان‌گیری و بازیابی")
+        SettingsCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(AuralisSpacing.X4),
+                verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+            ) {
+                Text(
+                    text = "از اطلاعات کتابخانه و تنظیمات خود یک فایل JSON تهیه کنید یا نسخه پشتیبان قبلی را بازیابی کنید.",
+                    color = AuralisColors.TextSecondary,
+                    fontSize = AuralisTypeScale.Caption,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
+                    OutlinedButton(onClick = onExportBackup, enabled = !backupBusy) {
+                        Text("تهیه نسخه پشتیبان")
+                    }
+                    Button(onClick = onImportBackup, enabled = !backupBusy) {
+                        Text("بازیابی نسخه پشتیبان")
+                    }
+                }
+                Text(
+                    text = "فایل‌های صوتی و دانلودهای خصوصی در نسخه پشتیبان قرار نمی‌گیرند.",
+                    color = AuralisColors.TextTertiary,
+                    fontSize = AuralisTypeScale.Caption,
+                )
+            }
+        }
+
         SectionTitle("درباره")
         SettingsCard {
             Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
@@ -201,6 +239,67 @@ fun SettingsScreen(
                     Text("مجوزهای متن‌باز")
                 }
             }
+        }
+
+        if (confirmReplace) {
+            AlertDialog(
+                onDismissRequest = { confirmReplace = false },
+                title = { Text("تأیید جایگزینی اطلاعات") },
+                text = {
+                    Text(
+                        "تمام اپیزودها و اشتراک‌های فعلی که در فایل پشتیبان نیستند حذف می‌شوند. فایل‌های صوتی و دانلودهای خصوصی بازیابی نمی‌شوند. ادامه می‌دهید؟",
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            confirmReplace = false
+                            onRestoreBackup(BackupRestoreMode.REPLACE)
+                        },
+                        enabled = !backupBusy,
+                    ) { Text("تأیید جایگزینی") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmReplace = false }, enabled = !backupBusy) {
+                        Text("بازگشت")
+                    }
+                },
+            )
+        }
+
+        if (backupPreview != null && !confirmReplace) {
+            AlertDialog(
+                onDismissRequest = onDismissBackupPreview,
+                title = { Text("پیش‌نمایش بازیابی") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("اپیزودهای فایل: ${backupPreview.incomingEpisodes}")
+                        Text("اشتراک‌ها: ${backupPreview.incomingSubscriptions}")
+                        Text("اپیزودهای متناظر با دستگاه: ${backupPreview.matchingEpisodes}")
+                        Text("اشتراک‌های متناظر: ${backupPreview.matchingSubscriptions}")
+                        Text("اپیزودهای جدید: ${backupPreview.newEpisodes}")
+                        Text("اشتراک‌های جدید: ${backupPreview.newSubscriptions}")
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Merge اطلاعات را ادغام می‌کند. Replace مجموعه فعلی را جایگزین می‌کند. پیوند فایل محلی فقط برای اپیزودهایی حفظ می‌شود که شناسه یا هویت منبع آن‌ها دقیقاً تطبیق داشته باشد. فایل‌های صوتی بازیابی نمی‌شوند.",
+                            color = AuralisColors.TextSecondary,
+                        )
+                    }
+                },
+                confirmButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { onRestoreBackup(BackupRestoreMode.MERGE) }, enabled = !backupBusy) {
+                            Text("ادغام")
+                        }
+                        TextButton(onClick = { confirmReplace = true }, enabled = !backupBusy) {
+                            Text("جایگزینی")
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismissBackupPreview, enabled = !backupBusy) { Text("انصراف") }
+                },
+            )
         }
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X8))
