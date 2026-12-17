@@ -12,6 +12,15 @@ interface FeedSubscriptionDao {
     @Query("SELECT * FROM feed_subscriptions ORDER BY title COLLATE NOCASE ASC")
     fun observeAll(): Flow<List<FeedSubscriptionEntity>>
 
+    @Query("SELECT * FROM feed_subscriptions ORDER BY id ASC")
+    suspend fun getAllForBackup(): List<FeedSubscriptionEntity>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(feeds: List<FeedSubscriptionEntity>)
+
+    @Query("DELETE FROM feed_subscriptions")
+    suspend fun deleteAll()
+
     @Query("SELECT * FROM feed_subscriptions WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): FeedSubscriptionEntity?
 
