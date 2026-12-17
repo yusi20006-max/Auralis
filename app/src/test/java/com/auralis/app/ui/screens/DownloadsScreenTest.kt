@@ -364,6 +364,50 @@ class DownloadsScreenTest {
         composeRule.onAllNodesWithText("در حال دانلود").assertCountEquals(2)
     }
 
+
+    @Test
+    fun storageSummaryShowsActualBytesMissingRecordsAndPreservedUnknownFiles() {
+        val completed = task("summary", DownloadTaskStatus.COMPLETED, "Summary episode")
+        val snapshot = DownloadStorageSnapshot(
+            entries = mapOf(
+                completed.identity() to DownloadFileUsage(
+                    completedBytes = 2_048L,
+                    partialBytes = 512L,
+                    hasCompletedFile = true,
+                ),
+            ),
+            untrackedFileCount = 1,
+            untrackedBytes = 64L,
+            missingCompletedCount = 1,
+        )
+
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = listOf(completed),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = false,
+                isOffline = false,
+                storageSnapshot = snapshot,
+                onBack = {},
+                onPause = {},
+                onResume = {},
+                onRetry = {},
+                onDelete = {},
+                onPriorityChange = { _, _ -> },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+
+        composeRule.onNodeWithText("فضای مصرف‌شده توسط دانلودها").assertExists()
+        composeRule.onNodeWithText("2.5 KB").assertExists()
+        composeRule.onNodeWithText("کامل: 2.0 KB").assertExists()
+        composeRule.onNodeWithText("ناقص: 512 B").assertExists()
+        composeRule.onNodeWithText("1 رکورد تکمیل‌شده فایل متناظر ندارد.").assertExists()
+        composeRule.onNodeWithText("1 فایل ناشناخته (64 B) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.").assertExists()
+    }
+
     private fun task(remoteId: String, status: String, title: String) = DownloadTaskEntity(
         sourceId = "catalog:auralis",
         remoteId = remoteId,
