@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.auralis.app.data.download.DownloadSettings
+import com.auralis.app.data.Episode
 import com.auralis.app.data.backup.BackupRestoreMode
 import com.auralis.app.data.backup.BackupRestorePreview
 import com.auralis.app.ui.theme.AuralisColors
@@ -41,6 +42,13 @@ fun SettingsScreen(
     onRestoreBackup: (BackupRestoreMode) -> Unit,
     onDismissBackupPreview: () -> Unit,
     backupBusy: Boolean,
+    autoDeleteEnabled: Boolean = false,
+    onAutoDeleteEnabledChange: (Boolean) -> Unit = {},
+    autoDeleteRetentionDays: Int = 7,
+    onAutoDeleteRetentionDaysChange: (Int) -> Unit = {},
+    autoDeleteEpisodes: List<Episode> = emptyList(),
+    autoDeleteCandidateCount: Int = 0,
+    onAutoDeleteExcludeChange: (String, Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     var notificationsEnabled by remember { mutableStateOf(true) }
@@ -188,6 +196,63 @@ fun SettingsScreen(
                 checked = darkTheme,
                 onCheckedChange = { /* locked to dark for MVP */ },
             )
+        }
+
+        SectionTitle("حذف خودکار دانلودهای شنیده‌شده")
+        SettingsCard {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(AuralisSpacing.X4),
+                verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+            ) {
+                SettingsToggleRow(
+                    title = "فعال‌سازی حذف خودکار",
+                    subtitle = "به‌صورت پیش‌فرض خاموش است؛ فقط دانلودهای کامل و متعلق به Auralis بررسی می‌شوند.",
+                    checked = autoDeleteEnabled,
+                    onCheckedChange = onAutoDeleteEnabledChange,
+                )
+                Text(
+                    text = "مدت نگهداری پس از پایان پخش: $autoDeleteRetentionDays روز",
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.BodyMedium,
+                    fontWeight = FontWeight.Medium,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                    listOf(1, 3, 7, 14, 30).forEach { days ->
+                        FilterChip(
+                            selected = autoDeleteRetentionDays == days,
+                            onClick = { onAutoDeleteRetentionDaysChange(days) },
+                            label = { Text(days.toString()) },
+                        )
+                    }
+                }
+                Text(
+                    text = "پیش‌نمایش: $autoDeleteCandidateCount دانلود واجد شرایط حذف هستند.",
+                    color = AuralisColors.PrimaryBlue,
+                    fontSize = AuralisTypeScale.Caption,
+                )
+                if (autoDeleteEpisodes.isEmpty()) {
+                    Text(
+                        text = "هنوز دانلود تکمیل‌شده‌ای با سابقه پایان پخش برای این فهرست وجود ندارد.",
+                        color = AuralisColors.TextTertiary,
+                        fontSize = AuralisTypeScale.Caption,
+                    )
+                } else {
+                    autoDeleteEpisodes.forEach { episode ->
+                        SettingsToggleRow(
+                            title = episode.title,
+                            subtitle = if (episode.autoDeleteExcluded) {
+                                "برای نگهداری، از حذف خودکار مستثنا شده است"
+                            } else {
+                                "با روشن‌کردن، این اپیزود همیشه حفظ می‌شود"
+                            },
+                            checked = episode.autoDeleteExcluded,
+                            onCheckedChange = { excluded ->
+                                onAutoDeleteExcludeChange(episode.id, excluded)
+                            },
+                        )
+                    }
+                }
+            }
         }
 
         SectionTitle("پشتیبان‌گیری و بازیابی")
