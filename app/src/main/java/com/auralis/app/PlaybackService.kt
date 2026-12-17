@@ -347,6 +347,11 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playbackQueuePreferences.edit().putBoolean(KEY_IS_PLAYING, isPlaying).apply()
+                if (isPlaying) {
+                    currentEpisodeId(player)?.let { id ->
+                        serviceScope.launch { dao.updateLastCompletedAt(id, null) }
+                    }
+                }
                 // Buffer stalls keep the state non-playing; flush only a real pause/stop.
                 if (!isPlaying && player.playbackState == Player.STATE_READY) {
                     persistPositions(
