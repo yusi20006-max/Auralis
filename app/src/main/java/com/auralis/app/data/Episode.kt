@@ -28,6 +28,8 @@ data class Episode(
     /** Whether this episode has explicit, durable Library membership. */
     val isInLibrary: Boolean = true,
     val chapters: List<AudioChapter> = emptyList(),
+    val lastCompletedAt: Long? = null,
+    val autoDeleteExcluded: Boolean = false,
 ) {
     val hasLocalSource: Boolean get() = localUri != null
     val progressFraction: Float
