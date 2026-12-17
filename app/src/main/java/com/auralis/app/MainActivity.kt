@@ -535,9 +535,9 @@ class MainActivity : ComponentActivity() {
                 val downloadTasks by libraryRepository.downloadTasks.collectAsState(initial = null as List<DownloadTaskEntity>?)
                 val downloadSpeeds by libraryRepository.downloadSpeeds.collectAsState()
                 var downloadStorageSnapshot by remember { mutableStateOf(DownloadStorageSnapshot()) }
-                LaunchedEffect(downloadTasks) {
+                LaunchedEffect(showDownloads, downloadTasks?.map { it.identity() to it.status }) {
                     val currentTasks = downloadTasks
-                    if (currentTasks != null) {
+                    if (showDownloads && currentTasks != null) {
                         downloadStorageSnapshot = libraryRepository.inspectDownloadStorage(currentTasks)
                     }
                 }
