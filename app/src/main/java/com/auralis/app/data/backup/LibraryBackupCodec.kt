@@ -63,7 +63,16 @@ object LibraryBackupCodec {
     const val MAX_SUBSCRIPTIONS = 500
 
     fun encode(document: LibraryBackupDocument): String {
-        validate(document)
+        try {
+            validate(document)
+        } catch (error: LibraryBackupFormatException) {
+            throw error
+        } catch (error: IllegalArgumentException) {
+            throw LibraryBackupFormatException(
+                error.message ?: "Backup data is invalid.",
+                error,
+            )
+        }
         val root = JSONObject()
             .put("schemaVersion", CURRENT_SCHEMA_VERSION)
             .put("exportedAtEpochMs", document.exportedAtEpochMs)
