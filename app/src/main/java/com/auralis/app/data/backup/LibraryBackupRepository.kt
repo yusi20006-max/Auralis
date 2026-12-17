@@ -21,11 +21,18 @@ data class BackupRestorePreview(
     val newSubscriptions: Int,
 )
 
-class LibraryBackupRepository(context: Context) {
-    private val appContext = context.applicationContext
-    private val database = AuralisDatabase.get(appContext)
-    private val playbackPreferences = PlaybackPreferences(appContext)
-    private val downloadPreferences = DownloadPreferences.get(appContext)
+class LibraryBackupRepository internal constructor(
+    private val appContext: Context,
+    private val database: AuralisDatabase,
+    private val playbackPreferences: PlaybackPreferences,
+    private val downloadPreferences: DownloadPreferences,
+) {
+    constructor(context: Context) : this(
+        context.applicationContext,
+        AuralisDatabase.get(context.applicationContext),
+        PlaybackPreferences(context.applicationContext),
+        DownloadPreferences.get(context.applicationContext),
+    )
 
     suspend fun createDocument(): LibraryBackupDocument {
         val episodes = database.episodeDao().getAllForBackup().map { entity ->
@@ -151,17 +158,19 @@ class LibraryBackupRepository(context: Context) {
             }.toMap()
 
             val restoredEpisodes = document.episodes.map { incoming ->
-                val existing = currentEpisodeById[incoming.id]
-                    ?: if (incoming.sourceId != null && incoming.remoteId != null) {
-                        currentEpisodeByIdentity[incoming.sourceId to incoming.remoteId]
-                    } else null
+                val existing = if (incoming.sourceId != null && incoming.remoteId != null) {
+                    currentEpisodeByIdentity[incoming.sourceId to incoming.remoteId]
+                        ?: currentEpisodeById[incoming.id]
+                } else {
+                    currentEpisodeById[incoming.id]
+                }
                 incoming.toEntity(existing?.id ?: incoming.id, existing?.localUri)
             }
 
             val currentFeedById = currentFeeds.associateBy { it.id }
             val currentFeedByUrl = currentFeeds.associateBy { it.url }
             val restoredFeeds = document.subscriptions.map { incoming ->
-                val existing = currentFeedById[incoming.id] ?: currentFeedByUrl[incoming.url]
+                val existing = currentFeedByUrl[incoming.url] ?: currentFeedById[incoming.id]
                 FeedSubscriptionEntity(
                     id = existing?.id ?: incoming.id,
                     url = incoming.url,
