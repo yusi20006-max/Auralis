@@ -1,10 +1,14 @@
 package com.auralis.app.data.backup
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34])
 class LibraryBackupCodecTest {
     private val sample = LibraryBackupDocument(
         exportedAtEpochMs = 1_765_000_000_000L,
