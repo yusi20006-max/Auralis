@@ -62,6 +62,23 @@ class DownloadPreferencesTest {
     }
 
     @Test
+    fun automaticDeletionIsOptInAndRetentionIsBoundedAndPersisted() {
+        assertFalse(preferences.current.autoDeleteEnabled)
+        assertEquals(7, preferences.current.autoDeleteRetentionDays)
+
+        preferences.setAutoDeleteEnabled(true)
+        preferences.setAutoDeleteRetentionDays(0)
+        assertTrue(preferences.current.autoDeleteEnabled)
+        assertEquals(DownloadPreferences.MIN_AUTO_DELETE_DAYS, preferences.current.autoDeleteRetentionDays)
+
+        preferences.setAutoDeleteRetentionDays(90)
+        assertEquals(DownloadPreferences.MAX_AUTO_DELETE_DAYS, preferences.current.autoDeleteRetentionDays)
+        val reread = DownloadPreferences(context)
+        assertTrue(reread.current.autoDeleteEnabled)
+        assertEquals(DownloadPreferences.MAX_AUTO_DELETE_DAYS, reread.current.autoDeleteRetentionDays)
+    }
+
+    @Test
     fun minimumFreeSpaceIsBoundedAndPersisted() {
         preferences.setMinimumFreeSpaceBytes(1L)
         assertEquals(
