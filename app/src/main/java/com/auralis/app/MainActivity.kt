@@ -581,7 +581,10 @@ class MainActivity : ComponentActivity() {
                     episodes.filter { episode ->
                         episode.localUri != null && episode.lastCompletedAt != null &&
                             !episode.sourceId.isNullOrBlank() && !episode.remoteId.isNullOrBlank() &&
-                            completedTasks.containsKey(episode.sourceId to episode.remoteId)
+                            completedTasks.containsKey(episode.sourceId to episode.remoteId) &&
+                            libraryRepository.isDownloaded(
+                                DownloadIdentity(episode.sourceId!!, episode.remoteId!!),
+                            )
                     }
                 }
                 val autoDeleteCandidateCount = autoDeleteManagedEpisodes.count { episode ->
