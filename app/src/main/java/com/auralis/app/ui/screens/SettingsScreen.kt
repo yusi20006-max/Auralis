@@ -254,23 +254,23 @@ fun SettingsScreen(
                         Text("اشتراک‌های جدید: ${backupPreview.newSubscriptions}")
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            "Merge اطلاعات را ادغام می‌کند. Replace مجموعه فعلی را جایگزین می‌کند. فایل‌های صوتی بازیابی نمی‌شوند و ممکن است برای اپیزودهای محلی به پیوند مجدد نیاز باشد.",
+                            "Merge اطلاعات را ادغام می‌کند. Replace مجموعه فعلی را جایگزین می‌کند. پیوند فایل محلی فقط برای اپیزودهایی حفظ می‌شود که شناسه یا هویت منبع آن‌ها دقیقاً تطبیق داشته باشد. فایل‌های صوتی بازیابی نمی‌شوند.",
                             color = AuralisColors.TextSecondary,
                         )
                     }
                 },
                 confirmButton = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { onRestoreBackup(BackupRestoreMode.MERGE) }) {
+                        TextButton(onClick = { onRestoreBackup(BackupRestoreMode.MERGE) }, enabled = !backupBusy) {
                             Text("ادغام")
                         }
-                        TextButton(onClick = { onRestoreBackup(BackupRestoreMode.REPLACE) }) {
+                        TextButton(onClick = { onRestoreBackup(BackupRestoreMode.REPLACE) }, enabled = !backupBusy) {
                             Text("جایگزینی")
                         }
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = onDismissBackupPreview) { Text("انصراف") }
+                    TextButton(onClick = onDismissBackupPreview, enabled = !backupBusy) { Text("انصراف") }
                 },
             )
         }
