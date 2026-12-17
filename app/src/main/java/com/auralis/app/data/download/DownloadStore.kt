@@ -32,7 +32,7 @@ data class DownloadStorageSnapshot(
 ) {
     val completedBytes: Long get() = entries.values.sumOf { it.completedBytes.coerceAtLeast(0L) }
     val partialBytes: Long get() = entries.values.sumOf { it.partialBytes.coerceAtLeast(0L) }
-    val totalBytes: Long get() = completedBytes + partialBytes
+    val totalBytes: Long get() = completedBytes + partialBytes + untrackedBytes.coerceAtLeast(0L)
 }
 
 /** Storage operations used by LibraryRepository; identity is always explicit. */
