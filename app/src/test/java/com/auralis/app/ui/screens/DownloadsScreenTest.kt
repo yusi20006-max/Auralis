@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
+import com.auralis.app.data.download.DownloadFileUsage
+import com.auralis.app.data.download.DownloadStorageSnapshot
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -50,7 +52,7 @@ class DownloadsScreenTest {
         }
 
         composeRule.onNodeWithText("Episode completed").assertExists()
-        composeRule.onNodeWithContentDescription("افزودن به کتابخانه").assertExists().performClick()
+        composeRule.onNodeWithContentDescription("افزودن به کتابخانه").assertExists().performScrollTo().performClick()
         composeRule.runOnIdle {
             assertEquals(1, addCalls.get())
             assertEquals(0, deleteCalls.get())
@@ -80,7 +82,7 @@ class DownloadsScreenTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("حذف فایل دانلودشده").performClick()
+        composeRule.onNodeWithContentDescription("حذف فایل دانلودشده").performScrollTo().performClick()
         composeRule.onNodeWithText("حذف").assertExists()
         composeRule.runOnIdle { assertEquals(0, deleteCalls.get()) }
         composeRule.onNodeWithText("حذف").performClick()
@@ -137,7 +139,7 @@ class DownloadsScreenTest {
                 onAddToLibrary = {},
             )
         }
-        composeRule.onNodeWithContentDescription("ادامه دانلود").performClick()
+        composeRule.onNodeWithContentDescription("ادامه دانلود").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(1, resumeCalls.get()) }
     }
 
@@ -162,7 +164,7 @@ class DownloadsScreenTest {
                 onAddToLibrary = {},
             )
         }
-        composeRule.onNodeWithContentDescription("شروع دانلود").assertExists().performClick()
+        composeRule.onNodeWithContentDescription("شروع دانلود").assertExists().performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(1, startCalls.get()) }
     }
 
@@ -225,7 +227,7 @@ class DownloadsScreenTest {
                 onAddToLibrary = {},
             )
         }
-        composeRule.onNodeWithContentDescription("توقف موقت دانلود").performClick()
+        composeRule.onNodeWithContentDescription("توقف موقت دانلود").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(1, pauseCalls.get()) }
     }
 
@@ -250,7 +252,7 @@ class DownloadsScreenTest {
                 onAddToLibrary = {},
             )
         }
-        composeRule.onNodeWithContentDescription("تلاش دوباره برای دانلود").performClick()
+        composeRule.onNodeWithContentDescription("تلاش دوباره برای دانلود").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(1, retryCalls.get()) }
     }
 
@@ -275,7 +277,7 @@ class DownloadsScreenTest {
                 onAddToLibrary = {},
             )
         }
-        composeRule.onNodeWithContentDescription("ادامه دانلود").performClick()
+        composeRule.onNodeWithContentDescription("ادامه دانلود").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(1, resumeCalls.get()) }
     }
 
@@ -300,8 +302,8 @@ class DownloadsScreenTest {
                 onAddToLibrary = {},
             )
         }
-        composeRule.onNodeWithContentDescription("افزایش اولویت").performClick()
-        composeRule.onNodeWithContentDescription("کاهش اولویت").performClick()
+        composeRule.onNodeWithContentDescription("افزایش اولویت").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("کاهش اولویت").performScrollTo().performClick()
         composeRule.runOnIdle {
             assertEquals(2, changes.size)
             assertEquals(com.auralis.app.data.download.DownloadIdentity("catalog:auralis", "priority"), changes[0].first)
@@ -362,6 +364,51 @@ class DownloadsScreenTest {
 
         composeRule.onNodeWithText("50%").assertExists()
         composeRule.onAllNodesWithText("در حال دانلود").assertCountEquals(2)
+    }
+
+
+    @Test
+    fun storageSummaryShowsActualBytesMissingRecordsAndPreservedUnknownFiles() {
+        val completed = task("summary", DownloadTaskStatus.COMPLETED, "Summary episode")
+        val missing = task("missing-summary", DownloadTaskStatus.COMPLETED, "Missing episode")
+        val snapshot = DownloadStorageSnapshot(
+            entries = mapOf(
+                completed.identity() to DownloadFileUsage(
+                    completedBytes = 2_048L,
+                    partialBytes = 512L,
+                    hasCompletedFile = true,
+                ),
+            ),
+            untrackedFileCount = 1,
+            untrackedBytes = 64L,
+            missingCompletedCount = 1,
+        )
+
+        composeRule.setContent {
+            DownloadsScreen(
+                tasks = listOf(completed, missing),
+                episodes = emptyList(),
+                speeds = emptyMap(),
+                isLoading = false,
+                isOffline = false,
+                storageSnapshot = snapshot,
+                onBack = {},
+                onPause = {},
+                onResume = {},
+                onRetry = {},
+                onDelete = {},
+                onPriorityChange = { _, _ -> },
+                onPlay = {},
+                onAddToLibrary = {},
+            )
+        }
+
+        composeRule.onNodeWithText("فضای مصرف‌شده توسط دانلودها").assertExists()
+        composeRule.onNodeWithText("2.6 KB").assertExists()
+        composeRule.onNodeWithText("کامل: 2.0 KB").assertExists()
+        composeRule.onNodeWithText("ناقص: 512 B").assertExists()
+        composeRule.onNodeWithText("1 رکورد تکمیل‌شده فایل متناظر ندارد.").assertExists()
+        composeRule.onNodeWithText("1 فایل ناشناخته (64 B) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.").assertExists()
     }
 
     private fun task(remoteId: String, status: String, title: String) = DownloadTaskEntity(

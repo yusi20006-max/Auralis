@@ -891,4 +891,32 @@ class PrivateDownloadStoreTest {
 
 
 
+    @Test
+    fun inspectStorageCountsOwnedFilesAndPreservesUntrackedOpaqueFiles() {
+        val suffix = System.nanoTime().toString()
+        val identity = DownloadIdentity("catalog:auralis", "inventory-$suffix")
+        val completed = store.fileForIdentity(identity.sourceId, identity.remoteId)
+        val partial = store.partialFileForIdentity(identity.sourceId, identity.remoteId)
+        val unknown = store.fileForIdentity("catalog:unknown", "untracked-$suffix")
+        completed.parentFile?.mkdirs()
+        completed.writeBytes(ByteArray(256) { 1 })
+        partial.writeBytes(ByteArray(128) { 2 })
+        unknown.writeBytes(ByteArray(64) { 3 })
+
+        try {
+            val snapshot = store.inspectStorage(listOf(identity))
+
+            assertEquals(256L, snapshot.entries[identity]?.completedBytes)
+            assertEquals(128L, snapshot.entries[identity]?.partialBytes)
+            assertEquals(448L, snapshot.totalBytes)
+            assertTrue(snapshot.untrackedFileCount >= 1)
+            assertTrue(snapshot.untrackedBytes >= 64L)
+            assertTrue("untracked file must be preserved", unknown.isFile)
+        } finally {
+            completed.delete()
+            partial.delete()
+            unknown.delete()
+        }
+    }
+
 }

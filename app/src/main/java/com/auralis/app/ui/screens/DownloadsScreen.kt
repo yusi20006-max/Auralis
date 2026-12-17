@@ -51,6 +51,7 @@ import com.auralis.app.data.Episode
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
 import com.auralis.app.data.download.DownloadIdentity
+import com.auralis.app.data.download.DownloadStorageSnapshot
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -67,6 +68,12 @@ private enum class DownloadFilter(val label: String) {
     COMPLETED("تکمیل‌شده"),
 }
 
+private enum class DownloadSort(val label: String) {
+    RECENT("جدیدترین"),
+    OLDEST("قدیمی‌ترین"),
+    LARGEST("حجیم‌ترین"),
+}
+
 @Composable
 fun DownloadsScreen(
     tasks: List<DownloadTaskEntity>,
@@ -74,6 +81,7 @@ fun DownloadsScreen(
     speeds: Map<DownloadIdentity, Long>,
     isLoading: Boolean,
     isOffline: Boolean,
+    storageSnapshot: DownloadStorageSnapshot = DownloadStorageSnapshot(),
     onBack: () -> Unit,
     onPause: (DownloadIdentity) -> Unit,
     onResume: (DownloadIdentity) -> Unit,
@@ -87,9 +95,10 @@ fun DownloadsScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedFilter by remember { mutableStateOf(DownloadFilter.ALL) }
+    var selectedSort by remember { mutableStateOf(DownloadSort.RECENT) }
     var pendingDelete by remember { mutableStateOf<DownloadTaskEntity?>(null) }
-    val visibleTasks = remember(tasks, selectedFilter) {
-        tasks.filter { task ->
+    val visibleTasks = remember(tasks, selectedFilter, selectedSort, storageSnapshot) {
+        val filtered = tasks.filter { task ->
             when (selectedFilter) {
                 DownloadFilter.ALL -> true
                 DownloadFilter.ACTIVE -> task.status == DownloadTaskStatus.DOWNLOADING
@@ -100,67 +109,131 @@ fun DownloadsScreen(
                 DownloadFilter.COMPLETED -> task.status == DownloadTaskStatus.COMPLETED
             }
         }
+        when (selectedSort) {
+            DownloadSort.RECENT -> filtered.sortedByDescending { it.createdAtEpochMs }
+            DownloadSort.OLDEST -> filtered.sortedBy { it.createdAtEpochMs }
+            DownloadSort.LARGEST -> filtered.sortedWith(
+                compareByDescending<DownloadTaskEntity> {
+                    storageSnapshot.entries[it.identity()]?.totalBytes ?: 0L
+                }.thenByDescending { it.createdAtEpochMs },
+            )
+        }
     }
 
-    Column(
+    LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(AuralisColors.BackgroundDeep)
             .padding(horizontal = AuralisSpacing.X4),
+        verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = AuralisSpacing.X4),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onBack) { Text("بازگشت", color = AuralisColors.TextSecondary) }
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = "دانلودها",
-                color = AuralisColors.TextPrimary,
-                fontSize = AuralisTypeScale.TitleMediumMax,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Spacer(modifier = Modifier.width(64.dp))
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = AuralisSpacing.X4),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onBack) { Text("بازگشت", color = AuralisColors.TextSecondary) }
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = "دانلودها",
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.TitleMediumMax,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(64.dp))
+            }
         }
 
         if (isOffline) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = AuralisColors.SurfaceElevated),
+                    shape = RoundedCornerShape(AuralisCorners.Card),
+                ) {
+                    Text(
+                        text = "اتصال اینترنت در دسترس نیست؛ صف دانلودها حفظ می‌شود و پس از اتصال ادامه خواهد یافت.",
+                        color = AuralisColors.TextSecondary,
+                        fontSize = AuralisTypeScale.Caption,
+                        modifier = Modifier.padding(AuralisSpacing.X3),
+                    )
+                }
+            }
+        }
+
+        item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = AuralisColors.SurfaceElevated),
                 shape = RoundedCornerShape(AuralisCorners.Card),
             ) {
-                Text(
-                    text = "اتصال اینترنت در دسترس نیست؛ صف دانلودها حفظ می‌شود و پس از اتصال ادامه خواهد یافت.",
-                    color = AuralisColors.TextSecondary,
-                    fontSize = AuralisTypeScale.Caption,
+                Column(
                     modifier = Modifier.padding(AuralisSpacing.X3),
-                )
+                    verticalArrangement = Arrangement.spacedBy(AuralisSpacing.Base),
+                ) {
+                    Text("فضای مصرف‌شده توسط دانلودها", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                    Text(formatBytes(storageSnapshot.totalBytes), color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.TitleMediumMax, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3)) {
+                        Text("کامل: ${formatBytes(storageSnapshot.completedBytes)}", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                        Text("ناقص: ${formatBytes(storageSnapshot.partialBytes)}", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                    }
+                    if (storageSnapshot.missingCompletedCount > 0) {
+                        Text(
+                            "${storageSnapshot.missingCompletedCount} رکورد تکمیل‌شده فایل متناظر ندارد.",
+                            color = AuralisColors.TextSecondary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                    }
+                    if (storageSnapshot.untrackedFileCount > 0) {
+                        Text(
+                            "${storageSnapshot.untrackedFileCount} فایل ناشناخته (${formatBytes(storageSnapshot.untrackedBytes)}) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.",
+                            color = AuralisColors.TextSecondary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(AuralisSpacing.X2))
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
-        ) {
-            DownloadFilter.values().forEach { filter ->
-                FilterChip(
-                    selected = selectedFilter == filter,
-                    onClick = { selectedFilter = filter },
-                    label = { Text(filter.label) },
-                )
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+            ) {
+                DownloadFilter.values().forEach { filter ->
+                    FilterChip(
+                        selected = selectedFilter == filter,
+                        onClick = { selectedFilter = filter },
+                        label = { Text(filter.label) },
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(AuralisSpacing.X3))
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+            ) {
+                DownloadSort.values().forEach { sort ->
+                    FilterChip(
+                        selected = selectedSort == sort,
+                        onClick = { selectedSort = sort },
+                        label = { Text(sort.label) },
+                    )
+                }
+            }
+        }
 
         when {
-            isLoading -> {
+            isLoading -> item {
                 Text(
                     text = "در حال بارگذاری دانلودها…",
                     color = AuralisColors.TextSecondary,
@@ -168,7 +241,7 @@ fun DownloadsScreen(
                     modifier = Modifier.padding(vertical = AuralisSpacing.X6),
                 )
             }
-            visibleTasks.isEmpty() -> {
+            visibleTasks.isEmpty() -> item {
                 Text(
                     text = if (tasks.isEmpty()) "هنوز دانلودی ندارید." else "در این بخش موردی وجود ندارد.",
                     color = AuralisColors.TextSecondary,
@@ -176,40 +249,34 @@ fun DownloadsScreen(
                     modifier = Modifier.padding(vertical = AuralisSpacing.X6),
                 )
             }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
-                ) {
-                    items(
-                        items = visibleTasks,
-                        key = { task -> task.sourceId + ":" + task.remoteId },
-                    ) { task ->
-                        val episode = episodes.firstOrNull {
-                            it.sourceId == task.sourceId && it.remoteId == task.remoteId
-                        }
-                        DownloadTaskCard(
-                            task = task,
-                            speedBytesPerSecond = speeds[task.identity()] ?: 0L,
-                            isInLibrary = episode?.isInLibrary == true,
-                            canPlay = episode != null,
-                            onPause = { onPause(task.identity()) },
-                            onResume = { onResume(task.identity()) },
-                            onRetry = { onRetry(task.identity()) },
-                            onDelete = { pendingDelete = task },
-                            onPriorityChange = { delta ->
-                                onPriorityChange(task.identity(), (task.priority + delta).coerceIn(-100, 100))
-                            },
-                            onPlay = { episode?.let(onPlay) },
-                            onQueue = { episode?.let(onQueueEpisode) },
-                            onPlayNext = { episode?.let(onPlayNextEpisode) },
-                            onAddToLibrary = { onAddToLibrary(task.identity()) },
-                        )
-                    }
+            else -> items(
+                items = visibleTasks,
+                key = { task -> task.sourceId + ":" + task.remoteId },
+            ) { task ->
+                val episode = episodes.firstOrNull {
+                    it.sourceId == task.sourceId && it.remoteId == task.remoteId
                 }
+                DownloadTaskCard(
+                    task = task,
+                    speedBytesPerSecond = speeds[task.identity()] ?: 0L,
+                    isInLibrary = episode?.isInLibrary == true,
+                    canPlay = episode != null,
+                    onPause = { onPause(task.identity()) },
+                    onResume = { onResume(task.identity()) },
+                    onRetry = { onRetry(task.identity()) },
+                    onDelete = { pendingDelete = task },
+                    onPriorityChange = { delta ->
+                        onPriorityChange(task.identity(), (task.priority + delta).coerceIn(-100, 100))
+                    },
+                    onPlay = { episode?.let(onPlay) },
+                    onQueue = { episode?.let(onQueueEpisode) },
+                    onPlayNext = { episode?.let(onPlayNextEpisode) },
+                    onAddToLibrary = { onAddToLibrary(task.identity()) },
+                )
             }
         }
-        Spacer(modifier = Modifier.height(AuralisSpacing.X4))
+
+        item { Spacer(modifier = Modifier.height(AuralisSpacing.X4)) }
     }
 
     pendingDelete?.let { task ->

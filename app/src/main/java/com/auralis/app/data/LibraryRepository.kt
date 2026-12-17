@@ -16,6 +16,7 @@ import com.auralis.app.data.download.DownloadPausedException
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadHttpException
 import com.auralis.app.data.download.DownloadStore
+import com.auralis.app.data.download.DownloadStorageSnapshot
 import com.auralis.app.data.download.DownloadRetryPolicy
 import com.auralis.app.data.download.InsufficientSpaceException
 import com.auralis.app.data.download.DownloadIntegrityException
@@ -69,6 +70,20 @@ class LibraryRepository internal constructor(
     /** Durable queue state. The UI observes Room rather than maintaining a parallel in-memory list. */
     val downloadTasks: Flow<List<DownloadTaskEntity>> =
         downloadTaskDao?.observeAll() ?: flowOf(emptyList())
+
+    /**
+     * Builds a read-only inventory from actual private files, then marks completed
+     * queue rows whose media file is missing. No Library or local-import rows are touched.
+     */
+    suspend fun inspectDownloadStorage(tasks: List<DownloadTaskEntity>): DownloadStorageSnapshot =
+        withContext(Dispatchers.IO) {
+            val snapshot = downloadStore.inspectStorage(tasks.map { it.identity() })
+            val missingCompleted = tasks.count { task ->
+                task.status == DownloadTaskStatus.COMPLETED &&
+                    snapshot.entries[task.identity()]?.hasCompletedFile != true
+            }
+            snapshot.copy(missingCompletedCount = missingCompleted)
+        }
 
     private val _currentEpisodeId = MutableStateFlow<String?>(null)
     val currentEpisodeId: StateFlow<String?> = _currentEpisodeId.asStateFlow()
