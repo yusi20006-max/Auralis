@@ -571,7 +571,7 @@ class MainActivity : ComponentActivity() {
                 val currentEpisodeId by libraryRepository.currentEpisodeId.collectAsState()
                 val currentEpisode = episodes.find { it.id == currentEpisodeId }
                 val autoDeleteProtectedIds = buildSet {
-                    currentEpisodeId?.let(::add)
+                    if (isPlaying) currentEpisodeId?.let(::add)
                     upcomingEpisodeIds.forEach(::add)
                 }
                 val autoDeleteManagedEpisodes = remember(episodes, downloadTasks) {
