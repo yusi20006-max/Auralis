@@ -169,7 +169,7 @@ class PrivateDownloadStore(
                 hasCompletedFile = completed > MIN_VALID_BYTES,
             )
         }
-        val appFilePattern = Regex("""a_[0-9a-f]{32}(?:\\.part(?:\\.meta(?:\\.tmp)?)?)?""")
+        val appFilePattern = Regex("""a_[0-9a-f]{32}(?:\.part(?:\.meta(?:\.tmp)?)?)?""")
         val untracked = root.listFiles().orEmpty().filter { file ->
             file.isFile && appFilePattern.matches(file.name) && file.name !in knownNames
         }
