@@ -167,7 +167,7 @@ fun DownloadsScreen(
         ) {
             Column(
                 modifier = Modifier.padding(AuralisSpacing.X3),
-                verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X1),
+                verticalArrangement = Arrangement.spacedBy(AuralisSpacing.Base),
             ) {
                 Text("فضای مصرف‌شده توسط دانلودها", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
                 Text(formatBytes(storageSnapshot.totalBytes), color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.TitleMediumMax, fontWeight = FontWeight.SemiBold)
