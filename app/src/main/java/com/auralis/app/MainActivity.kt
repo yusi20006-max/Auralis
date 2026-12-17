@@ -579,7 +579,7 @@ class MainActivity : ComponentActivity() {
                         .filter { it.status == com.auralis.app.data.db.DownloadTaskStatus.COMPLETED }
                         .associateBy { it.sourceId to it.remoteId }
                     episodes.filter { episode ->
-                        episode.localUri != null && episode.lastCompletedAt != null &&
+                        episode.localUri != null &&
                             !episode.sourceId.isNullOrBlank() && !episode.remoteId.isNullOrBlank() &&
                             completedTasks.containsKey(episode.sourceId to episode.remoteId) &&
                             libraryRepository.isDownloaded(
