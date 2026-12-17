@@ -368,6 +368,7 @@ class DownloadsScreenTest {
     @Test
     fun storageSummaryShowsActualBytesMissingRecordsAndPreservedUnknownFiles() {
         val completed = task("summary", DownloadTaskStatus.COMPLETED, "Summary episode")
+        val missing = task("missing-summary", DownloadTaskStatus.COMPLETED, "Missing episode")
         val snapshot = DownloadStorageSnapshot(
             entries = mapOf(
                 completed.identity() to DownloadFileUsage(
@@ -383,7 +384,7 @@ class DownloadsScreenTest {
 
         composeRule.setContent {
             DownloadsScreen(
-                tasks = listOf(completed),
+                tasks = listOf(completed, missing),
                 episodes = emptyList(),
                 speeds = emptyMap(),
                 isLoading = false,
