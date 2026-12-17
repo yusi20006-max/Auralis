@@ -27,6 +27,8 @@ data class EpisodeEntity(
     val sourceId: String? = null,
     val isInLibrary: Boolean = true,
     val chaptersJson: String? = null,
+    val lastCompletedAt: Long? = null,
+    val autoDeleteExcluded: Boolean = false,
 ) {
     fun toEpisode(): Episode = Episode(
         id = id,
@@ -44,6 +46,8 @@ data class EpisodeEntity(
         sourceId = sourceId,
         isInLibrary = isInLibrary,
         chapters = AudioChapterJson.decode(chaptersJson),
+        lastCompletedAt = lastCompletedAt,
+        autoDeleteExcluded = autoDeleteExcluded,
     )
 
     companion object {
@@ -63,6 +67,8 @@ data class EpisodeEntity(
             sourceId = episode.sourceId,
             isInLibrary = episode.isInLibrary,
             chaptersJson = AudioChapterJson.encode(episode.chapters),
+            lastCompletedAt = episode.lastCompletedAt,
+            autoDeleteExcluded = episode.autoDeleteExcluded,
         )
     }
 }
