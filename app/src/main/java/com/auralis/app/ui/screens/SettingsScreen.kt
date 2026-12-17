@@ -267,7 +267,7 @@ fun SettingsScreen(
             )
         }
 
-        if (backupPreview != null) {
+        if (backupPreview != null && !confirmReplace) {
             AlertDialog(
                 onDismissRequest = onDismissBackupPreview,
                 title = { Text("پیش‌نمایش بازیابی") },
