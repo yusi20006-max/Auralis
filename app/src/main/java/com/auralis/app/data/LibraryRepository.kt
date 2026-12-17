@@ -1075,6 +1075,12 @@ class LibraryRepository internal constructor(
         }
     }
 
+    fun setAutoDeleteExcluded(episodeId: String, excluded: Boolean) {
+        scope.launch {
+            dao.updateAutoDeleteExcluded(episodeId, excluded)
+        }
+    }
+
     fun deleteEpisode(episodeId: String) {
         scope.launch {
             // Serialize membership removal with download/retry/delete for the same
