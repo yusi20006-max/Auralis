@@ -37,7 +37,7 @@ class AutoDeleteWorker(
                 .orEmpty()
                 .split('\n')
                 .filter(String::isNotBlank)
-                .forEach(::add)
+                .forEach { add(it) }
         }
 
         val store = PrivateDownloadStore(applicationContext)
