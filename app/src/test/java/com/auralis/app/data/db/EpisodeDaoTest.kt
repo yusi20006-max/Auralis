@@ -185,6 +185,9 @@ class EpisodeDaoTest {
         assertEquals(1_700_000_000_000L, row.lastCompletedAt)
         assertEquals(true, row.autoDeleteExcluded)
         assertEquals("content://private/download", row.localUri)
+
+        dao.updateLastCompletedAt("managed", null)
+        assertNull(dao.getById("managed")?.lastCompletedAt)
     }
 
     @Test
