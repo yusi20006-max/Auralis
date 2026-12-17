@@ -28,7 +28,7 @@ class AuralisDatabaseMigrationTest {
 
     @Test
     fun migrationFromVersionOnePreservesLocalLegacyAndDownloadedEpisodes() = runBlocking {
-        val databaseName = "migration-v1-to-v6.db"
+        val databaseName = "migration-v1-to-v7.db"
         context.deleteDatabase(databaseName)
         try {
             createVersionOneDatabase(databaseName)
@@ -38,7 +38,14 @@ class AuralisDatabaseMigrationTest {
                 AuralisDatabase::class.java,
                 databaseName,
             )
-                .addMigrations(AuralisDatabase.MIGRATION_1_2, AuralisDatabase.MIGRATION_2_3, AuralisDatabase.MIGRATION_3_4, AuralisDatabase.MIGRATION_4_5, AuralisDatabase.MIGRATION_5_6)
+                .addMigrations(
+                    AuralisDatabase.MIGRATION_1_2,
+                    AuralisDatabase.MIGRATION_2_3,
+                    AuralisDatabase.MIGRATION_3_4,
+                    AuralisDatabase.MIGRATION_4_5,
+                    AuralisDatabase.MIGRATION_5_6,
+                    AuralisDatabase.MIGRATION_6_7,
+                )
                 .allowMainThreadQueries()
                 .build()
 
@@ -90,7 +97,14 @@ class AuralisDatabaseMigrationTest {
                 AuralisDatabase::class.java,
                 databaseName,
             )
-                .addMigrations(AuralisDatabase.MIGRATION_1_2)
+                .addMigrations(
+                    AuralisDatabase.MIGRATION_1_2,
+                    AuralisDatabase.MIGRATION_2_3,
+                    AuralisDatabase.MIGRATION_3_4,
+                    AuralisDatabase.MIGRATION_4_5,
+                    AuralisDatabase.MIGRATION_5_6,
+                    AuralisDatabase.MIGRATION_6_7,
+                )
                 .allowMainThreadQueries()
                 .build()
             try {

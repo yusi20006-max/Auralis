@@ -176,6 +176,21 @@ class EpisodeDaoTest {
     }
 
     @Test
+    fun completionTimestampAndAutoDeleteExclusionArePersistedIndependently() = runBlocking {
+        dao.upsert(entity("managed", localUri = "content://private/download"))
+        dao.updateLastCompletedAt("managed", 1_700_000_000_000L)
+        dao.updateAutoDeleteExcluded("managed", true)
+
+        val row = dao.getById("managed")!!
+        assertEquals(1_700_000_000_000L, row.lastCompletedAt)
+        assertEquals(true, row.autoDeleteExcluded)
+        assertEquals("content://private/download", row.localUri)
+
+        dao.updateLastCompletedAt("managed", null)
+        assertNull(dao.getById("managed")?.lastCompletedAt)
+    }
+
+    @Test
     fun updateLocalUriSetsAndClearsTheSource() = runBlocking {
         dao.upsert(entity("a"))
         dao.updateLocalUri("a", "content://x/9")

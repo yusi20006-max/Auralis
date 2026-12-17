@@ -311,8 +311,15 @@ class PlaybackService : MediaLibraryService() {
                     pendingNetworkRecovery = null
                 }
                 when (playbackState) {
-                    Player.STATE_ENDED ->
-                        persistPositions(positionJournal.ended(currentEpisodeId(player)))
+                    Player.STATE_ENDED -> {
+                        val completedEpisodeId = currentEpisodeId(player)
+                        persistPositions(positionJournal.ended(completedEpisodeId))
+                        completedEpisodeId?.let { id ->
+                            serviceScope.launch {
+                                dao.updateLastCompletedAt(id, System.currentTimeMillis())
+                            }
+                        }
+                    }
                     Player.STATE_IDLE ->
                         persistPositions(
                             positionJournal.force(currentEpisodeId(player), player.currentPosition),
@@ -339,6 +346,12 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                playbackQueuePreferences.edit().putBoolean(KEY_IS_PLAYING, isPlaying).apply()
+                if (isPlaying) {
+                    currentEpisodeId(player)?.let { id ->
+                        serviceScope.launch { dao.updateLastCompletedAt(id, null) }
+                    }
+                }
                 // Buffer stalls keep the state non-playing; flush only a real pause/stop.
                 if (!isPlaying && player.playbackState == Player.STATE_READY) {
                     persistPositions(
@@ -716,6 +729,7 @@ class PlaybackService : MediaLibraryService() {
         private const val PLAYBACK_QUEUE_PREFS = "auralis_playback_queue"
         private const val KEY_CURRENT_EPISODE_ID = "current_episode_id"
         private const val KEY_UPCOMING_EPISODE_IDS = "upcoming_episode_ids"
+        private const val KEY_IS_PLAYING = "is_playing"
 
         private fun rootItem(): MediaItem =
             MediaItem.Builder()

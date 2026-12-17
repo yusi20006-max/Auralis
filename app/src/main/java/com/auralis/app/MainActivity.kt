@@ -54,6 +54,9 @@ import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadStorageSnapshot
 import com.auralis.app.data.download.DownloadPreferences
+import com.auralis.app.data.download.AutoDeletePolicy
+import com.auralis.app.data.download.AutoDeleteScheduler
+import com.auralis.app.data.db.EpisodeEntity
 import com.auralis.app.data.download.DownloadQueueScheduler
 import com.auralis.app.data.LocalUriAccess
 import com.auralis.app.data.PlaybackPreferences
@@ -427,6 +430,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             libraryRepository.reconcileDownloadTasks()
             DownloadQueueScheduler.enqueue(applicationContext)
+            AutoDeleteScheduler.ensureScheduled(applicationContext)
         }
 
         val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
@@ -566,6 +570,35 @@ class MainActivity : ComponentActivity() {
                 }
                 val currentEpisodeId by libraryRepository.currentEpisodeId.collectAsState()
                 val currentEpisode = episodes.find { it.id == currentEpisodeId }
+                val autoDeleteProtectedIds = buildSet {
+                    if (isPlaying) currentEpisodeId?.let(::add)
+                    upcomingEpisodeIds.forEach(::add)
+                }
+                val autoDeleteManagedEpisodes = remember(episodes, downloadTasks) {
+                    val completedTasks = downloadTasks.orEmpty()
+                        .filter { it.status == com.auralis.app.data.db.DownloadTaskStatus.COMPLETED }
+                        .associateBy { it.sourceId to it.remoteId }
+                    episodes.filter { episode ->
+                        episode.localUri != null &&
+                            !episode.sourceId.isNullOrBlank() && !episode.remoteId.isNullOrBlank() &&
+                            completedTasks.containsKey(episode.sourceId to episode.remoteId) &&
+                            libraryRepository.isDownloaded(
+                                DownloadIdentity(episode.sourceId!!, episode.remoteId!!),
+                            )
+                    }
+                }
+                val autoDeleteCandidateCount = autoDeleteManagedEpisodes.count { episode ->
+                    val sourceId = episode.sourceId ?: return@count false
+                    val remoteId = episode.remoteId ?: return@count false
+                    val task = downloadTasks.orEmpty().firstOrNull {
+                        it.sourceId == sourceId && it.remoteId == remoteId
+                    }
+                    AutoDeletePolicy.isEligible(
+                        EpisodeEntity.from(episode), task, downloadSettings.autoDeleteEnabled,
+                        downloadSettings.autoDeleteRetentionDays, System.currentTimeMillis(),
+                        autoDeleteProtectedIds,
+                    )
+                }
                 val playbackSpeed by playbackPreferences.speed.collectAsState()
                 val downloadingIdentities by libraryRepository.downloadingIdentities.collectAsState()
                 val downloadProgress by libraryRepository.downloadProgress.collectAsState()
@@ -764,6 +797,20 @@ class MainActivity : ComponentActivity() {
                                     pendingBackupDocument = null
                                 },
                                 backupBusy = backupBusy,
+                                autoDeleteEnabled = downloadSettings.autoDeleteEnabled,
+                                onAutoDeleteEnabledChange = { value ->
+                                    downloadPreferences.setAutoDeleteEnabled(value)
+                                    AutoDeleteScheduler.ensureScheduled(applicationContext)
+                                },
+                                autoDeleteRetentionDays = downloadSettings.autoDeleteRetentionDays,
+                                onAutoDeleteRetentionDaysChange = downloadPreferences::setAutoDeleteRetentionDays,
+                                autoDeleteEpisodes = autoDeleteManagedEpisodes,
+                                autoDeleteCandidateCount = autoDeleteCandidateCount,
+                                onAutoDeleteExcludeChange = { id, excluded ->
+                                    lifecycleScope.launch(Dispatchers.IO) {
+                                        libraryRepository.setAutoDeleteExcluded(id, excluded)
+                                    }
+                                },
                             )
                         }
                         else -> {
