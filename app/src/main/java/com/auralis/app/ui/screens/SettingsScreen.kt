@@ -216,7 +216,7 @@ fun SettingsScreen(
                     fontSize = AuralisTypeScale.BodyMedium,
                     fontWeight = FontWeight.Medium,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
                     listOf(1, 3, 7, 14, 30).forEach { days ->
                         FilterChip(
                             selected = autoDeleteRetentionDays == days,
