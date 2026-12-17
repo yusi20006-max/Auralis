@@ -51,6 +51,7 @@ import com.auralis.app.data.Episode
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
 import com.auralis.app.data.download.DownloadIdentity
+import com.auralis.app.data.download.DownloadStorageSnapshot
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -67,6 +68,12 @@ private enum class DownloadFilter(val label: String) {
     COMPLETED("تکمیل‌شده"),
 }
 
+private enum class DownloadSort(val label: String) {
+    RECENT("جدیدترین"),
+    OLDEST("قدیمی‌ترین"),
+    LARGEST("حجیم‌ترین"),
+}
+
 @Composable
 fun DownloadsScreen(
     tasks: List<DownloadTaskEntity>,
@@ -74,6 +81,7 @@ fun DownloadsScreen(
     speeds: Map<DownloadIdentity, Long>,
     isLoading: Boolean,
     isOffline: Boolean,
+    storageSnapshot: DownloadStorageSnapshot = DownloadStorageSnapshot(),
     onBack: () -> Unit,
     onPause: (DownloadIdentity) -> Unit,
     onResume: (DownloadIdentity) -> Unit,
@@ -87,9 +95,10 @@ fun DownloadsScreen(
     modifier: Modifier = Modifier,
 ) {
     var selectedFilter by remember { mutableStateOf(DownloadFilter.ALL) }
+    var selectedSort by remember { mutableStateOf(DownloadSort.RECENT) }
     var pendingDelete by remember { mutableStateOf<DownloadTaskEntity?>(null) }
-    val visibleTasks = remember(tasks, selectedFilter) {
-        tasks.filter { task ->
+    val visibleTasks = remember(tasks, selectedFilter, selectedSort, storageSnapshot) {
+        val filtered = tasks.filter { task ->
             when (selectedFilter) {
                 DownloadFilter.ALL -> true
                 DownloadFilter.ACTIVE -> task.status == DownloadTaskStatus.DOWNLOADING
@@ -99,6 +108,15 @@ fun DownloadsScreen(
                 DownloadFilter.FAILED -> task.status == DownloadTaskStatus.FAILED
                 DownloadFilter.COMPLETED -> task.status == DownloadTaskStatus.COMPLETED
             }
+        }
+        when (selectedSort) {
+            DownloadSort.RECENT -> filtered.sortedByDescending { it.createdAtEpochMs }
+            DownloadSort.OLDEST -> filtered.sortedBy { it.createdAtEpochMs }
+            DownloadSort.LARGEST -> filtered.sortedWith(
+                compareByDescending<DownloadTaskEntity> {
+                    storageSnapshot.entries[it.identity()]?.totalBytes ?: 0L
+                }.thenByDescending { it.createdAtEpochMs },
+            )
         }
     }
 
@@ -142,6 +160,40 @@ fun DownloadsScreen(
             Spacer(modifier = Modifier.height(AuralisSpacing.X2))
         }
 
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = AuralisColors.SurfaceElevated),
+            shape = RoundedCornerShape(AuralisCorners.Card),
+        ) {
+            Column(
+                modifier = Modifier.padding(AuralisSpacing.X3),
+                verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X1),
+            ) {
+                Text("فضای مصرف‌شده توسط دانلودها", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                Text(formatBytes(storageSnapshot.totalBytes), color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.TitleMediumMax, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3)) {
+                    Text("کامل: ${formatBytes(storageSnapshot.completedBytes)}", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                    Text("ناقص: ${formatBytes(storageSnapshot.partialBytes)}", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                }
+                if (storageSnapshot.missingCompletedCount > 0) {
+                    Text(
+                        "${storageSnapshot.missingCompletedCount} رکورد تکمیل‌شده فایل متناظر ندارد.",
+                        color = AuralisColors.TextSecondary,
+                        fontSize = AuralisTypeScale.Caption,
+                    )
+                }
+                if (storageSnapshot.untrackedFileCount > 0) {
+                    Text(
+                        "${storageSnapshot.untrackedFileCount} فایل ناشناخته (${formatBytes(storageSnapshot.untrackedBytes)}) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.",
+                        color = AuralisColors.TextSecondary,
+                        fontSize = AuralisTypeScale.Caption,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(AuralisSpacing.X2))
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -153,6 +205,21 @@ fun DownloadsScreen(
                     selected = selectedFilter == filter,
                     onClick = { selectedFilter = filter },
                     label = { Text(filter.label) },
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+        ) {
+            DownloadSort.values().forEach { sort ->
+                FilterChip(
+                    selected = selectedSort == sort,
+                    onClick = { selectedSort = sort },
+                    label = { Text(sort.label) },
                 )
             }
         }
