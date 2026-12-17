@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.rss.FeedSubscriptionRepository
 import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.download.DownloadIdentity
+import com.auralis.app.data.download.DownloadStorageSnapshot
 import com.auralis.app.data.download.DownloadPreferences
 import com.auralis.app.data.download.DownloadQueueScheduler
 import com.auralis.app.data.LocalUriAccess
@@ -532,6 +534,13 @@ class MainActivity : ComponentActivity() {
                 val libraryEpisodes by libraryRepository.libraryEpisodes.collectAsState()
                 val downloadTasks by libraryRepository.downloadTasks.collectAsState(initial = null as List<DownloadTaskEntity>?)
                 val downloadSpeeds by libraryRepository.downloadSpeeds.collectAsState()
+                var downloadStorageSnapshot by remember { mutableStateOf(DownloadStorageSnapshot()) }
+                LaunchedEffect(downloadTasks) {
+                    val currentTasks = downloadTasks
+                    if (currentTasks != null) {
+                        downloadStorageSnapshot = libraryRepository.inspectDownloadStorage(currentTasks)
+                    }
+                }
                 val downloadPreferences = remember { DownloadPreferences.get(applicationContext) }
                 val downloadSettings by downloadPreferences.settings.collectAsState()
                 var networkAvailable by remember { mutableStateOf(isNetworkAvailable()) }
@@ -636,6 +645,7 @@ class MainActivity : ComponentActivity() {
                                 speeds = downloadSpeeds,
                                 isLoading = downloadTasks == null,
                                 isOffline = !networkAvailable,
+                                storageSnapshot = downloadStorageSnapshot,
                                 onBack = { showDownloads = false },
                                 onPause = { identity -> libraryRepository.pauseDownload(identity) },
                                 onResume = { identity ->
