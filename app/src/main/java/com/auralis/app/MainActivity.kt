@@ -721,29 +721,31 @@ class MainActivity : ComponentActivity() {
                                 },
                                 backupPreview = backupPreview,
                                 onRestoreBackup = { mode ->
-                                    val document = pendingBackupDocument ?: return@SettingsScreen
-                                    lifecycleScope.launch {
-                                        backupBusy = true
-                                        try {
-                                            withContext(Dispatchers.IO) {
-                                                backupRepository.restore(document, mode)
+                                    val document = pendingBackupDocument
+                                    if (document != null && !backupBusy) {
+                                        lifecycleScope.launch {
+                                            backupBusy = true
+                                            try {
+                                                withContext(Dispatchers.IO) {
+                                                    backupRepository.restore(document, mode)
+                                                }
+                                                backupPreview = null
+                                                pendingBackupDocument = null
+                                                DownloadQueueScheduler.enqueue(applicationContext)
+                                                Toast.makeText(
+                                                    this@MainActivity,
+                                                    if (mode == BackupRestoreMode.MERGE) "بازیابی و ادغام انجام شد." else "جایگزینی و بازیابی انجام شد.",
+                                                    Toast.LENGTH_LONG,
+                                                ).show()
+                                            } catch (error: Exception) {
+                                                Toast.makeText(
+                                                    this@MainActivity,
+                                                    error.message ?: "بازیابی انجام نشد.",
+                                                    Toast.LENGTH_LONG,
+                                                ).show()
+                                            } finally {
+                                                backupBusy = false
                                             }
-                                            backupPreview = null
-                                            pendingBackupDocument = null
-                                            DownloadQueueScheduler.enqueue(applicationContext)
-                                            Toast.makeText(
-                                                this@MainActivity,
-                                                if (mode == BackupRestoreMode.MERGE) "بازیابی و ادغام انجام شد." else "جایگزینی و بازیابی انجام شد.",
-                                                Toast.LENGTH_LONG,
-                                            ).show()
-                                        } catch (error: Exception) {
-                                            Toast.makeText(
-                                                this@MainActivity,
-                                                error.message ?: "بازیابی انجام نشد.",
-                                                Toast.LENGTH_LONG,
-                                            ).show()
-                                        } finally {
-                                            backupBusy = false
                                         }
                                     }
                                 },
