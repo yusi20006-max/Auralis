@@ -163,6 +163,12 @@ interface EpisodeDao {
     @Query("UPDATE episodes SET localUri = :localUri WHERE id = :id")
     suspend fun updateLocalUri(id: String, localUri: String?)
 
+    @Query("UPDATE episodes SET lastCompletedAt = :completedAt WHERE id = :id")
+    suspend fun updateLastCompletedAt(id: String, completedAt: Long)
+
+    @Query("UPDATE episodes SET autoDeleteExcluded = :excluded WHERE id = :id")
+    suspend fun updateAutoDeleteExcluded(id: String, excluded: Boolean)
+
     @Query("DELETE FROM episodes WHERE id = :id")
     suspend fun delete(id: String)
 }
