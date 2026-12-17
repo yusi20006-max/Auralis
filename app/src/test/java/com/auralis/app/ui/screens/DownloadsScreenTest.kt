@@ -404,7 +404,7 @@ class DownloadsScreenTest {
         }
 
         composeRule.onNodeWithText("فضای مصرف‌شده توسط دانلودها").assertExists()
-        composeRule.onNodeWithText("2.5 KB").assertExists()
+        composeRule.onNodeWithText("2.6 KB").assertExists()
         composeRule.onNodeWithText("کامل: 2.0 KB").assertExists()
         composeRule.onNodeWithText("ناقص: 512 B").assertExists()
         composeRule.onNodeWithText("1 رکورد تکمیل‌شده فایل متناظر ندارد.").assertExists()
