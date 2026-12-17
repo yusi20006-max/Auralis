@@ -45,6 +45,7 @@ fun SettingsScreen(
 ) {
     var notificationsEnabled by remember { mutableStateOf(true) }
     var darkTheme by remember { mutableStateOf(true) }
+    var confirmReplace by remember { mutableStateOf(false) }
     var minimumFreeSpaceMb by remember(downloadSettings.minimumFreeSpaceBytes) {
         mutableStateOf(downloadSettings.minimumFreeSpaceBytes.toFloat() / (1024f * 1024f))
     }
@@ -240,6 +241,32 @@ fun SettingsScreen(
             }
         }
 
+        if (confirmReplace) {
+            AlertDialog(
+                onDismissRequest = { confirmReplace = false },
+                title = { Text("تأیید جایگزینی اطلاعات") },
+                text = {
+                    Text(
+                        "تمام اپیزودها و اشتراک‌های فعلی که در فایل پشتیبان نیستند حذف می‌شوند. فایل‌های صوتی و دانلودهای خصوصی بازیابی نمی‌شوند. ادامه می‌دهید؟",
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            confirmReplace = false
+                            onRestoreBackup(BackupRestoreMode.REPLACE)
+                        },
+                        enabled = !backupBusy,
+                    ) { Text("تأیید جایگزینی") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmReplace = false }, enabled = !backupBusy) {
+                        Text("بازگشت")
+                    }
+                },
+            )
+        }
+
         if (backupPreview != null) {
             AlertDialog(
                 onDismissRequest = onDismissBackupPreview,
@@ -264,7 +291,7 @@ fun SettingsScreen(
                         TextButton(onClick = { onRestoreBackup(BackupRestoreMode.MERGE) }, enabled = !backupBusy) {
                             Text("ادغام")
                         }
-                        TextButton(onClick = { onRestoreBackup(BackupRestoreMode.REPLACE) }, enabled = !backupBusy) {
+                        TextButton(onClick = { confirmReplace = true }, enabled = !backupBusy) {
                             Text("جایگزینی")
                         }
                     }
