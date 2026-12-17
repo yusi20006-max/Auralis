@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.auralis.app.data.download.DownloadSettings
+import com.auralis.app.data.Episode
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,5 +66,59 @@ class SettingsScreenTest {
 
         composeRule.onNodeWithContentDescription("حداقل فضای آزاد").performScrollTo().assertExists()
         composeRule.runOnIdle { assertEquals(DownloadSettings().minimumFreeSpaceBytes, minimumFreeSpace) }
+    }
+
+    @Test
+    fun autoDeleteIsOptInRetentionAndPerEpisodeKeepAreExposed() {
+        var enabled = false
+        var retentionDays = 7
+        var excluded = false
+        composeRule.setContent {
+            SettingsScreen(
+                playbackSpeed = 1f,
+                onSpeedChange = {},
+                onBack = {},
+                versionName = "test",
+                versionCode = 1,
+                downloadSettings = DownloadSettings(),
+                onConcurrencyChange = {},
+                onWifiOnlyChange = {},
+                onAutoResumeChange = {},
+                onMinimumFreeSpaceChange = {},
+                onOpenLicenses = {},
+                onExportBackup = {},
+                onImportBackup = {},
+                backupPreview = null,
+                onRestoreBackup = {},
+                onDismissBackupPreview = {},
+                backupBusy = false,
+                autoDeleteEnabled = enabled,
+                onAutoDeleteEnabledChange = { enabled = it },
+                autoDeleteRetentionDays = retentionDays,
+                onAutoDeleteRetentionDaysChange = { retentionDays = it },
+                autoDeleteEpisodes = listOf(
+                    Episode(
+                        id = "episode-keep",
+                        title = "Keep me",
+                        lastCompletedAt = 1L,
+                    ),
+                ),
+                autoDeleteCandidateCount = 1,
+                onAutoDeleteExcludeChange = { id, value ->
+                    if (id == "episode-keep") excluded = value
+                },
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("فعال‌سازی حذف خودکار")
+            .performScrollTo().performClick()
+        composeRule.runOnIdle { assertTrue(enabled) }
+
+        composeRule.onNodeWithText("14").performScrollTo().performClick()
+        composeRule.runOnIdle { assertEquals(14, retentionDays) }
+
+        composeRule.onNodeWithContentDescription("Keep me")
+            .performScrollTo().performClick()
+        composeRule.runOnIdle { assertTrue(excluded) }
     }
 }
