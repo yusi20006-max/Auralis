@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.auralis.app.data.Episode
@@ -43,6 +44,7 @@ import com.auralis.app.data.rss.OpmlFeed
 import com.auralis.app.data.rss.OpmlImportEntry
 import com.auralis.app.data.rss.OpmlImportStatus
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.LocalizedDateFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -419,7 +421,7 @@ private fun FeedCard(
                 AuralisText("دانلود خودکار اپیزودهای جدید")
                 Checkbox(checked = autoSelected, onCheckedChange = onAutoSelectionChange)
             }
-            PersianDateFormatter.formatDate(feed.lastFetchedAt)?.let { fetchedDate ->
+            LocalizedDateFormatter.formatDate(feed.lastFetchedAt, LocalConfiguration.current.locales[0])?.let { fetchedDate ->
                 AuralisText("آخرین بررسی: $fetchedDate")
             }
             if (feed.description.isNotBlank()) AuralisText(feed.description)
