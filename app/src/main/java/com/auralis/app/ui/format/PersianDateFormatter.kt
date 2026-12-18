@@ -13,13 +13,18 @@ import java.util.Date
  * the user's current local day.
  */
 object PersianDateFormatter {
+    private const val MIN_SUPPORTED_EPOCH_MILLIS = -62_135_596_800_000L
+    private const val MAX_SUPPORTED_EPOCH_MILLIS = 253_402_300_799_999L
+
     private val persianLocale = ULocale("fa_IR@calendar=persian")
 
     fun formatDate(
         epochMillis: Long?,
         timeZone: TimeZone = TimeZone.getDefault(),
     ): String? {
-        if (epochMillis == null) return null
+        if (epochMillis == null || epochMillis !in MIN_SUPPORTED_EPOCH_MILLIS..MAX_SUPPORTED_EPOCH_MILLIS) {
+            return null
+        }
         return runCatching {
             val formatter = SimpleDateFormat("d MMMM yyyy", persianLocale).apply {
                 this.timeZone = android.icu.util.TimeZone.getTimeZone(timeZone.id)
