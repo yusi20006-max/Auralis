@@ -145,7 +145,7 @@ fun FeedSubscriptionsScreen(
                             autoDownloadsEnabled = enabled
                             autoPreferences.setEnabled(enabled)
                             AutoDownloadScheduler.update(context)
-                            if (enabled) DownloadQueueScheduler.enqueue(context)
+                            if (enabled) DownloadQueueScheduler.enqueueAutomatic(context)
                         })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
