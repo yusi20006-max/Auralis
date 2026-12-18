@@ -412,6 +412,8 @@
         <item>▶ پخش آفلاین</item>
         <item>▶ پخش آنلاین</item>
         <item>✓ فایل آفلاین آماده است</item>
+        <item>پیشرفت دانلود </item>
+        <item>پیشرفت دانلود $percent</item>
     </string-array>
 
     <plurals name="episode_count">
