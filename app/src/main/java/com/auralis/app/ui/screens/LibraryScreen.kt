@@ -66,7 +66,6 @@ private enum class LibraryFilter {
 @Composable
 fun LibraryScreen(
     episodes: List<Episode>,
-    continueListeningEpisodes: List<Episode> = emptyList(),
     onEpisodeClick: (Episode) -> Unit,
     onQueueEpisode: (Episode) -> Unit = {},
     onPlayNextEpisode: (Episode) -> Unit = {},
@@ -74,6 +73,7 @@ fun LibraryScreen(
     onImportClick: () -> Unit,
     onImportFolderClick: () -> Unit = {},
     modifier: Modifier = Modifier,
+    continueListeningEpisodes: List<Episode> = emptyList(),
 ) {
     var pendingDelete by remember { mutableStateOf<Episode?>(null) }
     var filter by remember { mutableStateOf(LibraryFilter.All) }
@@ -145,9 +145,10 @@ fun LibraryScreen(
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = AuralisSpacing.X3), horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3)) {
                 continueListeningEpisodes.forEach { episode ->
                     val progress = if (episode.durationMs > 0L) (episode.lastPositionMs.toFloat() / episode.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+                    val progressPercent = (progress * 100).toInt().toString()
                     Surface(modifier = Modifier.width(220.dp).clickable { onEpisodeClick(episode) }.semantics {
                         contentDescription = "ادامه شنیدن " + episode.title
-                        stateDescription = if (episode.durationMs > 0L) ((progress * 100).toInt().toString() + " درصد") else "موقعیت ذخیره‌شده"
+                        stateDescription = if (episode.durationMs > 0L) (progressPercent + " درصد") else "موقعیت ذخیره‌شده"
                     }, color = AuralisColors.Surface, shape = RoundedCornerShape(AuralisCorners.Card)) {
                         Column(modifier = Modifier.padding(AuralisSpacing.X3)) {
                             AuralisText(text = episode.title, color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -158,7 +159,7 @@ fun LibraryScreen(
                                 if (episode.durationMs > 0L) Box(modifier = Modifier.fillMaxWidth(progress).height(4.dp).background(AuralisColors.PrimaryBlue))
                             }
                             Spacer(modifier = Modifier.height(4.dp))
-                            AuralisText(text = if (episode.durationMs > 0L) PersianDateFormatter.run { (progress * 100).toInt().toString() + "٪ تکمیل‌شده".toPersianDigits() } else "ادامه از موقعیت ذخیره‌شده", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.Overline)
+                            AuralisText(text = if (episode.durationMs > 0L) PersianDateFormatter.run { "$progressPercent٪ تکمیل‌شده".toPersianDigits() } else "ادامه از موقعیت ذخیره‌شده", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.Overline)
                         }
                     }
                 }
