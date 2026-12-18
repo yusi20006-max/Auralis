@@ -2,7 +2,7 @@
 
 ## Status
 
-This change is an isolated, offline PCM analysis prototype. It is not connected to ExoPlayer, does not seek or alter playback, has no user-facing control, and is not enabled in the application. The original audio and downloaded files are never modified.
+The RMS detector remains an isolated, offline PCM analysis tool. In addition, the app now enables Media3 built-in silence skipping only in debug builds, at ExoPlayer construction time. Release builds explicitly keep the feature disabled. There is no runtime toggle in this evaluation build. The original audio and downloaded files are never modified.
 
 ## Baseline detector
 
@@ -29,6 +29,10 @@ Synthetic JVM tests cover:
 
 Synthetic tests prove deterministic behavior for generated signals only. They do not establish real-world detection quality.
 
+## Debug APK device evaluation
+
+Install the debug APK on the owner device. In this build, silence skipping is enabled automatically for playback; the release APK remains unchanged and disabled. Compare the same spoken podcast and mixed speech/music episodes against a release build with skipping disabled. Record missed words, shortened meaningful pauses, retained breaths, playback transitions, and subjective naturalness. This is an evaluation-only behavior, not a production default.
+
 ## Required evaluation before product integration
 
 Use owner-approved, rights-cleared samples representing:
@@ -42,7 +46,8 @@ For each sample, record false skips, missed silence, retained speech/music, and 
 
 ## Decision gate
 
-- Keep the feature unavailable to users and default-off unless real-sample quality and device resource measurements pass owner review.
+- Keep the feature disabled in release builds unless real-sample quality and device resource measurements pass owner review.
+- Debug builds enable Media3 silence skipping solely to let the owner evaluate real content on a physical device.
 - Do not change the source media.
 - Do not integrate the detector into the Media3 playback path based only on synthetic tests.
 - If quiet speech, music, meaningful pauses, CPU or battery results are unacceptable, defer the product feature.
