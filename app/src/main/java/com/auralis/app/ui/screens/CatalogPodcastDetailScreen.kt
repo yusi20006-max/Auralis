@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +43,7 @@ import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.LocalizedDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -298,7 +300,7 @@ private fun EpisodeRow(
                     fontSize = AuralisTypeScale.Caption,
                 )
             }
-            PersianDateFormatter.formatDate(episode.publishedAtEpochMs.takeIf { it > 0L })?.let { publishedDate ->
+            LocalizedDateFormatter.formatDate(episode.publishedAtEpochMs.takeIf { it > 0L }, LocalConfiguration.current.locales[0])?.let { publishedDate ->
                 Spacer(modifier = Modifier.height(4.dp))
                 AuralisText(
                     text = "انتشار: $publishedDate",
