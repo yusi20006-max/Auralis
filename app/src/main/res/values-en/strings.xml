@@ -302,6 +302,24 @@
         <item> seconds.</item>
         <item>Selected</item>
         <item>Not selected</item>
+        <item>Image of </item>
+        <item>Cover for </item>
+        <item>Category: </item>
+        <item>Go to </item>
+        <item>Current speed: </item>
+        <item>Updating library membership: </item>
+        <item>Remove from library: </item>
+        <item>Cancel download: </item>
+        <item>Retry download: </item>
+        <item>Play offline: </item>
+        <item>Play online: </item>
+        <item>Private download: </item>
+        <item>Play </item>
+        <item>Status: </item>
+        <item>Show playback queue, </item>
+        <item>Maximum automatic queue: </item>
+        <item>The file URL is empty.</item>
+        <item>No playback source is available for this episode.</item>
     </string-array>
 
     <plurals name="episode_count">
