@@ -83,6 +83,7 @@ import com.auralis.app.ui.screens.NowPlayingScreen
 import com.auralis.app.ui.screens.OpenSourceLicensesScreen
 import com.auralis.app.ui.screens.ProfileScreen
 import com.auralis.app.ui.screens.SettingsScreen
+import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisSpacing
 import com.auralis.app.ui.theme.AuralisTheme
@@ -222,9 +223,9 @@ class MainActivity : ComponentActivity() {
                 playEpisode(first)
             }
             val message = buildString {
-                append("واردسازی: ${result.imported.size} موفق")
-                if (result.failedCount > 0) append("، ${result.failedCount} ناموفق")
-                if (result.skippedByLimitCount > 0) append("، ${result.skippedByLimitCount} فایل به‌دلیل سقف ۲۰۰تایی باقی ماند")
+                append(PersianDateFormatter.run { "واردسازی: ${result.imported.size} موفق".toPersianDigits() })
+                if (result.failedCount > 0) append(PersianDateFormatter.run { "، ${result.failedCount} ناموفق".toPersianDigits() })
+                if (result.skippedByLimitCount > 0) append(PersianDateFormatter.run { "، ${result.skippedByLimitCount} فایل به‌دلیل سقف ۲۰۰تایی باقی ماند".toPersianDigits() })
                 if (result.depthLimitReached) append("، بخشی از پوشه‌های عمیق‌تر بررسی نشد")
             }
             Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()

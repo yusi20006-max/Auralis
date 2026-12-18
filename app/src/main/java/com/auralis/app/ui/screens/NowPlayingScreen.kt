@@ -55,6 +55,7 @@ import coil.compose.AsyncImage
 import com.auralis.app.data.AudioChapter
 import com.auralis.app.data.Episode
 import com.auralis.app.ui.components.AuralisWaveform
+import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -260,7 +261,7 @@ fun NowPlayingScreen(
                         }
                         TextButton(onClick = { showChapters = !showChapters }) {
                             Text(
-                                if (showChapters) "بستن فهرست" else "فهرست فصل‌ها (${chapters.size})",
+                                if (showChapters) "بستن فهرست" else PersianDateFormatter.run { "فهرست فصل‌ها (${chapters.size})".toPersianDigits() },
                                 color = AuralisColors.AccentCyan,
                             )
                         }
@@ -487,9 +488,9 @@ fun NowPlayingScreen(
             onClick = { showQueueDialog = true },
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { contentDescription = "نمایش صف پخش، ${upcomingEpisodes.size} قسمت بعدی" },
+                .semantics { contentDescription = PersianDateFormatter.run { "نمایش صف پخش، ${upcomingEpisodes.size} قسمت بعدی".toPersianDigits() } },
         ) {
-            Text("صف پخش (${upcomingEpisodes.size})", color = AuralisColors.AccentCyan)
+            Text(PersianDateFormatter.run { "صف پخش (${upcomingEpisodes.size})".toPersianDigits() }, color = AuralisColors.AccentCyan)
         }
     }
 
@@ -531,7 +532,7 @@ private fun FullScreenPlaybackQueue(
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "${upcomingEpisodes.size} قسمت",
+                text = PersianDateFormatter.run { "${upcomingEpisodes.size} قسمت".toPersianDigits() },
                 color = AuralisColors.AccentCyan,
                 fontSize = AuralisTypeScale.Caption,
             )
@@ -641,7 +642,7 @@ private fun FullScreenPlaybackQueue(
                             horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
                         ) {
                             Text(
-                                text = "${index + 1}",
+                                text = PersianDateFormatter.run { "${index + 1}".toPersianDigits() },
                                 color = AuralisColors.AccentCyan,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -723,9 +724,9 @@ private fun formatSpeedLabel(speed: Float): String {
 }
 
 private fun formatTime(ms: Long): String {
-    if (ms <= 0L) return "0:00"
+    if (ms <= 0L) return PersianDateFormatter.run { "0:00".toPersianDigits() }
     val totalSec = (ms / 1000).coerceAtLeast(0)
     val m = totalSec / 60
     val s = totalSec % 60
-    return "%d:%02d".format(m, s)
+    return PersianDateFormatter.run { "%d:%02d".format(m, s).toPersianDigits() }
 }

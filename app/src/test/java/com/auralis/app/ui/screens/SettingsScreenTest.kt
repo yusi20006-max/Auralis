@@ -1,6 +1,7 @@
 package com.auralis.app.ui.screens
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -55,7 +56,7 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("دانلود همزمان").assertExists()
         composeRule.onNodeWithText("در حالت خاموش، داده همراه مجاز است و ممکن است هزینه داشته باشد")
             .assertExists()
-        composeRule.onNodeWithText("۳").performScrollTo().performClick()
+        composeRule.onAllNodesWithText("۳")[0].performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(3, concurrency.get()) }
 
         composeRule.onNodeWithContentDescription("فقط Wi-Fi").performScrollTo().performClick()
@@ -114,7 +115,7 @@ class SettingsScreenTest {
             .performScrollTo().performClick()
         composeRule.runOnIdle { assertTrue(enabled) }
 
-        composeRule.onNodeWithText("14").performScrollTo().performClick()
+        composeRule.onNodeWithText("۱۴").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(14, retentionDays) }
 
         composeRule.onNodeWithContentDescription("Keep me")

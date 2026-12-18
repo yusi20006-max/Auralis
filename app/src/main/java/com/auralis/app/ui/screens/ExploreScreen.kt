@@ -51,6 +51,7 @@ import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.ui.components.AuralisErrorBanner
+import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -359,7 +360,7 @@ private fun CollectionCard(
                     )
                 }
                 Text(
-                    text = "${podcast.episodeCount} اپیزود",
+                    text = PersianDateFormatter.run { "${podcast.episodeCount} اپیزود".toPersianDigits() },
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
                 )

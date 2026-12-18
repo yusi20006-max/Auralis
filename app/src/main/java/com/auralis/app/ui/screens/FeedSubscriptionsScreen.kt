@@ -40,6 +40,7 @@ import com.auralis.app.data.rss.OpmlCodec
 import com.auralis.app.data.rss.OpmlFeed
 import com.auralis.app.data.rss.OpmlImportEntry
 import com.auralis.app.data.rss.OpmlImportStatus
+import com.auralis.app.ui.format.PersianDateFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -164,11 +165,11 @@ fun FeedSubscriptionsScreen(
                             if (autoDownloadsEnabled) AutoDownloadScheduler.update(context)
                         })
                     }
-                    Text("حداکثر اپیزود در هر بررسی: ${maxAutoEpisodes.toInt()}")
+                    Text(PersianDateFormatter.run { "حداکثر اپیزود در هر بررسی: ${maxAutoEpisodes.toInt()}".toPersianDigits() })
                     Slider(value = maxAutoEpisodes, onValueChange = { maxAutoEpisodes = it },
                         onValueChangeFinished = { autoPreferences.setMaxEpisodesPerRun(maxAutoEpisodes.toInt()) },
                         valueRange = 1f..20f, steps = 18)
-                    Text("حداکثر صف خودکار: ${maxAutoQueue.toInt()} اپیزود")
+                    Text(PersianDateFormatter.run { "حداکثر صف خودکار: ${maxAutoQueue.toInt()} اپیزود".toPersianDigits() })
                     Slider(value = maxAutoQueue, onValueChange = { maxAutoQueue = it },
                         onValueChangeFinished = { autoPreferences.setMaxQueuedEpisodes(maxAutoQueue.toInt()) },
                         valueRange = 1f..50f, steps = 48)
@@ -232,7 +233,7 @@ fun FeedSubscriptionsScreen(
                                 }
                             },
                             enabled = !busy && selectedFeeds.isNotEmpty(),
-                        ) { Text("خروجی OPML (${selectedFeeds.size})") }
+                        ) { Text(PersianDateFormatter.run { "خروجی OPML (${selectedFeeds.size})".toPersianDigits() }) }
                     }
                     if (feeds.isNotEmpty()) {
                         TextButton(
@@ -259,8 +260,8 @@ fun FeedSubscriptionsScreen(
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("پیش‌نمایش فایل OPML")
-                        Text("قابل افزودن: $validCount | تکراری: $duplicateCount | نامعتبر: $invalidCount")
-                        Text("قالب پشتیبانی‌نشده: $unsupportedOutlineCount")
+                        Text(PersianDateFormatter.run { "قابل افزودن: $validCount | تکراری: $duplicateCount | نامعتبر: $invalidCount".toPersianDigits() })
+                        Text(PersianDateFormatter.run { "قالب پشتیبانی‌نشده: $unsupportedOutlineCount".toPersianDigits() })
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = {
                                 selectedImportUrls = if (selectedImportUrls.size == validCount) {
@@ -301,7 +302,7 @@ fun FeedSubscriptionsScreen(
                                             } else entry
                                         }
                                         selectedImportUrls = emptySet()
-                                        message = "افزوده شد: $added | ناموفق: $failed"
+                                        message = PersianDateFormatter.run { "افزوده شد: $added | ناموفق: $failed".toPersianDigits() }
                                         busy = false
                                     }
                                 }
@@ -415,6 +416,9 @@ private fun FeedCard(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("دانلود خودکار اپیزودهای جدید")
                 Checkbox(checked = autoSelected, onCheckedChange = onAutoSelectionChange)
+            }
+            PersianDateFormatter.formatDate(feed.lastFetchedAt)?.let { fetchedDate ->
+                Text("آخرین بررسی: $fetchedDate")
             }
             if (feed.description.isNotBlank()) Text(feed.description)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

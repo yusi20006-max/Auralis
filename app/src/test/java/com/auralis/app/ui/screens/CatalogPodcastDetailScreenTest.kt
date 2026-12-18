@@ -67,6 +67,7 @@ class CatalogPodcastDetailScreenTest {
         }
 
         composeRule.onNodeWithContentDescription("پخش آنلاین " + episode.title)
+            .performScrollTo()
             .assertExists()
             .performClick()
         composeRule.runOnIdle {
@@ -335,6 +336,7 @@ class CatalogPodcastDetailScreenTest {
         }
 
         composeRule.onNodeWithContentDescription("افزودن " + episode.title + " به کتابخانه")
+            .performScrollTo()
             .performClick()
         composeRule.waitUntil(5_000) { calls.get() == 1 }
         composeRule.waitForIdle()

@@ -39,6 +39,7 @@ import com.auralis.app.data.catalog.CatalogLoadState
 import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.download.DownloadIdentity
+import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -164,7 +165,7 @@ fun CatalogPodcastDetailScreen(
         )
         if (podcast.episodeCount > 0) {
             Text(
-                text = "${podcast.episodeCount} اپیزود",
+                text = PersianDateFormatter.run { "${podcast.episodeCount} اپیزود".toPersianDigits() },
                 color = AuralisColors.TextTertiary,
                 fontSize = AuralisTypeScale.Caption,
             )
@@ -290,8 +291,16 @@ private fun EpisodeRow(
             if (episode.episodeNumber != null) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "قسمت ${episode.episodeNumber}",
+                    text = PersianDateFormatter.run { "قسمت ${episode.episodeNumber}".toPersianDigits() },
                     color = AuralisColors.AccentCyan,
+                    fontSize = AuralisTypeScale.Caption,
+                )
+            }
+            PersianDateFormatter.formatDate(episode.publishedAtEpochMs.takeIf { it > 0L })?.let { publishedDate ->
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "انتشار: $publishedDate",
+                    color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
                 )
             }
@@ -319,7 +328,7 @@ private fun EpisodeRow(
                         trackColor = AuralisColors.SurfaceElevated,
                     )
                     Text(
-                        text = "دانلود " + (value * 100).toInt() + "٪",
+                        text = PersianDateFormatter.run { ("دانلود " + (value * 100).toInt() + "٪").toPersianDigits() },
                         color = AuralisColors.AccentCyan,
                         fontSize = AuralisTypeScale.Caption,
                     )

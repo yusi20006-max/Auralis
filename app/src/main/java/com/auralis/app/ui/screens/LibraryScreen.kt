@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.auralis.app.data.Episode
 import com.auralis.app.ui.components.AuralisEmptyState
+import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -141,17 +142,17 @@ fun LibraryScreen(
             horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
         ) {
             LibraryFilterChip(
-                label = "همه (${episodes.size})",
+                label = PersianDateFormatter.run { "همه (${episodes.size})".toPersianDigits() },
                 selected = filter == LibraryFilter.All,
                 onClick = { filter = LibraryFilter.All },
             )
             LibraryFilterChip(
-                label = "دانلود شده (${downloaded.size})",
+                label = PersianDateFormatter.run { "دانلود شده (${downloaded.size})".toPersianDigits() },
                 selected = filter == LibraryFilter.Downloaded,
                 onClick = { filter = LibraryFilter.Downloaded },
             )
             LibraryFilterChip(
-                label = "محلی (${localOnly.size})",
+                label = PersianDateFormatter.run { "محلی (${localOnly.size})".toPersianDigits() },
                 selected = filter == LibraryFilter.LocalFiles,
                 onClick = { filter = LibraryFilter.LocalFiles },
             )
@@ -403,6 +404,15 @@ private fun EpisodeListItem(
                             color = AuralisColors.PrimaryBlue,
                             fontSize = AuralisTypeScale.Caption,
                             fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+                episode.lastPlayedAt?.let { lastPlayedAt ->
+                    PersianDateFormatter.formatDate(lastPlayedAt)?.let { playedDate ->
+                        Text(
+                            text = "آخرین پخش: $playedDate",
+                            color = AuralisColors.TextTertiary,
+                            fontSize = AuralisTypeScale.Overline,
                         )
                     }
                 }

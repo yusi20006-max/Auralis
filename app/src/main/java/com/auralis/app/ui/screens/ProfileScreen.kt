@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -86,7 +87,7 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
         ) {
-            StatCard(modifier = Modifier.weight(1f), value = "$episodeCount", label = "اپیزود")
+            StatCard(modifier = Modifier.weight(1f), value = PersianDateFormatter.run { "$episodeCount".toPersianDigits() }, label = "اپیزود")
             StatCard(modifier = Modifier.weight(1f), value = "—", label = "ساعت گوش‌دادن")
             StatCard(modifier = Modifier.weight(1f), value = "AI", label = "محتوا")
         }
@@ -103,7 +104,7 @@ fun ProfileScreen(
 
         ProfileRow(title = "علاقه‌مندی‌ها", subtitle = "به زودی")
         ProfileRow(title = "دانلودها", subtitle = "مدیریت صف و فایل‌های آفلاین", onClick = onOpenDownloads)
-        ProfileRow(title = "تاریخچه گوش دادن", subtitle = "$episodeCount قسمت")
+        ProfileRow(title = "تاریخچه گوش دادن", subtitle = PersianDateFormatter.run { "$episodeCount قسمت".toPersianDigits() })
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
 

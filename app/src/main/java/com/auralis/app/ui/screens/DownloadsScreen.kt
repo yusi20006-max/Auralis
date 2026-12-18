@@ -52,6 +52,7 @@ import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.db.DownloadTaskStatus
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadStorageSnapshot
+import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -182,14 +183,14 @@ fun DownloadsScreen(
                     }
                     if (storageSnapshot.missingCompletedCount > 0) {
                         Text(
-                            "${storageSnapshot.missingCompletedCount} رکورد تکمیل‌شده فایل متناظر ندارد.",
+                            PersianDateFormatter.run { "${storageSnapshot.missingCompletedCount} رکورد تکمیل‌شده فایل متناظر ندارد.".toPersianDigits() },
                             color = AuralisColors.TextSecondary,
                             fontSize = AuralisTypeScale.Caption,
                         )
                     }
                     if (storageSnapshot.untrackedFileCount > 0) {
                         Text(
-                            "${storageSnapshot.untrackedFileCount} فایل ناشناخته (${formatBytes(storageSnapshot.untrackedBytes)}) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.",
+                            PersianDateFormatter.run { "${storageSnapshot.untrackedFileCount} فایل ناشناخته (${formatBytes(storageSnapshot.untrackedBytes)}) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.".toPersianDigits() },
                             color = AuralisColors.TextSecondary,
                             fontSize = AuralisTypeScale.Caption,
                         )
@@ -412,6 +413,13 @@ private fun DownloadTaskCard(
                 fontSize = AuralisTypeScale.Caption,
                 fontWeight = FontWeight.Medium,
             )
+            PersianDateFormatter.formatDate(task.createdAtEpochMs)?.let { createdDate ->
+                Text(
+                    text = "افزوده‌شده: $createdDate",
+                    color = AuralisColors.TextTertiary,
+                    fontSize = AuralisTypeScale.Caption,
+                )
+            }
             if (isIndeterminate) {
                 LinearProgressIndicator(
                     modifier = Modifier
@@ -447,7 +455,7 @@ private fun DownloadTaskCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
                     if (total != null) {
                         Text(
-                            text = "${(progress * 100f).roundToInt()}%",
+                            text = PersianDateFormatter.run { "${(progress * 100f).roundToInt()}%".toPersianDigits() },
                             color = AuralisColors.TextSecondary,
                             fontSize = AuralisTypeScale.Caption,
                             fontWeight = FontWeight.Medium,

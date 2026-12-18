@@ -18,6 +18,7 @@ import com.auralis.app.data.download.DownloadSettings
 import com.auralis.app.data.Episode
 import com.auralis.app.data.backup.BackupRestoreMode
 import com.auralis.app.data.backup.BackupRestorePreview
+import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -155,7 +156,7 @@ fun SettingsScreen(
                     onCheckedChange = onAutoResumeChange,
                 )
                 Text(
-                    text = "حداقل فضای آزاد: ${formatFreeSpace(minimumFreeSpaceMb)}",
+                    text = PersianDateFormatter.run { "حداقل فضای آزاد: ${formatFreeSpace(minimumFreeSpaceMb)}".toPersianDigits() },
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyMedium,
                     fontWeight = FontWeight.Medium,
@@ -211,7 +212,7 @@ fun SettingsScreen(
                     onCheckedChange = onAutoDeleteEnabledChange,
                 )
                 Text(
-                    text = "مدت نگهداری پس از پایان پخش: $autoDeleteRetentionDays روز",
+                    text = PersianDateFormatter.run { "مدت نگهداری پس از پایان پخش: $autoDeleteRetentionDays روز".toPersianDigits() },
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyMedium,
                     fontWeight = FontWeight.Medium,
@@ -221,12 +222,12 @@ fun SettingsScreen(
                         FilterChip(
                             selected = autoDeleteRetentionDays == days,
                             onClick = { onAutoDeleteRetentionDaysChange(days) },
-                            label = { Text(days.toString()) },
+                            label = { Text(PersianDateFormatter.run { days.toPersianDigits() }) },
                         )
                     }
                 }
                 Text(
-                    text = "پیش‌نمایش: $autoDeleteCandidateCount دانلود واجد شرایط حذف هستند.",
+                    text = PersianDateFormatter.run { "پیش‌نمایش: $autoDeleteCandidateCount دانلود واجد شرایط حذف هستند.".toPersianDigits() },
                     color = AuralisColors.PrimaryBlue,
                     fontSize = AuralisTypeScale.Caption,
                 )
@@ -338,12 +339,12 @@ fun SettingsScreen(
                 title = { Text("پیش‌نمایش بازیابی") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("اپیزودهای فایل: ${backupPreview.incomingEpisodes}")
-                        Text("اشتراک‌ها: ${backupPreview.incomingSubscriptions}")
-                        Text("اپیزودهای متناظر با دستگاه: ${backupPreview.matchingEpisodes}")
-                        Text("اشتراک‌های متناظر: ${backupPreview.matchingSubscriptions}")
-                        Text("اپیزودهای جدید: ${backupPreview.newEpisodes}")
-                        Text("اشتراک‌های جدید: ${backupPreview.newSubscriptions}")
+                        Text(PersianDateFormatter.run { "اپیزودهای فایل: ${backupPreview.incomingEpisodes}".toPersianDigits() })
+                        Text(PersianDateFormatter.run { "اشتراک‌ها: ${backupPreview.incomingSubscriptions}".toPersianDigits() })
+                        Text(PersianDateFormatter.run { "اپیزودهای متناظر با دستگاه: ${backupPreview.matchingEpisodes}".toPersianDigits() })
+                        Text(PersianDateFormatter.run { "اشتراک‌های متناظر: ${backupPreview.matchingSubscriptions}".toPersianDigits() })
+                        Text(PersianDateFormatter.run { "اپیزودهای جدید: ${backupPreview.newEpisodes}".toPersianDigits() })
+                        Text(PersianDateFormatter.run { "اشتراک‌های جدید: ${backupPreview.newSubscriptions}".toPersianDigits() })
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             "Merge اطلاعات را ادغام می‌کند. Replace مجموعه فعلی را جایگزین می‌کند. پیوند فایل محلی فقط برای اپیزودهایی حفظ می‌شود که شناسه یا هویت منبع آن‌ها دقیقاً تطبیق داشته باشد. فایل‌های صوتی بازیابی نمی‌شوند.",
@@ -373,8 +374,8 @@ fun SettingsScreen(
 
 @Composable
 private fun formatFreeSpace(megabytes: Float): String =
-    if (megabytes >= 1024f) String.format("%.1f GB", megabytes / 1024f)
-    else "${megabytes.toInt()} MB"
+    PersianDateFormatter.run { (if (megabytes >= 1024f) String.format("%.1f GB", megabytes / 1024f)
+    else "${megabytes.toInt()} MB").toPersianDigits() }
 
 @Composable
 private fun SectionTitle(text: String) {
