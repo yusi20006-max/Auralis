@@ -253,6 +253,26 @@ class EpisodeDaoTest {
     }
 
     @Test
+    fun continueListeningIncludesUnfinishedPlayableHistoryRegardlessOfLibraryMembership() = runBlocking {
+        dao.upsert(entity("library", lastPlayedAt = 100L, localUri = "content://local/library").copy(lastPositionMs = 20_000L, durationMs = 100_000L))
+        dao.upsert(entity("download-only", lastPlayedAt = 300L, localUri = "content://local/download").copy(isInLibrary = false, lastPositionMs = 40_000L, durationMs = 100_000L))
+        dao.upsert(entity("removed-stream", lastPlayedAt = 200L, audioUrl = "https://cdn.example.test/removed.mp3").copy(isInLibrary = false, lastPositionMs = 10_000L, durationMs = 100_000L))
+        dao.upsert(entity("completed", lastPlayedAt = 500L, localUri = "content://local/completed").copy(lastPositionMs = 90_000L, lastCompletedAt = 1_700_000_000_000L))
+        dao.upsert(entity("never-started", lastPlayedAt = null, localUri = "content://local/new").copy(lastPositionMs = 0L))
+        dao.upsert(entity("unplayable", lastPlayedAt = 400L).copy(lastPositionMs = 30_000L))
+
+        assertEquals(listOf("download-only", "removed-stream", "library"), dao.observeContinueListening().first().map { it.id })
+    }
+
+    @Test
+    fun continueListeningExcludesZeroPositionAndHonorsLimit() = runBlocking {
+        dao.upsert(entity("zero", lastPlayedAt = 300L, localUri = "content://local/zero"))
+        dao.upsert(entity("older", lastPlayedAt = 100L, localUri = "content://local/older").copy(lastPositionMs = 1L))
+        dao.upsert(entity("newer", lastPlayedAt = 200L, localUri = "content://local/newer").copy(lastPositionMs = 1L))
+
+        assertEquals(listOf("newer"), dao.observeContinueListening(limit = 1).first().map { it.id })
+    }
+    @Test
     fun getDownloadedEpisodesRequiresFinalLocalUriAndKeepsDownloadOnlyRows() = runBlocking {
         dao.upsert(entity("downloaded", localUri = "content://com.auralis.app.fileprovider/auralis_private/a"))
         dao.upsert(entity("stream-only", localUri = null))

@@ -420,6 +420,9 @@
         <item>Dark</item>
         <item>Dynamic colors</item>
         <item>Use system colors in Material components</item>
+            <item>Continue Listening</item>
+        <item>${progressPercent}% complete</item>
+        <item>Resume from saved position</item>
     </string-array>
 
     <plurals name="episode_count">
