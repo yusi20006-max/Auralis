@@ -24,11 +24,13 @@ private const val INTRO_VIDEO_TAG = "AuralisIntro"
 @Composable
 fun IntroVideoScreen(
     onCompleted: () -> Unit,
-    onPlaybackUnavailable: () -> Unit,
+    onPlaybackFailed: () -> Unit,
+    onAbandoned: () -> Unit,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnCompleted by rememberUpdatedState(onCompleted)
-    val currentOnPlaybackUnavailable by rememberUpdatedState(onPlaybackUnavailable)
+    val currentOnPlaybackFailed by rememberUpdatedState(onPlaybackFailed)
+    val currentOnAbandoned by rememberUpdatedState(onAbandoned)
     var hasCompleted by remember { mutableStateOf(false) }
     var hasReportedUnavailable by remember { mutableStateOf(false) }
     var videoView by remember { mutableStateOf<VideoView?>(null) }
@@ -45,13 +47,18 @@ fun IntroVideoScreen(
         {
             if (!hasCompleted && !hasReportedUnavailable) {
                 hasReportedUnavailable = true
-                currentOnPlaybackUnavailable()
+                currentOnPlaybackFailed()
             }
         }
     }
 
     // Leaving the intro is not the same as successfully watching it.
-    BackHandler(onBack = reportPlaybackUnavailable)
+    BackHandler(onBack = {
+        if (!hasCompleted && !hasReportedUnavailable) {
+            hasReportedUnavailable = true
+            currentOnAbandoned()
+        }
+    })
 
     AndroidView(
         modifier = Modifier.fillMaxSize(),
