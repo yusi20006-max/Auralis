@@ -362,7 +362,7 @@ class DownloadsScreenTest {
             )
         }
 
-        composeRule.onNodeWithText("50%").assertExists()
+        composeRule.onNodeWithText("۵۰%").assertExists()
         composeRule.onAllNodesWithText("در حال دانلود").assertCountEquals(2)
     }
 
