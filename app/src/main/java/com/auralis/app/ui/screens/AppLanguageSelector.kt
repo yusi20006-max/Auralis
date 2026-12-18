@@ -1,6 +1,5 @@
 package com.auralis.app.ui.screens
 
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,17 +11,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.os.LocaleListCompat
 import com.auralis.app.R
+import com.auralis.app.AppLocaleManager
 import com.auralis.app.ui.components.AuralisText
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisSpacing
 
 @Composable
 fun AppLanguageSelector() {
-    val selectedTags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-    val selectedLanguage = selectedTags.substringBefore('-').ifBlank { "system" }
+    val context = LocalContext.current
+    val selectedLanguage = AppLocaleManager.selectedLanguage(context)
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = AuralisSpacing.X2),
@@ -36,19 +36,19 @@ fun AppLanguageSelector() {
             label = stringResource(R.string.language_system),
             selected = selectedLanguage == "system",
         ) {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+            AppLocaleManager.setLanguage(context, "system")
         }
         LanguageChoice(
             label = stringResource(R.string.language_persian),
             selected = selectedLanguage == "fa",
         ) {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("fa"))
+            AppLocaleManager.setLanguage(context, "fa")
         }
         LanguageChoice(
             label = stringResource(R.string.language_english),
             selected = selectedLanguage == "en",
         ) {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
+            AppLocaleManager.setLanguage(context, "en")
         }
         AuralisText(
             text = stringResource(R.string.language_hint),
