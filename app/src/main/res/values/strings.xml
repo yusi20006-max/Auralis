@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Auralis</string>
+    <string name="language_title">زبان برنامه</string>
+    <string name="language_system">پیروی از زبان دستگاه</string>
+    <string name="language_persian">فارسی</string>
+    <string name="language_english">English</string>
+    <string name="language_hint">برای اعمال زبان انتخاب‌شده، برنامه دوباره راه‌اندازی می‌شود. کتابخانه و دانلودهای شما بدون تغییر می‌مانند.</string>
     <string-array name="ui_translation_source">
         <item>مجوزهای متن‌باز</item>
         <item>حذف خودکار دانلودهای شنیده‌شده</item>
