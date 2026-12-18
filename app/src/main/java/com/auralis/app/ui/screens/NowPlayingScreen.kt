@@ -58,6 +58,11 @@ import com.auralis.app.data.AudioChapter
 import com.auralis.app.data.Episode
 import com.auralis.app.ui.components.AuralisWaveform
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.localizedEpisodeCount
+import com.auralis.app.ui.format.localizedChapterListCount
+import com.auralis.app.ui.format.localizedQueueTitleCount
+import com.auralis.app.ui.format.localizedQueuedEpisodeCount
+import com.auralis.app.ui.format.localizedAutoDeleteCandidateCount
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -263,7 +268,7 @@ fun NowPlayingScreen(
                         }
                         TextButton(onClick = { showChapters = !showChapters }) {
                             AuralisText(
-                                if (showChapters) "بستن فهرست" else PersianDateFormatter.run { "فهرست فصل‌ها (${chapters.size})".toPersianDigits() },
+                                if (showChapters) "بستن فهرست" else localizedChapterListCount(chapters.size),
                                 color = AuralisColors.AccentCyan,
                             )
                         }
@@ -492,7 +497,7 @@ fun NowPlayingScreen(
                 .fillMaxWidth()
                 .semantics { contentDescription = PersianDateFormatter.run { "نمایش صف پخش، ${upcomingEpisodes.size} قسمت بعدی".toPersianDigits() } },
         ) {
-            AuralisText(PersianDateFormatter.run { "صف پخش (${upcomingEpisodes.size})".toPersianDigits() }, color = AuralisColors.AccentCyan)
+            AuralisText(localizedQueueTitleCount(upcomingEpisodes.size), color = AuralisColors.AccentCyan)
         }
     }
 
@@ -534,7 +539,7 @@ private fun FullScreenPlaybackQueue(
                 fontWeight = FontWeight.Bold,
             )
             AuralisText(
-                text = PersianDateFormatter.run { "${upcomingEpisodes.size} قسمت".toPersianDigits() },
+                text = localizedQueuedEpisodeCount(upcomingEpisodes.size),
                 color = AuralisColors.AccentCyan,
                 fontSize = AuralisTypeScale.Caption,
             )
