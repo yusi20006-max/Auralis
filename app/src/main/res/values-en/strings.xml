@@ -412,6 +412,8 @@
         <item>▶ Play offline</item>
         <item>▶ Play online</item>
         <item>✓ Offline file ready</item>
+        <item>Download progress </item>
+        <item>Download progress: $percent</item>
     </string-array>
 
     <plurals name="episode_count">
