@@ -199,7 +199,7 @@ fun CatalogPodcastDetailScreen(
 
         LazyColumn(
             contentPadding = PaddingValues(bottom = 100.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().featureTourTarget("explore_episode_actions"),
             verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
         ) {
             if (episodes.isEmpty()) {
