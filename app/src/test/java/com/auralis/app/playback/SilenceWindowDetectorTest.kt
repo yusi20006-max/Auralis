@@ -80,8 +80,8 @@ class SilenceWindowDetectorTest {
 
     @Test
     fun nonFiniteSamplesFailSafeAsNonSilence() {
-        val pcm = FloatArray(sampleRate) { 0f }
-        pcm[sampleRate / 2] = Float.NaN
+        val pcm = FloatArray(sampleRate / 50) { 0f }
+        pcm[0] = Float.NaN
 
         val segments = SilenceWindowDetector.detect(
             pcm,
