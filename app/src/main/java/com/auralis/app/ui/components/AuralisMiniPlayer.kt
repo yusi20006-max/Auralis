@@ -92,7 +92,7 @@ fun AuralisMiniPlayer(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    Text(
+                    AuralisText(
                         text = "♪",
                         color = AuralisColors.TextSecondary,
                         style = MaterialTheme.typography.titleMedium,
@@ -104,7 +104,7 @@ fun AuralisMiniPlayer(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(
+                AuralisText(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     color = AuralisColors.TextPrimary,
@@ -122,7 +122,7 @@ fun AuralisMiniPlayer(
                             strokeWidth = 2.dp,
                         )
                     }
-                    Text(
+                    AuralisText(
                         text = stateLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = labelColor,
