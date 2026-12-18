@@ -51,7 +51,7 @@ fun ProfileScreen(
             color = AuralisColors.TextPrimary,
             fontSize = AuralisTypeScale.TitleLargeMax,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.featureTourTarget("profile_about").padding(vertical = AuralisSpacing.X4),
+            modifier = Modifier.padding(vertical = AuralisSpacing.X4),
         )
 
         Column(
