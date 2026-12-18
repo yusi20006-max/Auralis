@@ -1,6 +1,8 @@
 package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
+import com.auralis.app.ui.components.FeatureTourCatalog
+import com.auralis.app.ui.components.FeatureTourHost
 import com.auralis.app.ui.components.featureTourTarget
 
 import androidx.activity.compose.BackHandler
