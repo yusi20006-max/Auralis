@@ -129,6 +129,7 @@ fun ProfileScreen(
             title = "تنظیمات پخش و ظاهر",
             subtitle = "سرعت، اعلان، تم",
             onClick = onOpenSettings,
+            modifier = Modifier.featureTourTarget("profile_settings"),
         )
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
@@ -213,9 +214,10 @@ private fun ProfileRow(
     title: String,
     subtitle: String,
     onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(bottom = AuralisSpacing.X2),
         color = AuralisColors.Surface,
