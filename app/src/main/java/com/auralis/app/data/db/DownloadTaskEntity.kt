@@ -48,6 +48,7 @@ data class DownloadTaskEntity(
     val priority: Int = 0,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
+    val isAutomatic: Boolean = false,
 ) {
     fun identity(): DownloadIdentity = DownloadIdentity(sourceId, remoteId)
 }
