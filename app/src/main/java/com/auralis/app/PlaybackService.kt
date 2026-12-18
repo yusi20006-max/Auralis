@@ -121,17 +121,18 @@ class PlaybackService : MediaLibraryService() {
                 isMediaNotificationController = session.isMediaNotificationController(controller),
             )
             return if (allowed) {
-                val defaultCommands = if (controller.isTrusted) {
-                    MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+                if (controller.isTrusted) {
+                    val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+                        .buildUpon()
+                        .add(SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle.EMPTY))
+                        .build()
+                    MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(sessionCommands)
+                        .build()
                 } else {
-                    MediaSession.ConnectionResult.DEFAULT_UNTRUSTED_SESSION_AND_LIBRARY_COMMANDS
+                    // Preserve the pre-existing restricted command set for external controllers.
+                    MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
                 }
-                val sessionCommands = defaultCommands.buildUpon()
-                    .add(SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle.EMPTY))
-                    .build()
-                MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
-                    .setAvailableSessionCommands(sessionCommands)
-                    .build()
             } else {
                 MediaSession.ConnectionResult.reject()
             }
