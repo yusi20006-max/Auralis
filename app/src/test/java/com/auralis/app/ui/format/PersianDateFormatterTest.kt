@@ -41,8 +41,8 @@ class PersianDateFormatterTest {
 
     @Test
     fun convertsLatinAndArabicIndicDigitsWithoutChangingOtherCharacters() {
-        assertEquals("۱۲۳۴۵۶۷۸۹۰", "1234567890".toPersianDigits())
-        assertEquals("۱۲۳", "١٢٣".toPersianDigits())
-        assertEquals("نسخه ۲.۵", "نسخه 2.5".toPersianDigits())
+        assertEquals("۱۲۳۴۵۶۷۸۹۰", PersianDateFormatter.run { "1234567890".toPersianDigits() })
+        assertEquals("۱۲۳", PersianDateFormatter.run { "١٢٣".toPersianDigits() })
+        assertEquals("نسخه ۲.۵", PersianDateFormatter.run { "نسخه 2.5".toPersianDigits() })
     }
 }
