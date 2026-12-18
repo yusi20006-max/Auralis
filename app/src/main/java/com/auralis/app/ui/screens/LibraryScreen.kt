@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -65,6 +66,7 @@ private enum class LibraryFilter {
 @Composable
 fun LibraryScreen(
     episodes: List<Episode>,
+    continueListeningEpisodes: List<Episode> = emptyList(),
     onEpisodeClick: (Episode) -> Unit,
     onQueueEpisode: (Episode) -> Unit = {},
     onPlayNextEpisode: (Episode) -> Unit = {},
@@ -138,6 +140,30 @@ fun LibraryScreen(
             }
         }
 
+        if (continueListeningEpisodes.isNotEmpty()) {
+            AuralisText(text = "ادامه شنیدن", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.TitleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = AuralisSpacing.X2))
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = AuralisSpacing.X3), horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3)) {
+                continueListeningEpisodes.forEach { episode ->
+                    val progress = if (episode.durationMs > 0L) (episode.lastPositionMs.toFloat() / episode.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+                    Surface(modifier = Modifier.width(220.dp).clickable { onEpisodeClick(episode) }.semantics {
+                        contentDescription = "ادامه شنیدن " + episode.title
+                        stateDescription = if (episode.durationMs > 0L) ((progress * 100).toInt().toString() + " درصد") else "موقعیت ذخیره‌شده"
+                    }, color = AuralisColors.Surface, shape = RoundedCornerShape(AuralisCorners.Card)) {
+                        Column(modifier = Modifier.padding(AuralisSpacing.X3)) {
+                            AuralisText(text = episode.title, color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            AuralisText(text = episode.podcastName, color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(modifier = Modifier.height(AuralisSpacing.X2))
+                            Box(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(AuralisColors.SurfaceElevated)) {
+                                if (episode.durationMs > 0L) Box(modifier = Modifier.fillMaxWidth(progress).height(4.dp).background(AuralisColors.PrimaryBlue))
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            AuralisText(text = if (episode.durationMs > 0L) PersianDateFormatter.run { (progress * 100).toInt().toString() + "٪ تکمیل‌شده".toPersianDigits() } else "ادامه از موقعیت ذخیره‌شده", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.Overline)
+                        }
+                    }
+                }
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()

@@ -13,6 +13,20 @@ interface EpisodeDao {
     @Query("SELECT * FROM episodes ORDER BY lastPlayedAt DESC, title ASC")
     fun observeAll(): Flow<List<EpisodeEntity>>
 
+    /** Unfinished playback history, independent of Library membership and Downloads. */
+    @Query(
+        """
+        SELECT * FROM episodes
+        WHERE lastPlayedAt IS NOT NULL
+          AND lastPositionMs > 0
+          AND lastCompletedAt IS NULL
+          AND (localUri IS NOT NULL OR audioUrl IS NOT NULL)
+        ORDER BY lastPlayedAt DESC, title COLLATE NOCASE ASC
+        LIMIT :limit
+        """,
+    )
+    fun observeContinueListening(limit: Int = 20): Flow<List<EpisodeEntity>>
+
     @Query(
         "SELECT * FROM episodes WHERE isInLibrary = 1 " +
             "AND (localUri IS NOT NULL OR audioUrl IS NOT NULL) " +

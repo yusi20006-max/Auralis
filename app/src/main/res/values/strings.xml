@@ -420,6 +420,9 @@
         <item>تیره</item>
         <item>رنگ‌های پویا</item>
         <item>استفاده از رنگ‌های سیستم در اجزای Material</item>
+            <item>ادامه شنیدن</item>
+        <item>٪ تکمیل‌شده</item>
+        <item>ادامه از موقعیت ذخیره‌شده</item>
     </string-array>
 
     <plurals name="episode_count">

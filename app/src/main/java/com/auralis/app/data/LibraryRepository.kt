@@ -67,6 +67,11 @@ class LibraryRepository internal constructor(
         .map { list -> list.filter { it.isInLibrary } }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Unfinished playback history, independent of Library membership and Downloads. */
+    val continueListeningEpisodes: StateFlow<List<Episode>> = dao.observeContinueListening()
+        .map { rows -> rows.map { it.toEpisode() } }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Durable queue state. The UI observes Room rather than maintaining a parallel in-memory list. */
     val downloadTasks: Flow<List<DownloadTaskEntity>> =
         downloadTaskDao?.observeAll() ?: flowOf(emptyList())
