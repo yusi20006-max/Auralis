@@ -355,7 +355,7 @@
         <item>, ${count} failed</item>
         <item>Last checked: $date</item>
         <item>Last played: $date</item>
-        <item>Save an episode from Explore using “Private download”. The file is not visible in the phone's file manager.</item>
+        <item>Save an episode from Explore using “Private download”. The file is not visible in the phone\'s file manager.</item>
         <item>Subscriptions: ${count}</item>
         <item>New subscriptions: ${count}</item>
         <item>Matching subscriptions: ${count}</item>
