@@ -434,6 +434,19 @@ class PrivateDownloadStore(
                         if (pauseFlag.get()) throw DownloadPausedException(remoteId)
                         val read = input.read(buffer)
                         if (read <= 0) break
+                        // Recheck free space while streaming. The preflight estimate can
+                        // become stale when other apps consume storage during this transfer.
+                        val availableNow = availableBytes()
+                        val expectedTotalBytes = expectedSizeBytes ?: total
+                        if (!DownloadStoragePolicy.hasEnoughFreeSpace(
+                                availableBytes = availableNow,
+                                minimumFreeSpaceBytes = MIN_FREE_BYTES,
+                                expectedSizeBytes = expectedTotalBytes.takeIf { it > 0L },
+                                bytesAlreadyDownloaded = written + read,
+                            )
+                        ) {
+                            throw InsufficientSpaceException(availableNow)
+                        }
                         output.write(buffer, 0, read)
                         digest.update(buffer, 0, read)
                         written += read
