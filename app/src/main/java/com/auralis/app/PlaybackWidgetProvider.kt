@@ -26,10 +26,12 @@ class PlaybackWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_REFRESH) {
-            val ids = AppWidgetManager.getInstance(context)
-                .getAppWidgetIds(ComponentName(context, PlaybackWidgetProvider::class.java))
-            PlaybackWidgetUi.refresh(context, ids)
+        if (intent.action == ACTION_REFRESH || intent.action == AppWidgetManager.ACTION_APPWIDGET_UPDATE) {
+            val pendingResult = goAsync()
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS)
+                ?: manager.getAppWidgetIds(ComponentName(context, PlaybackWidgetProvider::class.java))
+            PlaybackWidgetUi.refresh(context, ids) { pendingResult.finish() }
             return
         }
         super.onReceive(context, intent)
@@ -92,8 +94,11 @@ internal object PlaybackWidgetPresentation {
 }
 
 private object PlaybackWidgetUi {
-    fun refresh(context: Context, widgetIds: IntArray) {
-        if (widgetIds.isEmpty()) return
+    fun refresh(context: Context, widgetIds: IntArray, onComplete: (() -> Unit)? = null) {
+        if (widgetIds.isEmpty()) {
+            onComplete?.invoke()
+            return
+        }
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val future = MediaController.Builder(context, token).buildAsync()
         future.addListener({
@@ -106,6 +111,7 @@ private object PlaybackWidgetUi {
                 }
             } finally {
                 MediaController.releaseFuture(future)
+                onComplete?.invoke()
             }
         }, ContextCompat.getMainExecutor(context))
     }
