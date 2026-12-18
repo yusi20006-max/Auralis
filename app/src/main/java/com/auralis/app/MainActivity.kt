@@ -86,6 +86,7 @@ import com.auralis.app.ui.screens.OpenSourceLicensesScreen
 import com.auralis.app.ui.screens.ProfileScreen
 import com.auralis.app.ui.screens.SettingsScreen
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.UiTextTranslator
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisSpacing
 import com.auralis.app.ui.theme.AuralisTheme
@@ -160,11 +161,11 @@ class MainActivity : ComponentActivity() {
             backupBusy = true
             try {
                 withContext(Dispatchers.IO) { backupRepository.writeBackup(uri) }
-                Toast.makeText(this@MainActivity, "نسخه پشتیبان ذخیره شد.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity, UiTextTranslator.translate(this@MainActivity, "نسخه پشتیبان ذخیره شد."), Toast.LENGTH_LONG).show()
             } catch (error: Exception) {
                 Toast.makeText(
                     this@MainActivity,
-                    error.message ?: "تهیه نسخه پشتیبان انجام نشد.",
+                    UiTextTranslator.translate(this@MainActivity, error.message ?: "تهیه نسخه پشتیبان انجام نشد."),
                     Toast.LENGTH_LONG,
                 ).show()
             } finally {
@@ -187,7 +188,7 @@ class MainActivity : ComponentActivity() {
             } catch (error: Exception) {
                 Toast.makeText(
                     this@MainActivity,
-                    error.message ?: "فایل پشتیبان معتبر نیست.",
+                    UiTextTranslator.translate(this@MainActivity, error.message ?: "فایل پشتیبان معتبر نیست."),
                     Toast.LENGTH_LONG,
                 ).show()
             } finally {
@@ -230,7 +231,7 @@ class MainActivity : ComponentActivity() {
                 if (result.skippedByLimitCount > 0) append(PersianDateFormatter.run { "، ${result.skippedByLimitCount} فایل به‌دلیل سقف ۲۰۰تایی باقی ماند".toPersianDigits() })
                 if (result.depthLimitReached) append("، بخشی از پوشه‌های عمیق‌تر بررسی نشد")
             }
-            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+            Toast.makeText(this@MainActivity, UiTextTranslator.translate(this@MainActivity, message), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -318,7 +319,7 @@ class MainActivity : ComponentActivity() {
             if (playNext) "برای پخش بعدی تنظیم شد." else "به انتهای صف پخش افزوده شد."
         }
         refreshUpcomingQueue(player)
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, UiTextTranslator.translate(this, message), Toast.LENGTH_SHORT).show()
     }
 
     private fun removeQueuedEpisode(index: Int) {
@@ -780,13 +781,13 @@ class MainActivity : ComponentActivity() {
                                                 DownloadQueueScheduler.enqueue(applicationContext)
                                                 Toast.makeText(
                                                     this@MainActivity,
-                                                    if (mode == BackupRestoreMode.MERGE) "بازیابی و ادغام انجام شد." else "جایگزینی و بازیابی انجام شد.",
+                                                    UiTextTranslator.translate(this@MainActivity, if (mode == BackupRestoreMode.MERGE) "بازیابی و ادغام انجام شد." else "جایگزینی و بازیابی انجام شد."),
                                                     Toast.LENGTH_LONG,
                                                 ).show()
                                             } catch (error: Exception) {
                                                 Toast.makeText(
                                                     this@MainActivity,
-                                                    error.message ?: "بازیابی انجام نشد.",
+                                                    UiTextTranslator.translate(this@MainActivity, error.message ?: "بازیابی انجام نشد."),
                                                     Toast.LENGTH_LONG,
                                                 ).show()
                                             } finally {
