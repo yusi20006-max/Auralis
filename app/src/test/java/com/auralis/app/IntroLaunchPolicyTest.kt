@@ -15,4 +15,17 @@ class IntroLaunchPolicyTest {
     fun completedIntroIsSkippedOnLaterLaunches() {
         assertFalse(IntroLaunchPolicy.shouldShowIntro(hasCompleted = true))
     }
+
+    @Test
+    fun onlyNaturalSuccessfulCompletionIsPersisted() {
+        assertTrue(
+            IntroLaunchPolicy.shouldPersistCompletion(IntroPlaybackOutcome.COMPLETED),
+        )
+        assertFalse(
+            IntroLaunchPolicy.shouldPersistCompletion(IntroPlaybackOutcome.FAILED),
+        )
+        assertFalse(
+            IntroLaunchPolicy.shouldPersistCompletion(IntroPlaybackOutcome.ABORTED),
+        )
+    }
 }

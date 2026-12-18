@@ -22,31 +22,53 @@ import com.auralis.app.R
 private const val INTRO_VIDEO_TAG = "AuralisIntro"
 
 @Composable
-fun IntroVideoScreen(onFinished: () -> Unit) {
+fun IntroVideoScreen(
+    onCompleted: () -> Unit,
+    onPlaybackFailed: () -> Unit,
+    onAbandoned: () -> Unit,
+) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    val currentOnFinished by rememberUpdatedState(onFinished)
-    var hasFinished by remember { mutableStateOf(false) }
+    val currentOnCompleted by rememberUpdatedState(onCompleted)
+    val currentOnPlaybackFailed by rememberUpdatedState(onPlaybackFailed)
+    val currentOnAbandoned by rememberUpdatedState(onAbandoned)
+    var hasCompleted by remember { mutableStateOf(false) }
+    var hasReportedUnavailable by remember { mutableStateOf(false) }
     var videoView by remember { mutableStateOf<VideoView?>(null) }
-    val finishIntro = remember {
+
+    val completeIntro = remember {
         {
-            if (!hasFinished) {
-                hasFinished = true
-                currentOnFinished()
+            if (!hasCompleted && !hasReportedUnavailable) {
+                hasCompleted = true
+                currentOnCompleted()
+            }
+        }
+    }
+    val reportPlaybackUnavailable = remember {
+        {
+            if (!hasCompleted && !hasReportedUnavailable) {
+                hasReportedUnavailable = true
+                currentOnPlaybackFailed()
             }
         }
     }
 
-    BackHandler(onBack = finishIntro)
+    // Leaving the intro is not the same as successfully watching it.
+    BackHandler(onBack = {
+        if (!hasCompleted && !hasReportedUnavailable) {
+            hasReportedUnavailable = true
+            currentOnAbandoned()
+        }
+    })
 
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { viewContext ->
             VideoView(viewContext).apply {
                 setBackgroundColor(android.graphics.Color.BLACK)
-                setOnCompletionListener { finishIntro() }
+                setOnCompletionListener { completeIntro() }
                 setOnErrorListener { _, what, extra ->
-                    Log.w(INTRO_VIDEO_TAG, "Intro video playback failed (what=$what, extra=$extra)")
-                    finishIntro()
+                    Log.e(INTRO_VIDEO_TAG, "Intro video playback failed (what=$what, extra=$extra)")
+                    reportPlaybackUnavailable()
                     true
                 }
                 setOnPreparedListener {
@@ -54,7 +76,14 @@ fun IntroVideoScreen(onFinished: () -> Unit) {
                         start()
                     }
                 }
-                setVideoURI(Uri.parse("android.resource://${viewContext.packageName}/${R.raw.auralis_intro}"))
+                try {
+                    setVideoURI(
+                        Uri.parse("android.resource://${viewContext.packageName}/${R.raw.auralis_intro}"),
+                    )
+                } catch (error: RuntimeException) {
+                    Log.e(INTRO_VIDEO_TAG, "Unable to initialize intro video resource", error)
+                    reportPlaybackUnavailable()
+                }
                 videoView = this
             }
         },
