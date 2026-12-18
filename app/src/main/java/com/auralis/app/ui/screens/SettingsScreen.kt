@@ -86,6 +86,8 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.width(64.dp))
         }
 
+        AppLanguageSelector()
+
         SectionTitle("پخش")
         SettingsCard {
             Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
