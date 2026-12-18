@@ -35,6 +35,20 @@ class UiTextTranslatorTest {
     }
 
     @Test
+    fun usesEnglishSingularAndPluralForms() {
+        val english = contextFor(Locale.ENGLISH)
+
+        assertEquals(
+            "1 episode",
+            english.resources.getQuantityString(com.auralis.app.R.plurals.episode_count, 1, 1),
+        )
+        assertEquals(
+            "2 episodes",
+            english.resources.getQuantityString(com.auralis.app.R.plurals.episode_count, 2, 2),
+        )
+    }
+
+    @Test
     fun sourceAndTargetDictionariesStayAligned() {
         val english = contextFor(Locale.ENGLISH)
 
