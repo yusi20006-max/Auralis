@@ -445,4 +445,9 @@
         <item quantity="one">%d قسمت</item>
         <item quantity="other">%d قسمت</item>
     </plurals>
+    <string name="widget_label">Auralis playback</string>
+    <string name="widget_no_episode">هنوز قسمتی در حال پخش نیست</string>
+    <string name="widget_artwork">تصویر جلد قسمت</string>
+    <string name="widget_play">ادامه پخش</string>
+    <string name="widget_pause">مکث پخش</string>
 </resources>
