@@ -86,6 +86,9 @@ private class FeatureTourRegistry {
 
 private val LocalFeatureTourRegistry = compositionLocalOf<FeatureTourRegistry?> { null }
 
+@Composable
+fun FeatureTourIsHosted(): Boolean = LocalFeatureTourRegistry.current != null
+
 fun Modifier.featureTourTarget(targetId: String): Modifier = composed {
     val registry = LocalFeatureTourRegistry.current
     val requester = remember(targetId) { BringIntoViewRequester() }
@@ -126,32 +129,33 @@ fun FeatureTourHost(
     screenKey: String,
     steps: List<FeatureTourStep>,
     replayRequest: Int = 0,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val registry = remember(screenKey) { FeatureTourRegistry() }
     var active by remember(screenKey) {
-        mutableStateOf(FeatureTourPolicy.shouldStart(FeatureTourPreferences.completed(context, screenKey), steps.size))
+        mutableStateOf(enabled && FeatureTourPolicy.shouldStart(FeatureTourPreferences.completed(context, screenKey), steps.size))
     }
     var stepIndex by remember(screenKey) {
         mutableStateOf(FeatureTourPolicy.initialIndex(FeatureTourPreferences.progress(context, screenKey), steps.size))
     }
 
-    LaunchedEffect(replayRequest, registry.replayToken, screenKey) {
-        if (replayRequest > 0 || registry.replayToken > 0) {
+    LaunchedEffect(replayRequest, registry.replayToken, screenKey, enabled) {
+        if (enabled && (replayRequest > 0 || registry.replayToken > 0)) {
             FeatureTourPreferences.resetAll(context)
             stepIndex = 0
             active = steps.isNotEmpty()
         }
     }
     SideEffect {
-        registry.activeTargetId = steps.getOrNull(stepIndex)?.targetId.takeIf { active }
-        if (active) FeatureTourPreferences.saveProgress(context, screenKey, stepIndex)
+        registry.activeTargetId = steps.getOrNull(stepIndex)?.targetId.takeIf { enabled && active }
+        if (enabled && active) FeatureTourPreferences.saveProgress(context, screenKey, stepIndex)
     }
     LaunchedEffect(active, stepIndex, screenKey) {
         val targetId = steps.getOrNull(stepIndex)?.targetId ?: return@LaunchedEffect
-        if (active && registry.targets[targetId] == null) {
+        if (enabled && active && registry.targets[targetId] == null) {
             delay(900)
             if (registry.targets[targetId] == null && active) {
                 if (stepIndex < steps.lastIndex) stepIndex += 1
@@ -174,7 +178,7 @@ fun FeatureTourHost(
 
         val step = steps.getOrNull(stepIndex)
         val target = step?.let { registry.targets[it.targetId] }
-        if (active && step != null && target != null) {
+        if (enabled && active && step != null && target != null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
