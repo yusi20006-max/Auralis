@@ -208,7 +208,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(AuralisSpacing.X4),
                 verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {
-                Text("حالت نمایش", color = AuralisColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
+                AuralisText("حالت نمایش", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyMedium, fontWeight = FontWeight.SemiBold)
                 listOf(
                     AuralisThemeMode.SYSTEM to "پیروی از سیستم",
                     AuralisThemeMode.LIGHT to "روشن",
