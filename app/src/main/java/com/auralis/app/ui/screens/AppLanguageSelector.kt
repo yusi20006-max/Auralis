@@ -25,7 +25,7 @@ fun AppLanguageSelector() {
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X1),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         AuralisText(
             text = stringResource(R.string.language_title),
