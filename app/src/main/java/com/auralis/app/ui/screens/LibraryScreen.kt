@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -141,7 +142,7 @@ fun LibraryScreen(
         }
 
         if (continueListeningEpisodes.isNotEmpty()) {
-            AuralisText(text = "ادامه شنیدن", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.TitleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = AuralisSpacing.X2))
+            AuralisText(text = "ادامه شنیدن", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = AuralisSpacing.X2))
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = AuralisSpacing.X3), horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3)) {
                 continueListeningEpisodes.forEach { episode ->
                     val progress = if (episode.durationMs > 0L) (episode.lastPositionMs.toFloat() / episode.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
