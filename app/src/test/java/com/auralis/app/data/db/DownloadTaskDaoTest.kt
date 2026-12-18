@@ -118,7 +118,6 @@ class DownloadTaskDaoTest {
 
     @Test
     fun clearingAutomaticQueueNeverDeletesManualTasksOrActiveTransfers() = runBlocking {
-        val now = System.currentTimeMillis()
         dao.upsert(task(remoteId = "manual"))
         dao.upsert(task(sourceId = "rss:feed", remoteId = "auto-queued").copy(isAutomatic = true))
         dao.upsert(task(sourceId = "rss:feed", remoteId = "auto-interrupted").copy(
