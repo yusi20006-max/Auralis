@@ -2,8 +2,8 @@ package com.auralis.app.ui.format
 
 import android.icu.text.SimpleDateFormat
 import android.icu.util.ULocale
-import java.util.Locale
 import java.util.TimeZone
+import java.util.Date
 
 /**
  * Formats persisted epoch timestamps for the Persian UI.
@@ -24,7 +24,7 @@ object PersianDateFormatter {
             val formatter = SimpleDateFormat("d MMMM yyyy", persianLocale).apply {
                 this.timeZone = android.icu.util.TimeZone.getTimeZone(timeZone.id)
             }
-            formatter.format(epochMillis).toPersianDigits()
+            formatter.format(Date(epochMillis)).toPersianDigits()
         }.getOrNull()
     }
 
