@@ -9,10 +9,17 @@ object UiTextTranslator {
         val source = context.resources.getStringArray(R.array.ui_translation_source)
         val target = context.resources.getStringArray(R.array.ui_translation_target)
         if (source.size != target.size) return sourceText
-        return source.indices
+        val translated = source.indices
             .sortedByDescending { source[it].length }
             .fold(sourceText) { text, index ->
                 if (source[index].isEmpty()) text else text.replace(source[index], target[index])
             }
+        return translated.map { character ->
+            when (character) {
+                in '۰'..'۹' -> ('0'.code + character.code - '۰'.code).toChar()
+                in '٠'..'٩' -> ('0'.code + character.code - '٠'.code).toChar()
+                else -> character
+            }
+        }.joinToString("")
     }
 }
