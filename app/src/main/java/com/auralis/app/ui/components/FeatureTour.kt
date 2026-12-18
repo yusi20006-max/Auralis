@@ -126,10 +126,10 @@ fun FeatureTourHost(
     val context = LocalContext.current
     val registry = remember(screenKey) { FeatureTourRegistry() }
     var active by remember(screenKey) {
-        mutableStateOf(steps.isNotEmpty() && !FeatureTourPreferences.completed(context, screenKey))
+        mutableStateOf(FeatureTourPolicy.shouldStart(FeatureTourPreferences.completed(context, screenKey), steps.size))
     }
     var stepIndex by remember(screenKey) {
-        mutableStateOf(FeatureTourPreferences.progress(context, screenKey).coerceIn(0, (steps.size - 1).coerceAtLeast(0)))
+        mutableStateOf(FeatureTourPolicy.initialIndex(FeatureTourPreferences.progress(context, screenKey), steps.size))
     }
 
     LaunchedEffect(replayRequest, registry.replayToken, screenKey) {
@@ -232,14 +232,14 @@ fun FeatureTourHost(
                         ) {
                             TextButton(
                                 enabled = stepIndex > 0,
-                                onClick = { stepIndex = (stepIndex - 1).coerceAtLeast(0) },
+                                onClick = { stepIndex = FeatureTourPolicy.previousIndex(stepIndex, steps.size) },
                             ) { Text("قبلی") }
                             TextButton(onClick = {
                                 if (stepIndex == steps.lastIndex) {
                                     FeatureTourPreferences.finish(context, screenKey)
                                     active = false
                                 } else {
-                                    stepIndex = (stepIndex + 1).coerceAtMost(steps.lastIndex)
+                                    stepIndex = FeatureTourPolicy.nextIndex(stepIndex, steps.size)
                                 }
                             }) {
                                 Text(if (stepIndex == steps.lastIndex) "پایان" else "بعدی")
