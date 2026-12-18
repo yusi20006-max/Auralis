@@ -739,7 +739,10 @@ class MainActivity : ComponentActivity() {
 
                 Surface(modifier = Modifier.fillMaxSize(), color = AuralisColors.BackgroundDeep) {
                     when {
-                        showIntro -> IntroVideoScreen(onFinished = ::finishIntro)
+                        showIntro -> IntroVideoScreen(
+                            onCompleted = ::finishIntro,
+                            onPlaybackUnavailable = ::handleIntroPlaybackUnavailable,
+                        )
                         showNowPlaying -> {
                             NowPlayingScreen(
                                 episode = currentEpisode,
@@ -1136,6 +1139,18 @@ class MainActivity : ComponentActivity() {
             .apply()
         showIntro = false
         setIntroSystemUiVisible(visible = true)
+        requestNotificationPermissionIfNeeded()
+    }
+
+    private fun handleIntroPlaybackUnavailable() {
+        if (!showIntro) return
+        showIntro = false
+        setIntroSystemUiVisible(visible = true)
+        Toast.makeText(
+            this,
+            "ویدئوی معرفی پخش نشد؛ در اجرای بعدی دوباره تلاش می‌شود.",
+            Toast.LENGTH_LONG,
+        ).show()
         requestNotificationPermissionIfNeeded()
     }
 
