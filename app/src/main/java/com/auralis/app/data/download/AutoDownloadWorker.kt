@@ -27,22 +27,23 @@ class AutoDownloadWorker(
         val feedRepository = FeedSubscriptionRepository(applicationContext)
         val libraryRepository = LibraryRepository.get(applicationContext)
         var discoveredCount = 0
-        var reservedBytes = taskDao.getAll()
-            .filter { it.sourceId.startsWith("rss:") && it.status in setOf(
+        val existingTasks = taskDao.getAll()
+        var reservedBytes = existingTasks
+            .filter { it.sourceId.startsWith("rss:") && it.isAutomatic && it.status in setOf(
                 DownloadTaskStatus.QUEUED, DownloadTaskStatus.DOWNLOADING, DownloadTaskStatus.COMPLETED,
             ) }
             .sumOf { task ->
                 (task.totalBytes ?: task.expectedSizeBytes ?: estimatedBytes(task.durationMs))
                     .coerceAtLeast(task.bytesDownloaded)
             }
-        var queuedCount = taskDao.getAll().count {
+        var queuedCount = existingTasks.count {
             it.sourceId.startsWith("rss:") && it.isAutomatic &&
                 it.status in setOf(DownloadTaskStatus.QUEUED, DownloadTaskStatus.DOWNLOADING)
         }
 
         for (feedId in selectedFeeds) {
             if (isStopped || !preferences.enabled) break
-            val feed = feedDao.getById(feedId) ?: continue
+            if (feedDao.getById(feedId) == null) continue
             val sourceId = "rss:$feedId"
             val beforeIds = episodeDao.getBySourceId(sourceId).map { it.remoteId }.toSet()
             try {
