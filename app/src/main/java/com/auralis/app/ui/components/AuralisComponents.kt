@@ -149,7 +149,7 @@ fun AuralisAiGeneratedLabel(
         contentColor = AuralisColors.AccentCyan,
         border = BorderStroke(1.dp, AuralisColors.AccentCyan.copy(alpha = 0.45f)),
     ) {
-        Text(
+        AuralisText(
             text = text,
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = AuralisSpacing.X3, vertical = 6.dp),
@@ -204,14 +204,14 @@ fun AuralisEpisodeCard(
                 content = artwork,
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
+                AuralisText(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!metadata.isNullOrBlank()) {
-                    Text(
+                    AuralisText(
                         text = metadata,
                         style = MaterialTheme.typography.bodySmall,
                         color = AuralisColors.TextSecondary,
@@ -288,17 +288,17 @@ private fun AuralisComponentsPreview() {
             verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
         ) {
             AuralisPrimaryButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
-                Text("Primary action", color = AuralisColors.TextPrimary)
+                AuralisText("Primary action", color = AuralisColors.TextPrimary)
             }
             AuralisSecondaryButton(onClick = {}) {
-                Text("Secondary action")
+                AuralisText("Secondary action")
             }
             AuralisAiGeneratedLabel()
             AuralisEpisodeCard(
                 title = "A sample episode title that may wrap to two lines",
                 metadata = "12 min · Offline",
-                artwork = { Text("♪", color = AuralisColors.TextSecondary) },
-                trailingContent = { Text("▶", color = AuralisColors.TextPrimary) },
+                artwork = { AuralisText("♪", color = AuralisColors.TextSecondary) },
+                trailingContent = { AuralisText("▶", color = AuralisColors.TextPrimary) },
             )
             AuralisProgressIndicator(playedFraction = 0.42f, bufferedFraction = 0.68f)
         }
