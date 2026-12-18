@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.auralis.app.data.download.DownloadSettings
 import com.auralis.app.data.Episode
+import com.auralis.app.ui.theme.AuralisThemeMode
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,6 +68,41 @@ class SettingsScreenTest {
 
         composeRule.onNodeWithContentDescription("حداقل فضای آزاد").performScrollTo().assertExists()
         composeRule.runOnIdle { assertEquals(DownloadSettings().minimumFreeSpaceBytes, minimumFreeSpace) }
+    }
+
+    @Test
+    fun appearanceSettingsExposeSystemLightDarkAndPersistSelectionCallback() {
+        var selectedMode = AuralisThemeMode.SYSTEM
+        composeRule.setContent {
+            SettingsScreen(
+                playbackSpeed = 1f,
+                onSpeedChange = {},
+                onBack = {},
+                versionName = "test",
+                versionCode = 1,
+                downloadSettings = DownloadSettings(),
+                onConcurrencyChange = {},
+                onWifiOnlyChange = {},
+                onAutoResumeChange = {},
+                onMinimumFreeSpaceChange = {},
+                onOpenLicenses = {},
+                onExportBackup = {},
+                onImportBackup = {},
+                backupPreview = null,
+                onRestoreBackup = {},
+                onDismissBackupPreview = {},
+                backupBusy = false,
+                themeMode = selectedMode,
+                onThemeModeChange = { selectedMode = it },
+            )
+        }
+
+        composeRule.onNodeWithText("روشن").performScrollTo().performClick()
+        composeRule.runOnIdle { assertEquals(AuralisThemeMode.LIGHT, selectedMode) }
+        composeRule.onNodeWithText("تیره").performScrollTo().performClick()
+        composeRule.runOnIdle { assertEquals(AuralisThemeMode.DARK, selectedMode) }
+        composeRule.onNodeWithText("پیروی از سیستم").performScrollTo().performClick()
+        composeRule.runOnIdle { assertEquals(AuralisThemeMode.SYSTEM, selectedMode) }
     }
 
     @Test
