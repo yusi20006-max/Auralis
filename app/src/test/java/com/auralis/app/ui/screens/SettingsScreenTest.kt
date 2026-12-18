@@ -114,7 +114,7 @@ class SettingsScreenTest {
             .performScrollTo().performClick()
         composeRule.runOnIdle { assertTrue(enabled) }
 
-        composeRule.onNodeWithText("14").performScrollTo().performClick()
+        composeRule.onNodeWithText("۱۴").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(14, retentionDays) }
 
         composeRule.onNodeWithContentDescription("Keep me")
