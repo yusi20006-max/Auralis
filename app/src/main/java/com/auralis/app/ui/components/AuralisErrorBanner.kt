@@ -38,7 +38,7 @@ fun AuralisErrorBanner(
             modifier = Modifier.padding(horizontal = AuralisSpacing.X4, vertical = AuralisSpacing.X3),
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            Text(
+            AuralisText(
                 text = message,
                 color = AuralisColors.Error,
                 fontSize = AuralisTypeScale.BodyMedium,
@@ -47,7 +47,7 @@ fun AuralisErrorBanner(
             )
             if (actionLabel != null && onAction != null) {
                 TextButton(onClick = onAction) {
-                    Text(actionLabel, color = AuralisColors.PrimaryBlue)
+                    AuralisText(actionLabel, color = AuralisColors.PrimaryBlue)
                 }
             }
         }
