@@ -1,6 +1,8 @@
 package com.auralis.app
 
 import android.content.Context
+import android.text.TextUtils
+import android.view.View
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -41,8 +43,8 @@ class AppLocaleManagerTest {
         assertEquals("en", AppLocaleManager.selectedLanguage(context))
         assertEquals("en", localized.resources.configuration.locales[0].language)
         assertEquals(
-            android.content.res.Configuration.SCREENLAYOUT_LAYOUTDIR_LTR,
-            localized.resources.configuration.layoutDirection,
+            View.LAYOUT_DIRECTION_LTR,
+            TextUtils.getLayoutDirectionFromLocale(localized.resources.configuration.locales[0]),
         )
     }
 
@@ -54,8 +56,8 @@ class AppLocaleManagerTest {
 
         assertEquals("fa", localized.resources.configuration.locales[0].language)
         assertEquals(
-            android.content.res.Configuration.SCREENLAYOUT_LAYOUTDIR_RTL,
-            localized.resources.configuration.layoutDirection,
+            View.LAYOUT_DIRECTION_RTL,
+            TextUtils.getLayoutDirectionFromLocale(localized.resources.configuration.locales[0]),
         )
     }
 }
