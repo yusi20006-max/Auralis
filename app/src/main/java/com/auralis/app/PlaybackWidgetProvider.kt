@@ -170,7 +170,7 @@ private object PlaybackWidgetUi {
         }
         if (uri != null) {
             return runCatching {
-                context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)
+                context.contentResolver.openInputStream(uri)?.use { input -> BitmapFactory.decodeStream(input) }
             }.getOrNull()
         }
         return null
