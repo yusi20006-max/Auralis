@@ -320,6 +320,26 @@
         <item>حداکثر صف خودکار: </item>
         <item>نشانی فایل خالی است.</item>
         <item>منبع پخش برای این اپیزود وجود ندارد.</item>
+        <item>پخش آفلاین $episodeTitle</item>
+        <item>پخش آنلاین $episodeTitle</item>
+        <item>دانلود خصوصی $episodeTitle</item>
+        <item>لغو دانلود $episodeTitle</item>
+        <item>تلاش دوباره برای دانلود $episodeTitle</item>
+        <item>در حال تغییر عضویت $episodeTitle</item>
+        <item>حذف عضویت $episodeTitle از کتابخانه</item>
+        <item>حذف اشتراک $episodeTitle</item>
+        <item>فایل آفلاین $episodeTitle آماده است</item>
+        <item>تصویر $podcastName</item>
+        <item>جلد $episodeTitle</item>
+        <item>دسته‌بندی $categoryTitle</item>
+        <item>رفتن به $chapterTitle</item>
+        <item>سرعت فعلی $speed</item>
+        <item>وضعیت: $status</item>
+        <item>نمایش صف پخش، $count قسمت بعدی</item>
+        <item>واردسازی: $count موفق</item>
+        <item>افزوده شد: $added | ناموفق: $failed</item>
+        <item>قابل افزودن: $valid | تکراری: $duplicates | نامعتبر: $invalid</item>
+        <item>دانلود $percent٪</item>
     </string-array>
 
     <plurals name="episode_count">
