@@ -71,7 +71,8 @@ class DownloadQueueWorker(
             while (isActive) {
                 val autoPreferences = AutoDownloadPreferences(context)
                 val mustPauseAutomatic = !autoPreferences.enabled ||
-                    !isWifiConnected(context) || !isDeviceCharging(context)
+                    (autoPreferences.wifiOnly && !isWifiConnected(context)) ||
+                    (autoPreferences.chargingOnly && !isDeviceCharging(context))
                 activeAutomaticIdentities.forEach { identity ->
                     val feedId = identity.sourceId?.removePrefix("rss:")
                     if (mustPauseAutomatic || feedId == null || feedId !in autoPreferences.selectedFeedIds) {
@@ -134,7 +135,8 @@ class DownloadQueueWorker(
                         false
                     } else if (task.isAutomatic &&
                         (!AutoDownloadPreferences(context).enabled ||
-                            !isWifiConnected(context) || !isDeviceCharging(context))
+                            (AutoDownloadPreferences(context).wifiOnly && !isWifiConnected(context)) ||
+                            (AutoDownloadPreferences(context).chargingOnly && !isDeviceCharging(context)))
                     ) {
                         taskDao.updateState(
                             task.sourceId,
@@ -142,7 +144,7 @@ class DownloadQueueWorker(
                             DownloadTaskStatus.QUEUED,
                             latestTask.bytesDownloaded,
                             latestTask.totalBytes ?: latestTask.expectedSizeBytes,
-                            "دانلود خودکار منتظر Wi-Fi و اتصال شارژر است.",
+                            "دانلود خودکار منتظر شرایط شبکه و شارژ انتخاب‌شده است.",
                             null,
                             System.currentTimeMillis(),
                         )
