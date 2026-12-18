@@ -1,5 +1,7 @@
 package com.auralis.app
 
+import android.content.Context
+
 import com.auralis.app.ui.format.UiTextTranslator
 
 import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
@@ -59,6 +61,10 @@ import java.util.concurrent.atomic.AtomicInteger
  * - Task removed from recents: keep service if playWhenReady so audio continues
  */
 class PlaybackService : MediaLibraryService() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrap(newBase))
+    }
 
     private var mediaLibrarySession: MediaLibrarySession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
