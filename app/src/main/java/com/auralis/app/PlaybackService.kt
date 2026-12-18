@@ -121,7 +121,9 @@ class PlaybackService : MediaLibraryService() {
                 isMediaNotificationController = session.isMediaNotificationController(controller),
             )
             return if (allowed) {
-                if (controller.isTrusted) {
+                // The app's own UI is not necessarily classified as a trusted external controller.
+                // Grant the custom command to this package only; onCustomCommand enforces the same boundary.
+                if (controller.packageName == packageName) {
                     val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                         .buildUpon()
                         .add(SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle.EMPTY))
