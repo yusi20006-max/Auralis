@@ -24,6 +24,20 @@ class AuralisDesignTokensTest {
     }
 
     @Test
+    fun lightPaletteMaintainsReadableSurfaceAndTextContrastTokens() {
+        AuralisColors.isLight = true
+        try {
+            assertEquals(Color(0xFFF6F8FC), AuralisColors.BackgroundDeep)
+            assertEquals(Color.White, AuralisColors.Surface)
+            assertEquals(Color(0xFF172033), AuralisColors.TextPrimary)
+            assertEquals(Color(0xFF526079), AuralisColors.TextSecondary)
+            assertEquals(Color(0xFFD8E0EB), AuralisColors.BorderSubtle)
+        } finally {
+            AuralisColors.isLight = false
+        }
+    }
+
+    @Test
     fun spacingAndControlSizesMatchApprovedSpecification() {
         assertEquals(4.dp, AuralisSpacing.Base)
         assertEquals(8.dp, AuralisSpacing.X2)
