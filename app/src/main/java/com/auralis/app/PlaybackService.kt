@@ -14,6 +14,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.net.Uri
@@ -30,6 +31,8 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionError
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.EpisodeEntity
 import com.google.common.collect.ImmutableList
@@ -117,10 +120,34 @@ class PlaybackService : MediaLibraryService() {
                 isMediaNotificationController = session.isMediaNotificationController(controller),
             )
             return if (allowed) {
-                MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
+                val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+                    .buildUpon()
+                    .add(SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle.EMPTY))
+                    .build()
+                MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                    .setAvailableSessionCommands(sessionCommands)
+                    .build()
             } else {
                 MediaSession.ConnectionResult.reject()
             }
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            if (customCommand.customAction != COMMAND_SET_SKIP_SILENCE) {
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+            }
+            val enabled = args.getBoolean(EXTRA_SKIP_SILENCE_ENABLED, true)
+            val player = session.player as? ExoPlayer
+                ?: return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+            player.setSkipSilenceEnabled(enabled)
+            getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
+                .edit().putBoolean(KEY_SKIP_SILENCE_ENABLED, enabled).apply()
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
 
         override fun onPostConnect(
@@ -295,7 +322,10 @@ class PlaybackService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             // Enable Media3 silence skipping only in debug builds for owner-led device evaluation.
             // Release playback remains unchanged until the real-device evaluation is approved.
-            .setSkipSilenceEnabled(BuildConfig.DEBUG)
+            .setSkipSilenceEnabled(
+                BuildConfig.DEBUG && getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
+                    .getBoolean(KEY_SKIP_SILENCE_ENABLED, true),
+            )
             .build()
         player.repeatMode = Player.REPEAT_MODE_OFF
         player.addListener(object : Player.Listener {
@@ -736,6 +766,11 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        const val COMMAND_SET_SKIP_SILENCE = "com.auralis.app.command.SET_SKIP_SILENCE"
+        const val EXTRA_SKIP_SILENCE_ENABLED = "skip_silence_enabled"
+        private const val PLAYBACK_PREFERENCES = "auralis_playback"
+        private const val KEY_SKIP_SILENCE_ENABLED = "skip_silence_enabled"
+
         const val LIBRARY_ROOT_ID = "auralis_root"
         const val LIBRARY_FOLDER_ID = "auralis_library"
         const val DOWNLOADS_FOLDER_ID = "auralis_downloads"
