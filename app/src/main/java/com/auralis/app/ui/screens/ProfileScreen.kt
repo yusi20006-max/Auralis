@@ -1,6 +1,8 @@
 package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
+import com.auralis.app.ui.components.FeatureTourReplayAction
+import com.auralis.app.ui.components.featureTourTarget
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,7 +51,7 @@ fun ProfileScreen(
             color = AuralisColors.TextPrimary,
             fontSize = AuralisTypeScale.TitleLargeMax,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(vertical = AuralisSpacing.X4),
+            modifier = Modifier.featureTourTarget("profile_about").padding(vertical = AuralisSpacing.X4),
         )
 
         Column(
