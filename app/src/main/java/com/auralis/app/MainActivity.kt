@@ -740,8 +740,9 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize(), color = AuralisColors.BackgroundDeep) {
                     when {
                         showIntro -> IntroVideoScreen(
-                            onCompleted = ::finishIntro,
-                            onPlaybackUnavailable = ::handleIntroPlaybackUnavailable,
+                            onCompleted = { finishIntro(IntroPlaybackOutcome.COMPLETED) },
+                            onPlaybackFailed = { finishIntro(IntroPlaybackOutcome.FAILED) },
+                            onAbandoned = { finishIntro(IntroPlaybackOutcome.ABORTED) },
                         )
                         showNowPlaying -> {
                             NowPlayingScreen(
@@ -1131,26 +1132,23 @@ class MainActivity : ComponentActivity() {
         if (showIntro) setIntroSystemUiVisible(visible = false)
     }
 
-    private fun finishIntro() {
+    private fun finishIntro(outcome: IntroPlaybackOutcome) {
         if (!showIntro) return
-        getSharedPreferences(IntroLaunchPolicy.PREFERENCES_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(IntroLaunchPolicy.COMPLETED_KEY, true)
-            .apply()
+        if (IntroLaunchPolicy.shouldPersistCompletion(outcome)) {
+            getSharedPreferences(IntroLaunchPolicy.PREFERENCES_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(IntroLaunchPolicy.COMPLETED_KEY, true)
+                .apply()
+        }
         showIntro = false
         setIntroSystemUiVisible(visible = true)
-        requestNotificationPermissionIfNeeded()
-    }
-
-    private fun handleIntroPlaybackUnavailable() {
-        if (!showIntro) return
-        showIntro = false
-        setIntroSystemUiVisible(visible = true)
-        Toast.makeText(
-            this,
-            "ویدئوی معرفی پخش نشد؛ در اجرای بعدی دوباره تلاش می‌شود.",
-            Toast.LENGTH_LONG,
-        ).show()
+        if (outcome == IntroPlaybackOutcome.FAILED) {
+            Toast.makeText(
+                this,
+                "ویدئوی معرفی پخش نشد؛ در اجرای بعدی دوباره تلاش می‌شود.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
         requestNotificationPermissionIfNeeded()
     }
 
