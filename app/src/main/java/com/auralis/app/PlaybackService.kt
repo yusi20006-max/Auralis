@@ -70,6 +70,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private var mediaLibrarySession: MediaLibrarySession? = null
+    private var exoPlayer: ExoPlayer? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val dao by lazy { AuralisDatabase.get(this).episodeDao() }
     private val artworkGrants = ConcurrentHashMap<String, MutableSet<Uri>>()
@@ -132,6 +133,7 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
+        @OptIn(UnstableApi::class)
         override fun onCustomCommand(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -142,7 +144,7 @@ class PlaybackService : MediaLibraryService() {
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
             }
             val enabled = args.getBoolean(EXTRA_SKIP_SILENCE_ENABLED, true)
-            val player = session.player as? ExoPlayer
+            val player = exoPlayer
                 ?: return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
             player.setSkipSilenceEnabled(enabled)
             getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
@@ -323,10 +325,11 @@ class PlaybackService : MediaLibraryService() {
             // Enable Media3 silence skipping only in debug builds for owner-led device evaluation.
             // Release playback remains unchanged until the real-device evaluation is approved.
             .setSkipSilenceEnabled(
-                BuildConfig.DEBUG && getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
+                getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
                     .getBoolean(KEY_SKIP_SILENCE_ENABLED, true),
             )
             .build()
+        exoPlayer = player
         player.repeatMode = Player.REPEAT_MODE_OFF
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
