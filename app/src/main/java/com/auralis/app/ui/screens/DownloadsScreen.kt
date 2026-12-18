@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -55,6 +56,7 @@ import com.auralis.app.data.db.DownloadTaskStatus
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadStorageSnapshot
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.LocalizedDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -415,7 +417,7 @@ private fun DownloadTaskCard(
                 fontSize = AuralisTypeScale.Caption,
                 fontWeight = FontWeight.Medium,
             )
-            PersianDateFormatter.formatDate(task.createdAtEpochMs)?.let { createdDate ->
+            LocalizedDateFormatter.formatDate(task.createdAtEpochMs, LocalConfiguration.current.locales[0])?.let { createdDate ->
                 AuralisText(
                     text = "افزوده‌شده: $createdDate",
                     color = AuralisColors.TextTertiary,
