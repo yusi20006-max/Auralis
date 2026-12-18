@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
@@ -49,6 +50,7 @@ import coil.compose.AsyncImage
 import com.auralis.app.data.Episode
 import com.auralis.app.ui.components.AuralisEmptyState
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.LocalizedDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -410,7 +412,7 @@ private fun EpisodeListItem(
                     }
                 }
                 episode.lastPlayedAt?.let { lastPlayedAt ->
-                    PersianDateFormatter.formatDate(lastPlayedAt)?.let { playedDate ->
+                    LocalizedDateFormatter.formatDate(lastPlayedAt, LocalConfiguration.current.locales[0])?.let { playedDate ->
                         AuralisText(
                             text = "آخرین پخش: $playedDate",
                             color = AuralisColors.TextTertiary,
