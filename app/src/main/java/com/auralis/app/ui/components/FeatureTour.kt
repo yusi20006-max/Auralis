@@ -1,0 +1,257 @@
+package com.auralis.app.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import android.content.Context
+
+data class FeatureTourStep(
+    val targetId: String,
+    val title: String,
+    val description: String,
+)
+
+private class FeatureTourRegistry {
+    var hostCoordinates: LayoutCoordinates? = null
+    val targets = mutableStateMapOf<String, Rect>()
+
+    fun update(id: String, coordinates: LayoutCoordinates) {
+        val host = hostCoordinates ?: return
+        val origin = host.localPositionOf(coordinates, Offset.Zero)
+        targets[id] = Rect(
+            origin.x,
+            origin.y,
+            origin.x + coordinates.size.width,
+            origin.y + coordinates.size.height,
+        )
+    }
+}
+
+private val LocalFeatureTourRegistry = compositionLocalOf<FeatureTourRegistry?> { null }
+
+fun Modifier.featureTourTarget(targetId: String): Modifier = composed {
+    val registry = LocalFeatureTourRegistry.current
+    if (registry == null) this else onGloballyPositioned { coordinates ->
+        registry.update(targetId, coordinates)
+    }
+}
+
+object FeatureTourPreferences {
+    private const val FILE = "auralis_feature_tours"
+    private const val REPLAY_REQUEST = "replay_request"
+    private const val REQUEST_COUNTER = "replay_counter"
+
+    fun replayRequest(context: Context): Int =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getInt(REQUEST_COUNTER, 0)
+
+    fun requestReplay(context: Context) {
+        val preferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        preferences.edit().putInt(REQUEST_COUNTER, preferences.getInt(REQUEST_COUNTER, 0) + 1).apply()
+    }
+
+    internal fun completed(context: Context, screen: String): Boolean =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean("done_$screen", false)
+
+    internal fun progress(context: Context, screen: String): Int =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getInt("step_$screen", 0)
+
+    internal fun saveProgress(context: Context, screen: String, index: Int) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putInt("step_$screen", index).apply()
+    }
+
+    internal fun finish(context: Context, screen: String) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+            .putBoolean("done_$screen", true)
+            .remove("step_$screen")
+            .apply()
+    }
+
+    internal fun resetAll(context: Context) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().clear().apply()
+    }
+}
+
+@Composable
+fun FeatureTourHost(
+    screenKey: String,
+    steps: List<FeatureTourStep>,
+    replayRequest: Int = 0,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val registry = remember(screenKey) { FeatureTourRegistry() }
+    var active by remember(screenKey) {
+        mutableStateOf(steps.isNotEmpty() && !FeatureTourPreferences.completed(context, screenKey))
+    }
+    var stepIndex by remember(screenKey) {
+        mutableStateOf(FeatureTourPreferences.progress(context, screenKey).coerceIn(0, (steps.size - 1).coerceAtLeast(0)))
+    }
+
+    LaunchedEffect(replayRequest, screenKey) {
+        if (replayRequest > 0) {
+            FeatureTourPreferences.resetAll(context)
+            stepIndex = 0
+            active = steps.isNotEmpty()
+        }
+    }
+    SideEffect {
+        if (active) FeatureTourPreferences.saveProgress(context, screenKey, stepIndex)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .onGloballyPositioned { registry.hostCoordinates = it },
+    ) {
+        CompositionLocalProvider(LocalFeatureTourRegistry provides registry) {
+            content()
+        }
+
+        val step = steps.getOrNull(stepIndex)
+        val target = step?.let { registry.targets[it.targetId] }
+        if (active && step != null && target != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.64f))
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                    ) { }
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    },
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val center = Offset(target.center.x, target.center.y)
+                    val radius = (maxOf(target.width, target.height) / 2f + 13.dp.toPx()).coerceAtLeast(28.dp.toPx())
+                    drawCircle(
+                        color = Color(0xFF37D6B0),
+                        radius = radius,
+                        center = center,
+                        style = Stroke(width = 3.dp.toPx()),
+                    )
+                    drawCircle(
+                        color = Color(0x5537D6B0),
+                        radius = radius + 5.dp.toPx(),
+                        center = center,
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                }
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(22.dp),
+                    shadowElevation = 12.dp,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier.size(9.dp).clip(CircleShape).background(Color(0xFF37D6B0)),
+                            )
+                            Spacer(Modifier.size(8.dp))
+                            Text(
+                                text = "${stepIndex + 1} از ${steps.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = {
+                                FeatureTourPreferences.finish(context, screenKey)
+                                active = false
+                            }) { Text("رد کردن") }
+                        }
+                        Text(step.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(step.description, style = MaterialTheme.typography.bodyLarge)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(
+                                enabled = stepIndex > 0,
+                                onClick = { stepIndex = (stepIndex - 1).coerceAtLeast(0) },
+                            ) { Text("قبلی") }
+                            TextButton(onClick = {
+                                if (stepIndex == steps.lastIndex) {
+                                    FeatureTourPreferences.finish(context, screenKey)
+                                    active = false
+                                } else {
+                                    stepIndex = (stepIndex + 1).coerceAtMost(steps.lastIndex)
+                                }
+                            }) {
+                                Text(if (stepIndex == steps.lastIndex) "پایان" else "بعدی")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FeatureTourReplayAction(
+    modifier: Modifier = Modifier,
+    label: String = "مشاهده دوباره راهنمای امکانات",
+) {
+    val context = LocalContext.current
+    TextButton(
+        modifier = modifier,
+        onClick = { FeatureTourPreferences.requestReplay(context) },
+    ) { Text(label) }
+}
