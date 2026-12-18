@@ -3,7 +3,6 @@ package com.auralis.app.ui.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.fetchSemanticsNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -34,9 +33,8 @@ class AccessibilitySemanticsTest {
             }
         }
 
-        val textHeight = composeRule.onNodeWithText("متن با اندازه بزرگ")
-            .fetchSemanticsNode().boundsInRoot.height
-        assertTrue("Text should scale with the system font scale", textHeight >= 30.dp.value)
+        composeRule.onNodeWithText("متن با اندازه بزرگ")
+            .assertHeightIsAtLeast(30.dp)
     }
 
     @Test
@@ -51,10 +49,9 @@ class AccessibilitySemanticsTest {
             }
         }
 
-        val bounds = composeRule.onNodeWithContentDescription("پخش اپیزود")
-            .fetchSemanticsNode().boundsInRoot
-        assertTrue("Icon button width must be at least 48dp", bounds.width >= 48f)
-        assertTrue("Icon button height must be at least 48dp", bounds.height >= 48f)
+        composeRule.onNodeWithContentDescription("پخش اپیزود")
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
     }
 
     @Test
@@ -72,8 +69,7 @@ class AccessibilitySemanticsTest {
             }
         }
 
-        val bounds = composeRule.onNodeWithText("عنوان اپیزود برای اندازه متن بزرگ")
-            .fetchSemanticsNode().boundsInRoot
-        assertTrue("Large text title should remain fully laid out", bounds.height >= 30f)
+        composeRule.onNodeWithText("عنوان اپیزود برای اندازه متن بزرگ")
+            .assertHeightIsAtLeast(30.dp)
     }
 }
