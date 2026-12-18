@@ -22,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import kotlinx.coroutines.delay
@@ -56,13 +55,25 @@ data class FeatureTourStep(
 )
 
 private class FeatureTourRegistry {
-    var hostCoordinates: LayoutCoordinates? = null
+    private var hostCoordinates: LayoutCoordinates? = null
+    private val targetCoordinates = mutableMapOf<String, LayoutCoordinates>()
     val targets = mutableStateMapOf<String, Rect>()
     var replayToken by mutableStateOf(0)
     var activeTargetId by mutableStateOf<String?>(null)
 
+    fun setHost(coordinates: LayoutCoordinates) {
+        hostCoordinates = coordinates
+        targetCoordinates.forEach { (id, target) -> updateBounds(id, target) }
+    }
+
     fun update(id: String, coordinates: LayoutCoordinates) {
+        targetCoordinates[id] = coordinates
+        updateBounds(id, coordinates)
+    }
+
+    private fun updateBounds(id: String, coordinates: LayoutCoordinates) {
         val host = hostCoordinates ?: return
+        if (!host.isAttached || !coordinates.isAttached) return
         val origin = host.localPositionOf(coordinates, Offset.Zero)
         targets[id] = Rect(
             origin.x,
@@ -88,11 +99,6 @@ fun Modifier.featureTourTarget(targetId: String): Modifier = composed {
 
 object FeatureTourPreferences {
     private const val FILE = "auralis_feature_tours"
-    private const val REQUEST_COUNTER = "replay_counter"
-
-    fun replayRequest(context: Context): Int =
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getInt(REQUEST_COUNTER, 0)
-
     internal fun completed(context: Context, screen: String): Boolean =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean("done_$screen", false)
 
@@ -160,7 +166,7 @@ fun FeatureTourHost(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .onGloballyPositioned { registry.hostCoordinates = it },
+            .onGloballyPositioned { registry.setHost(it) },
     ) {
         CompositionLocalProvider(LocalFeatureTourRegistry provides registry) {
             content()
