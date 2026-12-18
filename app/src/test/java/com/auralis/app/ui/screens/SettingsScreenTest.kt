@@ -56,7 +56,7 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("دانلود همزمان").assertExists()
         composeRule.onNodeWithText("در حالت خاموش، داده همراه مجاز است و ممکن است هزینه داشته باشد")
             .assertExists()
-        composeRule.onAllNodesWithText("۳").onFirst().performScrollTo().performClick()
+        composeRule.onAllNodesWithText("۳")[0].performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(3, concurrency.get()) }
 
         composeRule.onNodeWithContentDescription("فقط Wi-Fi").performScrollTo().performClick()
