@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.BatteryManager
 import android.os.StatFs
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -19,7 +20,11 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.DownloadTaskEntity
@@ -33,7 +38,12 @@ object DownloadQueueScheduler {
     internal fun requiredNetworkType(wifiOnly: Boolean): NetworkType =
         if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
 
-    fun enqueue(context: Context) {
+    fun enqueue(context: Context) = enqueue(context, ExistingWorkPolicy.REPLACE)
+
+    /** Add auto-discovered work without cancelling an in-flight manual download. */
+    fun enqueueAutomatic(context: Context) = enqueue(context, ExistingWorkPolicy.KEEP)
+
+    private fun enqueue(context: Context, policy: ExistingWorkPolicy) {
         val wifiOnly = DownloadPreferences.get(context).current.wifiOnly
         val request = OneTimeWorkRequestBuilder<DownloadQueueWorker>()
             .setConstraints(
@@ -45,7 +55,7 @@ object DownloadQueueScheduler {
             .build()
         WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
             UNIQUE_WORK_NAME,
-            ExistingWorkPolicy.REPLACE,
+            policy,
             request,
         )
     }
@@ -61,6 +71,22 @@ class DownloadQueueWorker(
         val repository = LibraryRepository.get(context)
         val taskDao = AuralisDatabase.get(context).downloadTaskDao()
         val activeIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
+        val activeAutomaticIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
+        val autoDownloadMonitor = CoroutineScope(Dispatchers.IO).launch {
+            while (isActive) {
+                val autoPreferences = AutoDownloadPreferences(context)
+                val mustPauseAutomatic = !autoPreferences.enabled ||
+                    (autoPreferences.wifiOnly && !isWifiConnected(context)) ||
+                    (autoPreferences.chargingOnly && !isDeviceCharging(context))
+                activeAutomaticIdentities.forEach { identity ->
+                    val feedId = identity.sourceId?.removePrefix("rss:")
+                    if (mustPauseAutomatic || feedId == null || feedId !in autoPreferences.selectedFeedIds) {
+                        repository.interruptDownload(identity)
+                    }
+                }
+                delay(1_000L)
+            }
+        }
         val foregroundGate = DownloadForegroundGate {
             setForeground(foregroundInfo(context, "در حال دریافت فایل‌ها"))
         }
@@ -99,8 +125,9 @@ class DownloadQueueWorker(
                 settings = preferences.settings,
                 loadPending = { settings ->
                     taskDao.getAll().filter { task ->
-                        task.status == DownloadTaskStatus.QUEUED ||
-                            (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
+                        (!task.isAutomatic || (AutoDownloadPreferences(context).enabled && task.sourceId.removePrefix("rss:") in AutoDownloadPreferences(context).selectedFeedIds)) &&
+                            (task.status == DownloadTaskStatus.QUEUED ||
+                                (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED))
                     }
                 },
                 canStart = { task, _ ->
@@ -110,6 +137,23 @@ class DownloadQueueWorker(
                         latestTask.status !in setOf(DownloadTaskStatus.QUEUED, DownloadTaskStatus.INTERRUPTED) ||
                         (latestTask.status == DownloadTaskStatus.INTERRUPTED && !currentSettings.autoResume)
                     ) {
+                        false
+                    } else if (task.isAutomatic &&
+                        (!AutoDownloadPreferences(context).enabled ||
+                            task.sourceId.removePrefix("rss:") !in AutoDownloadPreferences(context).selectedFeedIds ||
+                            (AutoDownloadPreferences(context).wifiOnly && !isWifiConnected(context)) ||
+                            (AutoDownloadPreferences(context).chargingOnly && !isDeviceCharging(context)))
+                    ) {
+                        taskDao.updateState(
+                            task.sourceId,
+                            task.remoteId,
+                            DownloadTaskStatus.QUEUED,
+                            latestTask.bytesDownloaded,
+                            latestTask.totalBytes ?: latestTask.expectedSizeBytes,
+                            "دانلود خودکار منتظر شرایط شبکه و شارژ انتخاب‌شده است.",
+                            null,
+                            System.currentTimeMillis(),
+                        )
                         false
                     } else if (currentSettings.wifiOnly &&
                         (!networkMonitorReady || !isWifiConnected(context))
@@ -155,6 +199,7 @@ class DownloadQueueWorker(
                 execute = { task ->
                     val identity = task.identity()
                     activeIdentities.add(identity)
+                    if (task.isAutomatic) activeAutomaticIdentities.add(identity)
                     try {
                         foregroundGate.ensureStarted()
                         if (preferences.current.wifiOnly && !isWifiConnected(context)) {
@@ -187,12 +232,14 @@ class DownloadQueueWorker(
                         throw cancelled
                     } finally {
                         activeIdentities.remove(identity)
+                        activeAutomaticIdentities.remove(identity)
                     }
                 },
                 hasRetryablePending = { settings ->
                     taskDao.getAll().any { task ->
-                        task.status == DownloadTaskStatus.QUEUED ||
-                            (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
+                        (!task.isAutomatic || (AutoDownloadPreferences(context).enabled && task.sourceId.removePrefix("rss:") in AutoDownloadPreferences(context).selectedFeedIds)) &&
+                            (task.status == DownloadTaskStatus.QUEUED ||
+                                (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED))
                     }
                 },
                 onSettingsChanged = { settings, active ->
@@ -221,8 +268,14 @@ class DownloadQueueWorker(
             if (retryDelay > 0L) delay(retryDelay)
             return Result.retry()
         } finally {
+            autoDownloadMonitor.cancel()
             runCatching { connectivityManager.unregisterNetworkCallback(networkCallback) }
         }
+    }
+
+    private fun isDeviceCharging(context: Context): Boolean {
+        val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        return batteryManager.isCharging
     }
 
     private fun isWifiConnected(context: Context): Boolean {

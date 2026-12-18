@@ -416,7 +416,7 @@ class LibraryRepository internal constructor(
     }
 
     /** Queue a source-aware RSS/Atom episode without routing it through CatalogConfig. */
-    suspend fun enqueueFeedDownload(episode: Episode): DownloadTaskEntity? = withContext(Dispatchers.IO) {
+    suspend fun enqueueFeedDownload(episode: Episode, automatic: Boolean = false): DownloadTaskEntity? = withContext(Dispatchers.IO) {
         val sourceId = episode.sourceId?.takeIf { it.startsWith("rss:") } ?: return@withContext null
         val remoteId = episode.remoteId?.takeIf { it.isNotBlank() } ?: return@withContext null
         val url = runCatching {
@@ -488,6 +488,7 @@ class LibraryRepository internal constructor(
                 errorMessage = null,
                 retryAfterEpochMillis = null,
                 updatedAtEpochMs = now,
+                isAutomatic = automatic,
             ) ?: DownloadTaskEntity(
                 sourceId = sourceId,
                 remoteId = remoteId,
@@ -504,6 +505,7 @@ class LibraryRepository internal constructor(
                 totalBytes = null,
                 createdAtEpochMs = now,
                 updatedAtEpochMs = now,
+                isAutomatic = automatic,
             )
             taskDao.upsert(queued)
             queued

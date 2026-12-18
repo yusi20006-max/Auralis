@@ -98,6 +98,7 @@ class DownloadTaskMigrationTest {
                 AuralisDatabase.MIGRATION_4_5,
                 AuralisDatabase.MIGRATION_5_6,
                 AuralisDatabase.MIGRATION_6_7,
+                AuralisDatabase.MIGRATION_7_8,
             )
             .allowMainThreadQueries()
             .build()
@@ -112,6 +113,7 @@ class DownloadTaskMigrationTest {
                 .getByIdentity("catalog:auralis", "remote-existing")
             assertNotNull(backfilled)
             assertEquals(DownloadTaskStatus.COMPLETED, backfilled?.status)
+            assertEquals(false, backfilled?.isAutomatic)
             assertEquals("Previously downloaded catalog episode", backfilled?.title)
             assertEquals(
                 false,
@@ -140,6 +142,16 @@ class DownloadTaskMigrationTest {
             migrated.downloadTaskDao().upsert(task)
             assertEquals(task, migrated.downloadTaskDao()
                 .getByIdentity("catalog:auralis", "new-task"))
+
+            val automaticTask = task.copy(
+                remoteId = "automatic-task",
+                isAutomatic = true,
+            )
+            migrated.downloadTaskDao().upsert(automaticTask)
+            assertEquals(
+                true,
+                migrated.downloadTaskDao().getByIdentity("catalog:auralis", "automatic-task")?.isAutomatic,
+            )
         } finally {
             migrated.close()
             context.deleteDatabase(name)

@@ -19,6 +19,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import com.auralis.app.data.Episode
 import com.auralis.app.data.db.FeedSubscriptionEntity
 import com.auralis.app.data.rss.FeedSubscriptionRepository
+import com.auralis.app.data.download.AutoDownloadPreferences
+import com.auralis.app.data.download.AutoDownloadScheduler
+import com.auralis.app.data.download.DownloadQueueScheduler
 import com.auralis.app.data.rss.OpmlCodec
 import com.auralis.app.data.rss.OpmlFeed
 import com.auralis.app.data.rss.OpmlImportEntry
@@ -54,6 +58,14 @@ fun FeedSubscriptionsScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var selectedFeedIds by remember { mutableStateOf(emptySet<String>()) }
+    val autoPreferences = remember(context) { AutoDownloadPreferences(context) }
+    var autoDownloadsEnabled by remember { mutableStateOf(autoPreferences.enabled) }
+    var autoWifiOnly by remember { mutableStateOf(autoPreferences.wifiOnly) }
+    var autoChargingOnly by remember { mutableStateOf(autoPreferences.chargingOnly) }
+    var autoFeedIds by remember { mutableStateOf(autoPreferences.selectedFeedIds) }
+    var maxAutoEpisodes by remember { mutableStateOf(autoPreferences.maxEpisodesPerRun.toFloat()) }
+    var maxAutoQueue by remember { mutableStateOf(autoPreferences.maxQueuedEpisodes.toFloat()) }
+    var maxAutoStorageGb by remember { mutableStateOf(autoPreferences.maxStorageBytes.toFloat() / (1024f * 1024f * 1024f)) }
     var importPreview by remember { mutableStateOf<List<OpmlImportEntry>?>(null) }
     var selectedImportUrls by remember { mutableStateOf(emptySet<String>()) }
     var unsupportedOutlineCount by remember { mutableStateOf(0) }
@@ -120,6 +132,51 @@ fun FeedSubscriptionsScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("اشتراک‌های پادکست")
                 TextButton(onClick = onBack) { Text("بازگشت") }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("دانلود خودکار اپیزودهای جدید")
+                    Text("به‌صورت پیش‌فرض خاموش است. فقط Feedهای انتخاب‌شده، با Wi-Fi و هنگام اتصال شارژر بررسی می‌شوند.")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (autoDownloadsEnabled) "فعال" else "خاموش")
+                        Checkbox(checked = autoDownloadsEnabled, onCheckedChange = { enabled ->
+                            autoDownloadsEnabled = enabled
+                            autoPreferences.setEnabled(enabled)
+                            AutoDownloadScheduler.update(context)
+                            if (enabled) DownloadQueueScheduler.enqueueAutomatic(context)
+                        })
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("فقط Wi-Fi")
+                        Checkbox(checked = autoWifiOnly, onCheckedChange = {
+                            autoWifiOnly = it
+                            autoPreferences.setWifiOnly(it)
+                            if (autoDownloadsEnabled) AutoDownloadScheduler.update(context)
+                        })
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("فقط هنگام اتصال شارژر")
+                        Checkbox(checked = autoChargingOnly, onCheckedChange = {
+                            autoChargingOnly = it
+                            autoPreferences.setChargingOnly(it)
+                            if (autoDownloadsEnabled) AutoDownloadScheduler.update(context)
+                        })
+                    }
+                    Text("حداکثر اپیزود در هر بررسی: ${maxAutoEpisodes.toInt()}")
+                    Slider(value = maxAutoEpisodes, onValueChange = { maxAutoEpisodes = it },
+                        onValueChangeFinished = { autoPreferences.setMaxEpisodesPerRun(maxAutoEpisodes.toInt()) },
+                        valueRange = 1f..20f, steps = 18)
+                    Text("حداکثر صف خودکار: ${maxAutoQueue.toInt()} اپیزود")
+                    Slider(value = maxAutoQueue, onValueChange = { maxAutoQueue = it },
+                        onValueChangeFinished = { autoPreferences.setMaxQueuedEpisodes(maxAutoQueue.toInt()) },
+                        valueRange = 1f..50f, steps = 48)
+                    Text("سقف فضای تخمینی: ${maxAutoStorageGb} گیگابایت")
+                    Slider(value = maxAutoStorageGb, onValueChange = { maxAutoStorageGb = it },
+                        onValueChangeFinished = { autoPreferences.setMaxStorageBytes((maxAutoStorageGb * 1024f * 1024f * 1024f).toLong()) },
+                        valueRange = 0.125f..10f)
+                }
             }
         }
         item {
@@ -278,9 +335,24 @@ fun FeedSubscriptionsScreen(
                     onSelectedChange = { checked ->
                         selectedFeedIds = if (checked) selectedFeedIds + feed.id else selectedFeedIds - feed.id
                     },
+                    autoSelected = feed.id in autoFeedIds,
+                    onAutoSelectionChange = { checked ->
+                        autoFeedIds = if (checked) autoFeedIds + feed.id else autoFeedIds - feed.id
+                        autoPreferences.setFeedSelected(feed.id, checked)
+                        if (!checked) AutoDownloadScheduler.removePendingForFeed(context, feed.id)
+                        if (autoDownloadsEnabled) {
+                            AutoDownloadScheduler.update(context)
+                            if (checked) DownloadQueueScheduler.enqueue(context)
+                        }
+                    },
                     onPlayEpisode = onPlayEpisode,
                     onDownloadEpisode = onDownloadEpisode,
-                    onRemove = { selectedFeedIds = selectedFeedIds - feed.id },
+                    onRemove = {
+                        selectedFeedIds = selectedFeedIds - feed.id
+                        autoFeedIds = autoFeedIds - feed.id
+                        autoPreferences.setFeedSelected(feed.id, false)
+                        AutoDownloadScheduler.removePendingForFeed(context, feed.id)
+                    },
                 )
             }
         }
@@ -322,6 +394,8 @@ private fun FeedCard(
     repository: FeedSubscriptionRepository,
     selected: Boolean,
     onSelectedChange: (Boolean) -> Unit,
+    autoSelected: Boolean,
+    onAutoSelectionChange: (Boolean) -> Unit,
     onPlayEpisode: (Episode) -> Unit,
     onDownloadEpisode: (Episode) -> Unit,
     onRemove: () -> Unit,
@@ -337,6 +411,10 @@ private fun FeedCard(
                     Text(feed.url)
                 }
                 Checkbox(checked = selected, onCheckedChange = onSelectedChange)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("دانلود خودکار اپیزودهای جدید")
+                Checkbox(checked = autoSelected, onCheckedChange = onAutoSelectionChange)
             }
             if (feed.description.isNotBlank()) Text(feed.description)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

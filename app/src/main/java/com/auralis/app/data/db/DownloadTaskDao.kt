@@ -103,6 +103,12 @@ interface DownloadTaskDao {
     @Query("DELETE FROM download_tasks WHERE sourceId = :sourceId AND remoteId = :remoteId")
     suspend fun delete(sourceId: String, remoteId: String)
 
+    @Query("DELETE FROM download_tasks WHERE isAutomatic = 1 AND status IN ('queued', 'interrupted')")
+    suspend fun deletePendingAutomatic()
+
+    @Query("DELETE FROM download_tasks WHERE sourceId = :sourceId AND isAutomatic = 1 AND status IN ('queued', 'interrupted')")
+    suspend fun deletePendingAutomaticForSource(sourceId: String)
+
     @Query("DELETE FROM download_tasks")
     suspend fun deleteAll()
 }

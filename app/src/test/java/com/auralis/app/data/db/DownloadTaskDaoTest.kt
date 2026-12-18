@@ -116,6 +116,27 @@ class DownloadTaskDaoTest {
         assertEquals(1234L, restored?.retryAfterEpochMillis)
     }
 
+    @Test
+    fun clearingAutomaticQueueNeverDeletesManualTasksOrActiveTransfers() = runBlocking {
+        dao.upsert(task(remoteId = "manual"))
+        dao.upsert(task(sourceId = "rss:feed", remoteId = "auto-queued").copy(isAutomatic = true))
+        dao.upsert(task(sourceId = "rss:feed", remoteId = "auto-interrupted").copy(
+            isAutomatic = true,
+            status = DownloadTaskStatus.INTERRUPTED,
+        ))
+        dao.upsert(task(sourceId = "rss:feed", remoteId = "auto-active").copy(
+            isAutomatic = true,
+            status = DownloadTaskStatus.DOWNLOADING,
+        ))
+
+        dao.deletePendingAutomatic()
+
+        assertNotNull(dao.getByIdentity("catalog:auralis", "manual"))
+        assertEquals(null, dao.getByIdentity("rss:feed", "auto-queued"))
+        assertEquals(null, dao.getByIdentity("rss:feed", "auto-interrupted"))
+        assertNotNull(dao.getByIdentity("rss:feed", "auto-active"))
+    }
+
     private fun task(
         sourceId: String = "catalog:auralis",
         remoteId: String = "episode-1",
