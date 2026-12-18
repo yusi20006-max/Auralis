@@ -156,7 +156,7 @@ fun SettingsScreen(
                     onCheckedChange = onAutoResumeChange,
                 )
                 Text(
-                    text = "حداقل فضای آزاد: ${formatFreeSpace(minimumFreeSpaceMb)}",
+                    text = PersianDateFormatter.run { "حداقل فضای آزاد: ${formatFreeSpace(minimumFreeSpaceMb)}".toPersianDigits() },
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyMedium,
                     fontWeight = FontWeight.Medium,
