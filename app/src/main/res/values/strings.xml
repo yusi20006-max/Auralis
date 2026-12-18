@@ -291,6 +291,7 @@
         <item>سرعت پخش</item>
         <item>در حال اتصال</item>
         <item>واردسازی: </item>
+        <item> از </item>
     </string-array>
 
     <plurals name="episode_count">
