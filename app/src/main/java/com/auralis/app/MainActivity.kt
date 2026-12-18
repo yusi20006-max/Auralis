@@ -75,6 +75,8 @@ import com.auralis.app.playback.PlaybackErrorMapper
 import com.auralis.app.playback.SleepTimerState
 import com.auralis.app.playback.SleepTimerStateStore
 import com.auralis.app.ui.components.AuralisErrorBanner
+import com.auralis.app.ui.components.FeatureTourCatalog
+import com.auralis.app.ui.components.FeatureTourHost
 import com.auralis.app.ui.components.AuralisMiniPlayer
 import com.auralis.app.ui.components.ExploreNavIcon
 import com.auralis.app.ui.components.LibraryNavIcon
