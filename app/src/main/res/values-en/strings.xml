@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Auralis</string>
+    <string name="language_title">App language</string>
+    <string name="language_system">Follow device language</string>
+    <string name="language_persian">فارسی</string>
+    <string name="language_english">English</string>
+    <string name="language_hint">The app restarts to apply the selected language. Your library and downloads remain unchanged.</string>
+    <string-array name="ui_translation_target">
+        <item>Open-source licenses</item>
+        <item>Auto-delete listened downloads</item>
+        <item>Backup and restore</item>
+        <item>Podcast subscriptions</item>
+        <item>RSS and Atom subscriptions</item>
+        <item>Topics</item>
+        <item>Listening history</item>
+        <item>Playback and appearance settings</item>
+        <item>Auto-download new episodes</item>
+        <item>Download storage used</item>
+        <item>No internet connection. Your download queue is saved and will resume when you reconnect.</item>
+        <item>The partial or completed file and its queue entry will be deleted. This episode will remain in your library.</item>
+        <item>Export your library information and settings to a JSON file, or restore a previous backup.</item>
+        <item>Audio files and private downloads are not included in the backup.</item>
+        <item>Private downloads are stored only inside Auralis.</item>
+        <item>Off by default. Only selected feeds are checked on Wi-Fi while charging.</item>
+        <item>Off by default. Only completed downloads managed by Auralis are checked.</item>
+        <item>There are no completed downloads with listening history in this list yet.</item>
+        <item>Choose a topic and browse audio collections.</item>
+        <item>Online access is disabled. Showing available content.</item>
+        <item>Could not refresh the online catalog. Previous content has been kept.</item>
+        <item>Could not load episodes. Try again.</item>
+        <item>No episodes have been added to this podcast yet.</item>
+        <item>Add local files or download privately from Explore.</item>
+        <item>Add an audio file or folder from your device.</item>
+        <item>You have no private downloads yet.</item>
+        <item>Nothing has been saved yet.</item>
+        <item>You have no downloads yet.</item>
+        <item>No subscriptions have been added yet.</item>
+        <item>There is nothing to show in this section.</item>
+        <item>No collections were found in this category.</item>
+        <item>Checking for catalog updates…</item>
+        <item>Loading downloads…</item>
+        <item>Loading episodes…</item>
+        <item>Could not connect to the playback service.</item>
+        <item>Could not play this episode.</item>
+        <item>Could not play this file.</item>
+        <item>Restore backup</item>
+        <item>Create backup</item>
+        <item>Confirm data replacement</item>
+        <item>Restore preview</item>
+        <item>OPML preview</item>
+        <item>Transfer subscriptions with OPML</item>
+        <item>RSS or Atom feed URL</item>
+        <item>Add subscription</item>
+        <item>Add to library</item>
+        <item>Add to queue</item>
+        <item>Add to end of playback queue</item>
+        <item>Play next</item>
+        <item>Play offline</item>
+        <item>Play online</item>
+        <item>Private download</item>
+        <item>Downloads</item>
+        <item>Concurrent downloads</item>
+        <item>Library</item>
+        <item>My library</item>
+        <item>Explore</item>
+        <item>Profile</item>
+        <item>Settings</item>
+        <item>About</item>
+        <item>Back</item>
+        <item>Delete</item>
+        <item>Cancel</item>
+        <item>Confirm replacement</item>
+        <item>Replace</item>
+        <item>Merge</item>
+        <item>Playback</item>
+        <item>Playback speed</item>
+        <item>Notifications</item>
+        <item>Playback notifications</item>
+        <item>Appearance</item>
+        <item>Dark theme</item>
+        <item>Wi-Fi only</item>
+        <item>Auto-resume</item>
+        <item>Minimum free space</item>
+        <item>Enable auto-delete</item>
+        <item>Retention after playback ends</item>
+        <item>Preview</item>
+        <item>Current chapter</item>
+        <item>Previous chapter</item>
+        <item>Next chapter</item>
+        <item>Chapter list</item>
+        <item>Playback queue</item>
+        <item>Playback queue is empty</item>
+        <item>Now playing</item>
+        <item>Up next</item>
+        <item>Playing</item>
+        <item>Stopped</item>
+        <item>Pause playback</item>
+        <item>Resume playback</item>
+        <item>Unknown duration</item>
+        <item>Playback position</item>
+        <item>My library</item>
+        <item>Favorites</item>
+        <item>Listening history</item>
+        <item>Listening hours</item>
+        <item>Content</item>
+        <item>Auralis listener</item>
+        <item>Offline mode · No account required</item>
+        <item>Manage queue and offline files</item>
+        <item>All</item>
+        <item>Newest</item>
+        <item>Oldest</item>
+        <item>Largest</item>
+        <item>Queued</item>
+        <item>Downloading</item>
+        <item>Connecting</item>
+        <item>Paused</item>
+        <item>Interrupted</item>
+        <item>Failed</item>
+        <item>Completed</item>
+        <item>Error</item>
+        <item>On</item>
+        <item>Off</item>
+        <item>Ready to add</item>
+        <item>Duplicate</item>
+        <item>Invalid</item>
+        <item>In library</item>
+        <item>Offline</item>
+        <item>Published</item>
+        <item>Last checked</item>
+        <item>Last played</item>
+        <item>Added</item>
+        <item>Total size unknown</item>
+        <item>Back to Explore</item>
+        <item>Back to categories</item>
+        <item>Back</item>
+        <item>Import audio file</item>
+        <item>Import OPML</item>
+        <item>Add audio file</item>
+        <item>Add file</item>
+        <item>Add folder</item>
+        <item>From device storage</item>
+        <item>Updating…</item>
+        <item>Refresh</item>
+        <item>Remove subscription</item>
+        <item>Try again</item>
+        <item>Start download</item>
+        <item>Resume download</item>
+        <item>Pause download</item>
+        <item>Retry download</item>
+        <item>Cancel download</item>
+        <item>Increase priority</item>
+        <item>Decrease priority</item>
+        <item>Delete downloaded file</item>
+        <item>Remove from queue</item>
+        <item>Download progress</item>
+        <item>Indeterminate download progress</item>
+        <item>Cover art</item>
+        <item>No cover art is available for this file</item>
+        <item>Backup saved.</item>
+        <item>Could not create the backup.</item>
+        <item>The backup file is invalid.</item>
+        <item>Restore failed.</item>
+        <item>Backup merged successfully.</item>
+        <item>Data replaced and restored.</item>
+        <item>Set to play next.</item>
+        <item>This episode is already in the queue.</item>
+        <item>Added to the end of the playback queue.</item>
+        <item>Updating library membership</item>
+        <item>Saving…</item>
+        <item>Remove from library</item>
+        <item>Removing this subscription keeps the offline file.</item>
+        <item>Offline file is ready</item>
+        <item>Available to stream or download privately</item>
+        <item>Downloading…</item>
+        <item>No episodes have been added to this podcast yet.</item>
+        <item>No local file</item>
+        <item>Choose a topic and browse audio collections.</item>
+        <item>Version </item>
+        <item> episodes</item>
+        <item>Episode</item>
+        <item>Added: </item>
+        <item>Last checked: </item>
+        <item>Last played: </item>
+        <item>Published: </item>
+        <item>All (</item>
+        <item>Downloaded (</item>
+        <item>Local (</item>
+        <item>Minimum free space: </item>
+        <item>Retention after playback ends: </item>
+        <item>Preview: </item>
+        <item>Episodes in file: </item>
+        <item>Subscriptions: </item>
+        <item>Episodes matching this device: </item>
+        <item>Matching subscriptions: </item>
+        <item>New episodes: </item>
+        <item>New subscriptions: </item>
+        <item>Unsupported format: </item>
+        <item>Ready to add: </item>
+        <item>Added: </item>
+        <item>Failed: </item>
+        <item>Complete: </item>
+        <item>Incomplete: </item>
+        <item>Downloaded</item>
+        <item>Untracked file</item>
+        <item>Completed record</item>
+        <item>to prevent accidental deletion.</item>
+        <item>Merge combines the data. Replace overwrites the current collection. Local file links are kept only when an episode ID or source identity matches exactly. Audio files are not restored.</item>
+        <item>Episodes and subscriptions currently on this device but missing from the backup will be deleted. Audio files and private downloads cannot be restored. Continue?</item>
+        <item>Add local files or download privately from Explore.</item>
+        <item>This episode will remain in your library.</item>
+        <item>Offline AI podcast player</item>
+        <item>Offline mode · No account required</item>
+        <item>Coming soon</item>
+    </string-array>
+</resources>
