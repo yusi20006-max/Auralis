@@ -309,4 +309,17 @@
         <item quantity="one">%d download is eligible for deletion.</item>
         <item quantity="other">%d downloads are eligible for deletion.</item>
     </plurals>
+
+    <plurals name="chapter_list_count">
+        <item quantity="one">Chapter list (%d)</item>
+        <item quantity="other">Chapter list (%d)</item>
+    </plurals>
+    <plurals name="queue_title_count">
+        <item quantity="one">Playback queue (%d)</item>
+        <item quantity="other">Playback queue (%d)</item>
+    </plurals>
+    <plurals name="queued_episode_count">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
 </resources>
