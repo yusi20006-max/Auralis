@@ -35,6 +35,7 @@ import com.auralis.app.data.db.FeedSubscriptionEntity
 import com.auralis.app.data.rss.FeedSubscriptionRepository
 import com.auralis.app.data.download.AutoDownloadPreferences
 import com.auralis.app.data.download.AutoDownloadScheduler
+import com.auralis.app.data.download.DownloadQueueScheduler
 import com.auralis.app.data.rss.OpmlCodec
 import com.auralis.app.data.rss.OpmlFeed
 import com.auralis.app.data.rss.OpmlImportEntry
@@ -144,6 +145,7 @@ fun FeedSubscriptionsScreen(
                             autoDownloadsEnabled = enabled
                             autoPreferences.setEnabled(enabled)
                             AutoDownloadScheduler.update(context)
+                            if (enabled) DownloadQueueScheduler.enqueue(context)
                         })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -338,7 +340,10 @@ fun FeedSubscriptionsScreen(
                         autoFeedIds = if (checked) autoFeedIds + feed.id else autoFeedIds - feed.id
                         autoPreferences.setFeedSelected(feed.id, checked)
                         if (!checked) AutoDownloadScheduler.removePendingForFeed(context, feed.id)
-                        if (autoDownloadsEnabled) AutoDownloadScheduler.update(context)
+                        if (autoDownloadsEnabled) {
+                            AutoDownloadScheduler.update(context)
+                            if (checked) DownloadQueueScheduler.enqueue(context)
+                        }
                     },
                     onPlayEpisode = onPlayEpisode,
                     onDownloadEpisode = onDownloadEpisode,
