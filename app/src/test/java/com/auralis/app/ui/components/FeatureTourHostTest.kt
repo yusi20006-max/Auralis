@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -55,7 +55,7 @@ class FeatureTourHostTest {
         composeRule.onNodeWithText("بعدی").performClick()
         composeRule.onNodeWithText("سرعت پخش").assertExists()
         composeRule.onNodeWithText("پایان").performClick()
-        composeRule.onNodeWithText("سرعت پخش").assertDoesNotExist()
+        composeRule.onAllNodesWithText("سرعت پخش").assertCountEquals(0)
     }
 
     @Test
@@ -70,6 +70,6 @@ class FeatureTourHostTest {
         }
 
         composeRule.onNodeWithText("رد کردن").assertExists().performClick()
-        composeRule.onNodeWithText("دانلودها").assertDoesNotExist()
+        composeRule.onAllNodesWithText("دانلودها").assertCountEquals(0)
     }
 }
