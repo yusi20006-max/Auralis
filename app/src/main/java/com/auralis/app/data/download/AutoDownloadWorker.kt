@@ -72,7 +72,7 @@ class AutoDownloadWorker(
             }
         }
         if (discoveredCount > 0 && preferences.enabled) {
-            DownloadQueueScheduler.enqueue(applicationContext)
+            DownloadQueueScheduler.enqueueAutomatic(applicationContext)
         }
         return Result.success()
     }
