@@ -1,5 +1,7 @@
 package com.auralis.app.ui.screens
 
+import com.auralis.app.ui.components.AuralisText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,15 +42,15 @@ fun OpenSourceLicensesScreen(
         verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
     ) {
         TextButton(onClick = onBack, modifier = Modifier.padding(top = AuralisSpacing.X3)) {
-            Text("بازگشت", color = AuralisColors.TextSecondary)
+            AuralisText("بازگشت", color = AuralisColors.TextSecondary)
         }
-        Text(
+        AuralisText(
             text = "مجوزهای متن‌باز",
             color = AuralisColors.TextPrimary,
             fontSize = AuralisTypeScale.TitleLargeMax,
             fontWeight = FontWeight.SemiBold,
         )
-        Text(
+        AuralisText(
             text = "این بخش اطلاعات مجوزهای وابستگی‌های نرم‌افزاری و منابع ثالث استفاده‌شده در Auralis را نشان می‌دهد. فهرست بر اساس ممیزی Release Runtime انجام‌شده در ۱۲ دسامبر ۲۰۲۶ است.",
             color = AuralisColors.TextSecondary,
             fontSize = AuralisTypeScale.BodyMedium,
@@ -76,7 +78,7 @@ fun OpenSourceLicensesScreen(
             onOpenSource = { uriHandler.openUri(it) },
         )
 
-        Text(
+        AuralisText(
             text = "متن کامل مجوز OFL-1.1 و اطلاعات نویسندگان Vazirmatn به‌صورت آفلاین داخل APK موجود است. پیوندهای رسمی برای اطلاعات تکمیلی آنلاین هستند. این صفحه جایگزین بررسی حقوقی نسخهٔ نهایی انتشار نیست.",
             color = AuralisColors.TextTertiary,
             fontSize = AuralisTypeScale.Caption,
@@ -102,11 +104,11 @@ private fun LicenseCard(
             modifier = Modifier.padding(AuralisSpacing.X4),
             verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
         ) {
-            Text(title, color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-            Text(license, color = AuralisColors.PrimaryBlue, fontSize = AuralisTypeScale.BodyMedium)
-            Text(details, color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+            AuralisText(title, color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+            AuralisText(license, color = AuralisColors.PrimaryBlue, fontSize = AuralisTypeScale.BodyMedium)
+            AuralisText(details, color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
             TextButton(onClick = { onOpenSource(source) }) {
-                Text("مشاهدهٔ منبع و متن مجوز")
+                AuralisText("مشاهدهٔ منبع و متن مجوز")
             }
         }
     }
