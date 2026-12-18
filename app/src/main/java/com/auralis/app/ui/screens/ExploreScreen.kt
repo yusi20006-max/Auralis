@@ -124,12 +124,12 @@ fun ExploreScreen(
     }
 
     if (showingFeedSubscriptions && feedSubscriptionRepository != null) {
-        FeedSubscriptionsScreen(
+        FeatureTourHost(screenKey = FeatureTourCatalog.SUBSCRIPTIONS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.SUBSCRIPTIONS)) {\nFeedSubscriptionsScreen(
             repository = feedSubscriptionRepository,
             onBack = { showingFeedSubscriptions = false },
             onPlayEpisode = onPlayFeedEpisode,
             onDownloadEpisode = onDownloadFeedEpisode,
-        )
+        )\n
         return
     }
 
