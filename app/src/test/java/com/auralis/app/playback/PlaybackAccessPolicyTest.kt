@@ -29,6 +29,13 @@ class PlaybackAccessPolicyTest {
     }
 
     @Test
+    fun onlyTheAppsOwnControllerCanChangeSkipSilence() {
+        assertTrue(PlaybackAccessPolicy.canSetSkipSilence(appPackage, appPackage))
+        assertFalse(PlaybackAccessPolicy.canSetSkipSilence("com.android.systemui", appPackage))
+        assertFalse(PlaybackAccessPolicy.canSetSkipSilence("com.example.other", appPackage))
+    }
+
+    @Test
     fun allowsTrustedSystemAndNotificationControllers() {
         assertTrue(
             PlaybackAccessPolicy.isControllerAllowed(
