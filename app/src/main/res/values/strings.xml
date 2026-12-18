@@ -302,6 +302,24 @@
         <item> ثانیه دیگر دوباره تلاش کنید.</item>
         <item>انتخاب‌شده</item>
         <item>انتخاب‌نشده</item>
+        <item>تصویر </item>
+        <item>جلد </item>
+        <item>دسته‌بندی </item>
+        <item>رفتن به </item>
+        <item>سرعت فعلی </item>
+        <item>در حال تغییر عضویت </item>
+        <item>حذف عضویت </item>
+        <item>لغو دانلود </item>
+        <item>تلاش دوباره برای دانلود </item>
+        <item>پخش آفلاین </item>
+        <item>پخش آنلاین </item>
+        <item>دانلود خصوصی </item>
+        <item>پخش </item>
+        <item>وضعیت: </item>
+        <item>نمایش صف پخش، </item>
+        <item>حداکثر صف خودکار: </item>
+        <item>نشانی فایل خالی است.</item>
+        <item>منبع پخش برای این اپیزود وجود ندارد.</item>
     </string-array>
 
     <plurals name="episode_count">
