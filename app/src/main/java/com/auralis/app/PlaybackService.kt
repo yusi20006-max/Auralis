@@ -144,7 +144,9 @@ class PlaybackService : MediaLibraryService() {
             customCommand: SessionCommand,
             args: Bundle,
         ): ListenableFuture<SessionResult> {
-            if (customCommand.customAction != COMMAND_SET_SKIP_SILENCE) {
+            if (controller.packageName != packageName ||
+                customCommand.customAction != COMMAND_SET_SKIP_SILENCE
+            ) {
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
             }
             val enabled = args.getBoolean(EXTRA_SKIP_SILENCE_ENABLED, true)
