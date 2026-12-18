@@ -292,4 +292,21 @@
         <item>در حال اتصال</item>
         <item>واردسازی: </item>
     </string-array>
+
+    <plurals name="episode_count">
+        <item quantity="one">%d اپیزود</item>
+        <item quantity="other">%d اپیزود</item>
+    </plurals>
+    <plurals name="chapter_count">
+        <item quantity="one">%d فصل</item>
+        <item quantity="other">%d فصل</item>
+    </plurals>
+    <plurals name="download_count">
+        <item quantity="one">%d دانلود</item>
+        <item quantity="other">%d دانلود</item>
+    </plurals>
+    <plurals name="auto_delete_candidate_count">
+        <item quantity="one">%d دانلود واجد شرایط حذف است.</item>
+        <item quantity="other">%d دانلود واجد شرایط حذف هستند.</item>
+    </plurals>
 </resources>
