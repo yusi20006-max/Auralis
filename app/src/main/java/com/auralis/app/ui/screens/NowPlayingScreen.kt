@@ -2,6 +2,7 @@ package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
 import com.auralis.app.ui.components.featureTourTarget
+import com.auralis.app.ui.components.featureTourTarget
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -397,7 +398,7 @@ fun NowPlayingScreen(
             }
             Spacer(modifier = Modifier.height(AuralisSpacing.X3))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().featureTourTarget("player_speed"),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 TextButton(
@@ -487,6 +488,7 @@ fun NowPlayingScreen(
                 onClick = { onSeek((positionMs - 15_000).coerceAtLeast(0)) },
                 modifier = Modifier
                     .height(48.dp)
+                    .featureTourTarget("player_skip")
                     .semantics { contentDescription = "۱۵ ثانیه به عقب" },
             ) {
                 AuralisText("-۱۵", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.BodyMedium)
@@ -496,6 +498,7 @@ fun NowPlayingScreen(
                 onClick = onPlayPause,
                 modifier = Modifier
                     .size(AuralisSpacing.NowPlayingControlMax)
+                    .featureTourTarget("player_play")
                     .semantics {
                         role = Role.Button
                         contentDescription = if (isPlaying) "مکث پخش" else "شروع پخش"
@@ -551,7 +554,7 @@ fun NowPlayingScreen(
                 Switch(
                     checked = skipSilenceEnabled,
                     onCheckedChange = onSkipSilenceChange,
-                    modifier = Modifier.semantics {
+                    modifier = Modifier.featureTourTarget("player_silence").semantics {
                         contentDescription = "عبور از سکوت"
                         stateDescription = if (skipSilenceEnabled) "روشن" else "خاموش"
                     },
@@ -572,6 +575,7 @@ fun NowPlayingScreen(
                     onClick = { showSleepTimerDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .featureTourTarget("player_sleep")
                         .semantics { contentDescription = "تنظیم تایمر خواب" },
                 ) {
                     val status = when (sleepTimerState.mode) {
