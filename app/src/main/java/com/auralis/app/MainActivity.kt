@@ -1,5 +1,7 @@
 package com.auralis.app
 
+import com.auralis.app.ui.components.AuralisText
+
 import android.content.ComponentName
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -857,21 +859,21 @@ class MainActivity : ComponentActivity() {
                                                 selected = currentDestination == AuralisDestination.Library,
                                                 onClick = { currentDestination = AuralisDestination.Library },
                                                 icon = { LibraryNavIcon(color = navIconColor(currentDestination == AuralisDestination.Library)) },
-                                                label = { Text("کتابخانه") },
+                                                label = { AuralisText("کتابخانه") },
                                                 colors = navColors(),
                                             )
                                             NavigationBarItem(
                                                 selected = currentDestination == AuralisDestination.Explore,
                                                 onClick = { currentDestination = AuralisDestination.Explore },
                                                 icon = { ExploreNavIcon(color = navIconColor(currentDestination == AuralisDestination.Explore)) },
-                                                label = { Text("کاوش") },
+                                                label = { AuralisText("کاوش") },
                                                 colors = navColors(),
                                             )
                                             NavigationBarItem(
                                                 selected = currentDestination == AuralisDestination.Profile,
                                                 onClick = { currentDestination = AuralisDestination.Profile },
                                                 icon = { ProfileNavIcon(color = navIconColor(currentDestination == AuralisDestination.Profile)) },
-                                                label = { Text("پروفایل") },
+                                                label = { AuralisText("پروفایل") },
                                                 colors = navColors(),
                                             )
                                         }
