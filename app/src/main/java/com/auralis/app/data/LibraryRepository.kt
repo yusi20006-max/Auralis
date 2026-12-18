@@ -393,7 +393,6 @@ class LibraryRepository internal constructor(
                 errorMessage = null,
                 retryAfterEpochMillis = null,
                 updatedAtEpochMs = now,
-                isAutomatic = automatic || existing.isAutomatic,
             ) ?: DownloadTaskEntity(
                 sourceId = sourceId,
                 remoteId = identity.remoteId,
@@ -489,6 +488,7 @@ class LibraryRepository internal constructor(
                 errorMessage = null,
                 retryAfterEpochMillis = null,
                 updatedAtEpochMs = now,
+                isAutomatic = automatic || existing.isAutomatic,
             ) ?: DownloadTaskEntity(
                 sourceId = sourceId,
                 remoteId = remoteId,
