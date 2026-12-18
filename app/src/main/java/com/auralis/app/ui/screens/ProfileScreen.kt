@@ -112,7 +112,7 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(AuralisSpacing.X3))
 
         ProfileRow(title = "علاقه‌مندی‌ها", subtitle = "به زودی")
-        ProfileRow(title = "دانلودها", subtitle = "مدیریت صف و فایل‌های آفلاین", onClick = onOpenDownloads)
+        ProfileRow(title = "دانلودها", subtitle = "مدیریت صف و فایل‌های آفلاین", onClick = onOpenDownloads, modifier = Modifier.featureTourTarget("profile_downloads"))
         ProfileRow(title = "تاریخچه گوش دادن", subtitle = localizedEpisodeCount(episodeCount))
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
