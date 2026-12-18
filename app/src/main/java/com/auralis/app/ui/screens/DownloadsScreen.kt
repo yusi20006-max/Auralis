@@ -1,6 +1,7 @@
 package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
+import com.auralis.app.ui.components.featureTourTarget
 
 import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
