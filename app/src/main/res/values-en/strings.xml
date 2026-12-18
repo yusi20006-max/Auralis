@@ -320,6 +320,26 @@
         <item>Maximum automatic queue: </item>
         <item>The file URL is empty.</item>
         <item>No playback source is available for this episode.</item>
+        <item>Play offline: $episodeTitle</item>
+        <item>Play online: $episodeTitle</item>
+        <item>Private download: $episodeTitle</item>
+        <item>Cancel download: $episodeTitle</item>
+        <item>Retry download: $episodeTitle</item>
+        <item>Updating library membership: $episodeTitle</item>
+        <item>Remove $episodeTitle from library</item>
+        <item>Remove subscription: $episodeTitle</item>
+        <item>Offline file for $episodeTitle is ready</item>
+        <item>Artwork for $podcastName</item>
+        <item>Cover for $episodeTitle</item>
+        <item>Category: $categoryTitle</item>
+        <item>Go to $chapterTitle</item>
+        <item>Current speed: $speed</item>
+        <item>Status: $status</item>
+        <item>Show playback queue, $count upcoming episodes</item>
+        <item>Import: $count successful</item>
+        <item>Added: $added | Failed: $failed</item>
+        <item>Ready to add: $valid | Duplicates: $duplicates | Invalid: $invalid</item>
+        <item>Download $percent%</item>
     </string-array>
 
     <plurals name="episode_count">
