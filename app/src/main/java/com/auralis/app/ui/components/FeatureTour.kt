@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -141,6 +142,19 @@ fun FeatureTourHost(
     SideEffect {
         registry.activeTargetId = steps.getOrNull(stepIndex)?.targetId.takeIf { active }
         if (active) FeatureTourPreferences.saveProgress(context, screenKey, stepIndex)
+    }
+    LaunchedEffect(active, stepIndex, screenKey) {
+        val targetId = steps.getOrNull(stepIndex)?.targetId ?: return@LaunchedEffect
+        if (active && registry.targets[targetId] == null) {
+            delay(900)
+            if (registry.targets[targetId] == null && active) {
+                if (stepIndex < steps.lastIndex) stepIndex += 1
+                else {
+                    FeatureTourPreferences.finish(context, screenKey)
+                    active = false
+                }
+            }
+        }
     }
 
     Box(
