@@ -644,6 +644,7 @@ fun NowPlayingScreen(
             onClick = { showQueueDialog = true },
             modifier = Modifier
                 .fillMaxWidth()
+                .featureTourTarget("player_queue")
                 .semantics { contentDescription = PersianDateFormatter.run { "نمایش صف پخش، ${upcomingEpisodes.size} قسمت بعدی".toPersianDigits() } },
         ) {
             AuralisText(localizedQueueTitleCount(upcomingEpisodes.size), color = AuralisColors.AccentCyan)
