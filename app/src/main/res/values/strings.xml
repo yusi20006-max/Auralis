@@ -212,5 +212,84 @@
         <item>پخش‌کننده آفلاین پادکست‌های هوش مصنوعی</item>
         <item>حالت آفلاین · بدون حساب کاربری</item>
         <item>به زودی</item>
+        <item>اخیراً پخش‌شده</item>
+        <item> آماده است</item>
+        <item> درصد</item>
+        <item>، ${result.skippedByLimitCount} فایل به‌دلیل سقف ۲۰۰تایی باقی ماند</item>
+        <item>، بخشی از پوشه‌های عمیق‌تر بررسی نشد</item>
+        <item>اشتراک با موفقیت اضافه شد.</item>
+        <item>اعلان بسته‌بندی‌شدهٔ OkHttp می‌گوید فایل publicsuffixes.gz از Public Suffix List ساخته شده و دادهٔ آن تحت MPL-2.0 است. این اعلان به دادهٔ فهرست دامنه مربوط است و به‌تنهایی مجوز کل ماژول OkHttp را تغییر نمی‌دهد.</item>
+        <item>افزودن </item>
+        <item>افزودن Feedهای انتخاب‌شده</item>
+        <item>افزودن پادکست با نشانی فید</item>
+        <item>امکان خواندن فایل انتخاب‌شده وجود ندارد.</item>
+        <item>امکان نوشتن فایل وجود ندارد.</item>
+        <item>انتخاب Feedهای معتبر</item>
+        <item>انتخاب‌شده</item>
+        <item>انتخاب‌نشده</item>
+        <item>اپیزود</item>
+        <item>اپیزودها</item>
+        <item>این بخش اطلاعات مجوزهای وابستگی‌های نرم‌افزاری و منابع ثالث استفاده‌شده در Auralis را نشان می‌دهد. فهرست بر اساس ممیزی Release Runtime انجام‌شده در ۱۲ دسامبر ۲۰۲۶ است.</item>
+        <item>بالا</item>
+        <item>بدون عنوان</item>
+        <item>بستن</item>
+        <item>بستن فهرست</item>
+        <item>بعدی</item>
+        <item>به اشتراک‌ها اضافه شد.</item>
+        <item>به‌روز شد.</item>
+        <item>تصویر ${task.podcastName}</item>
+        <item>جلد ${episode.title}</item>
+        <item>جلد پادکست $title</item>
+        <item>حداکثر تعداد فایل‌هایی که هم‌زمان دریافت می‌شوند</item>
+        <item>خروجی OPML (${selectedFeeds.size})</item>
+        <item>دادهٔ Public Suffix List در بستهٔ OkHttp</item>
+        <item>دانلود</item>
+        <item>دانلود </item>
+        <item>دانلود شده‌ها</item>
+        <item>در این بخش موردی وجود ندارد.</item>
+        <item>در حال افزودن…</item>
+        <item>در حال بررسی…</item>
+        <item>دسته‌بندی ${category.title}</item>
+        <item>رفتن به ${chapter.title}</item>
+        <item>سایر</item>
+        <item>سرعت فعلی ${formatSpeedLabel(playbackSpeed)}</item>
+        <item>سرعت، اعلان، تم</item>
+        <item>سقف فضای تخمینی: ${maxAutoStorageGb} گیگابایت</item>
+        <item>صف +</item>
+        <item>فایل OPML با موفقیت ذخیره شد.</item>
+        <item>فایل را وارد کنید تا پیش از افزودن، فهرست و وضعیت Feedها را بررسی کنید.</item>
+        <item>فعلاً دسته‌بندی‌ای برای نمایش وجود ندارد.</item>
+        <item>فقط هنگام اتصال شارژر</item>
+        <item>فونت Vazirmatn</item>
+        <item>فونت Vazirmatn نسخهٔ ثابت 33.003 با چهار وزن Regular، Medium، SemiBold و Bold داخل APK قرار دارد. متن کامل مجوز OFL-1.1 و فهرست نویسندگان نیز همراه برنامه بسته‌بندی شده است. نویسندگان: Vazirmatn Project Authors.</item>
+        <item>مجموعه‌ها</item>
+        <item>مشاهدهٔ منبع و متن مجوز</item>
+        <item>هنوز به فصل اول نرسیده‌اید</item>
+        <item>وابستگی‌های زمان اجرای برنامه</item>
+        <item>واردسازی: ${result.imported.size} موفق</item>
+        <item>٪</item>
+        <item>پایین</item>
+        <item>کنترل از نوتیفیکیشن و قفل صفحه</item>
+        <item>۱۵ ثانیه به جلو</item>
+        <item>۱۵ ثانیه به عقب</item>
+        <item>‹ دسته‌بندی‌ها</item>
+        <item>فضای ذخیره‌سازی کافی نیست.</item>
+        <item>صحت فایل دانلودشده تأیید نشد؛ دوباره تلاش کنید.</item>
+        <item>اتصال قطع شد؛ دانلود برای ادامه یا شروع مجدد در صف باقی می‌ماند.</item>
+        <item>دانلود انجام نشد. اتصال را بررسی کنید و دوباره تلاش کنید.</item>
+        <item>فایل در دسترس نیست. ممکن است حذف شده یا دسترسی آن لغو شده باشد. دوباره اضافه کنید.</item>
+        <item>منبع پخش برای این اپیزود وجود ندارد.</item>
+        <item>فایل دانلودشده پیدا نشد؛ برای دریافت دوباره تلاش کنید.</item>
+        <item>منبع دانلود مشخص نیست؛ فایل Legacy به‌صورت خودکار ساخته نمی‌شود.</item>
+        <item>آدرس فایل خالی است.</item>
+        <item>حذف فایل دانلودشده انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید.</item>
+        <item>فایل صوتی</item>
+        <item>اپیزود بدون عنوان</item>
+        <item>نمی‌توان فایل مقصد را باز کرد.</item>
+        <item>نمی‌توان فایل پشتیبان را باز کرد.</item>
+        <item>حجم فایل پشتیبان بیشتر از ۱۰ مگابایت است.</item>
+        <item>سرعت پخش</item>
+        <item>در حال اتصال</item>
+        <item>واردسازی: </item>
     </string-array>
 </resources>
