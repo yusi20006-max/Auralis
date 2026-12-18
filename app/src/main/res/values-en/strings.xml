@@ -340,6 +340,78 @@
         <item>Added: $added | Failed: $failed</item>
         <item>Ready to add: $valid | Duplicates: $duplicates | Invalid: $invalid</item>
         <item>Download $percent%</item>
+        <item> from library</item>
+        <item> to library</item>
+        <item>${bytes} downloaded</item>
+        <item>${position} of ${duration}</item>
+        <item>${count} completed records have no matching file.</item>
+        <item>${count} untracked files (${size}) were found and retained to prevent accidental deletion.</item>
+        <item>. Downloading</item>
+        <item>. In library</item>
+        <item>. Offline file is ready</item>
+        <item>. Available to stream or download privately</item>
+        <item>. Hold to remove</item>
+        <item>Auralis supports dark theme only</item>
+        <item>, ${count} failed</item>
+        <item>Last checked: $date</item>
+        <item>Last played: $date</item>
+        <item>Save an episode from Explore using “Private download”. The file is not visible in the phone's file manager.</item>
+        <item>Subscriptions: ${count}</item>
+        <item>New subscriptions: ${count}</item>
+        <item>Matching subscriptions: ${count}</item>
+        <item>Add ${episode.title} to the end of the playback queue</item>
+        <item>Could not add the subscription.</item>
+        <item>Add audio file from storage</item>
+        <item>Add audio folder from storage</item>
+        <item>Added: $date</item>
+        <item>Published: $date</item>
+        <item>New episodes: ${count}</item>
+        <item>Episodes in file: ${count}</item>
+        <item>Episodes matching this device: ${count}</item>
+        <item>When enabled, this episode is always kept.</item>
+        <item>Excluded from auto-delete to keep it.</item>
+        <item>Close player</item>
+        <item>Close preview</item>
+        <item>Refresh failed.</item>
+        <item>Could not update library membership. Try again.</item>
+        <item>Minimum free space: ${space}</item>
+        <item>Maximum episodes per refresh: ${count}</item>
+        <item>Maximum automatic queue: ${count} episodes</item>
+        <item>Remove from download queue?</item>
+        <item>Remove from library?</item>
+        <item>Delete downloaded file?</item>
+        <item>Could not read the OPML file.</item>
+        <item>Downloaded (${count})</item>
+        <item>When disabled, mobile data is allowed and may incur charges.</item>
+        <item>Could not save the OPML file.</item>
+        <item>Could not create the OPML file.</item>
+        <item>Playback speed: ${speed}</item>
+        <item>Start playback</item>
+        <item>Membership for “${target.title}” will be removed. Any private download will be kept.</item>
+        <item>Offline file </item>
+        <item>Add a local file or download privately from Explore.</item>
+        <item>Library filter</item>
+        <item>Unsupported format: $count</item>
+        <item>Episode ${number}</item>
+        <item>No episodes to display.</item>
+        <item>No episode is playing</item>
+        <item>Local (${count})</item>
+        <item>Retention after playback ends: $days days</item>
+        <item>At least this much free space is required to start a download.</item>
+        <item>Incomplete: ${size}</item>
+        <item>Version $versionName · build $versionCode</item>
+        <item>Hold to remove</item>
+        <item>All (${count})</item>
+        <item>Source-aware identity · Private downloads · Offline-first playback</item>
+        <item>Play ${queued.title}</item>
+        <item>Play ${episode.title} next</item>
+        <item>Resume paused downloads when the network returns</item>
+        <item>Preview is ready; no subscriptions have been added yet.</item>
+        <item>Complete: ${size}</item>
+        <item>↓ Private download</item>
+        <item>▶ Play offline</item>
+        <item>▶ Play online</item>
+        <item>✓ Offline file ready</item>
     </string-array>
 
     <plurals name="episode_count">
