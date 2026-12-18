@@ -120,7 +120,7 @@ class DownloadQueueWorker(
                 settings = preferences.settings,
                 loadPending = { settings ->
                     taskDao.getAll().filter { task ->
-                        (!task.isAutomatic || AutoDownloadPreferences(context).enabled) &&
+                        (!task.isAutomatic || (AutoDownloadPreferences(context).enabled && task.sourceId.removePrefix("rss:") in AutoDownloadPreferences(context).selectedFeedIds)) &&
                             (task.status == DownloadTaskStatus.QUEUED ||
                                 (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED))
                     }
@@ -135,6 +135,7 @@ class DownloadQueueWorker(
                         false
                     } else if (task.isAutomatic &&
                         (!AutoDownloadPreferences(context).enabled ||
+                            task.sourceId.removePrefix("rss:") !in AutoDownloadPreferences(context).selectedFeedIds ||
                             (AutoDownloadPreferences(context).wifiOnly && !isWifiConnected(context)) ||
                             (AutoDownloadPreferences(context).chargingOnly && !isDeviceCharging(context)))
                     ) {
