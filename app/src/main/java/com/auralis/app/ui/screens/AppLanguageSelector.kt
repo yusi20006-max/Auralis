@@ -17,7 +17,6 @@ import com.auralis.app.R
 import com.auralis.app.AppLocaleManager
 import com.auralis.app.ui.components.AuralisText
 import com.auralis.app.ui.theme.AuralisColors
-import com.auralis.app.ui.theme.AuralisSpacing
 
 @Composable
 fun AppLanguageSelector() {
@@ -25,7 +24,7 @@ fun AppLanguageSelector() {
     val selectedLanguage = AppLocaleManager.selectedLanguage(context)
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = AuralisSpacing.X2),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X1),
     ) {
         AuralisText(
