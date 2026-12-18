@@ -29,9 +29,7 @@ class AutoDownloadWorker(
         var discoveredCount = 0
         val existingTasks = taskDao.getAll()
         var reservedBytes = existingTasks
-            .filter { it.sourceId.startsWith("rss:") && it.isAutomatic && it.status in setOf(
-                DownloadTaskStatus.QUEUED, DownloadTaskStatus.DOWNLOADING, DownloadTaskStatus.COMPLETED,
-            ) }
+            .filter { it.sourceId.startsWith("rss:") && it.isAutomatic }
             .sumOf { task ->
                 (task.totalBytes ?: task.expectedSizeBytes ?: estimatedBytes(task.durationMs))
                     .coerceAtLeast(task.bytesDownloaded)
