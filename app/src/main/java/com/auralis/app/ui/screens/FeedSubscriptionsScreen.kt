@@ -2,6 +2,7 @@ package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
 import com.auralis.app.ui.components.featureTourTarget
+import com.auralis.app.ui.components.featureTourTarget
 
 import android.content.Context
 import android.net.Uri
@@ -141,7 +142,7 @@ fun FeedSubscriptionsScreen(
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth().featureTourTarget("subscriptions_auto")) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     AuralisText("دانلود خودکار اپیزودهای جدید")
                     AuralisText("به‌صورت پیش‌فرض خاموش است. فقط Feedهای انتخاب‌شده، با Wi-Fi و هنگام اتصال شارژر بررسی می‌شوند.")
@@ -189,7 +190,7 @@ fun FeedSubscriptionsScreen(
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it; message = null },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().featureTourTarget("subscriptions_add"),
                 label = { AuralisText("نشانی RSS یا Atom") },
                 placeholder = { AuralisText("https://example.com/feed.xml") },
                 singleLine = true,
@@ -215,7 +216,7 @@ fun FeedSubscriptionsScreen(
             ) { AuralisText(if (busy) "در حال بررسی…" else "افزودن اشتراک") }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            Card(Modifier.fillMaxWidth().featureTourTarget("subscriptions_opml")) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     AuralisText("انتقال اشتراک‌ها با OPML")
                     AuralisText("فایل را وارد کنید تا پیش از افزودن، فهرست و وضعیت Feedها را بررسی کنید.")
