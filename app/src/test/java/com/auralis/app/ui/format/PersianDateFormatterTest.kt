@@ -4,7 +4,6 @@ import java.time.Instant
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,8 +34,8 @@ class PersianDateFormatterTest {
     @Test
     fun nullAndOutOfRangeValuesDoNotCrashTheUi() {
         assertNull(PersianDateFormatter.formatDate(null))
-        val result = PersianDateFormatter.formatDate(Long.MAX_VALUE)
-        assertTrue(result == null || result.isNotBlank())
+        assertNull(PersianDateFormatter.formatDate(Long.MAX_VALUE))
+        assertNull(PersianDateFormatter.formatDate(Long.MIN_VALUE))
     }
 
     @Test
