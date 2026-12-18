@@ -66,15 +66,13 @@ class DownloadQueueWorker(
         val repository = LibraryRepository.get(context)
         val taskDao = AuralisDatabase.get(context).downloadTaskDao()
         val activeIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
+        val activeAutomaticIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
         val autoDownloadMonitor = CoroutineScope(Dispatchers.IO).launch {
             while (isActive) {
-                if (!AutoDownloadPreferences(context).enabled) {
-                    activeIdentities.forEach { identity ->
-                        val task = runCatching {
-                            taskDao.getByIdentity(identity.sourceId.orEmpty(), identity.remoteId)
-                        }.getOrNull()
-                        if (task?.isAutomatic == true) repository.interruptDownload(identity)
-                    }
+                if (!AutoDownloadPreferences(context).enabled ||
+                    !isWifiConnected(context) || !isDeviceCharging(context)
+                ) {
+                    activeAutomaticIdentities.forEach(repository::interruptDownload)
                 }
                 delay(1_000L)
             }
@@ -189,6 +187,7 @@ class DownloadQueueWorker(
                 execute = { task ->
                     val identity = task.identity()
                     activeIdentities.add(identity)
+                    if (task.isAutomatic) activeAutomaticIdentities.add(identity)
                     try {
                         foregroundGate.ensureStarted()
                         if (preferences.current.wifiOnly && !isWifiConnected(context)) {
@@ -221,6 +220,7 @@ class DownloadQueueWorker(
                         throw cancelled
                     } finally {
                         activeIdentities.remove(identity)
+                        activeAutomaticIdentities.remove(identity)
                     }
                 },
                 hasRetryablePending = { settings ->
