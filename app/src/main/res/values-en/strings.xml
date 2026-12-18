@@ -292,6 +292,16 @@
         <item>Connecting</item>
         <item>Import: </item>
         <item> of </item>
+        <item>The CI report recorded 134 unique module/version coordinates. License metadata for all 134 entries identifies Apache-2.0 or an equivalent label. This report is not an independent legal audit. Six AndroidX LICENSE files were also present in the inspected APK.</item>
+        <item>The complete OFL-1.1 license and Vazirmatn author information are available offline in the APK. Official links provide additional information online. This page does not replace a legal review of the final release.</item>
+        <item>Select all for export</item>
+        <item>Clear selection</item>
+        <item>Maximum episodes per refresh: </item>
+        <item>The download server temporarily refused the request (HTTP </item>
+        <item>The download server temporarily refused the request. Try again in about </item>
+        <item> seconds.</item>
+        <item>Selected</item>
+        <item>Not selected</item>
     </string-array>
 
     <plurals name="episode_count">
