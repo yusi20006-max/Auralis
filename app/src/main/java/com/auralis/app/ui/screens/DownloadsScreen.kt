@@ -1,5 +1,7 @@
 package com.auralis.app.ui.screens
 
+import com.auralis.app.ui.components.AuralisText
+
 import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -135,9 +137,9 @@ fun DownloadsScreen(
                     .padding(vertical = AuralisSpacing.X4),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onBack) { Text("بازگشت", color = AuralisColors.TextSecondary) }
+                TextButton(onClick = onBack) { AuralisText("بازگشت", color = AuralisColors.TextSecondary) }
                 Spacer(modifier = Modifier.weight(1f))
-                Text(
+                AuralisText(
                     text = "دانلودها",
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleMediumMax,
@@ -155,7 +157,7 @@ fun DownloadsScreen(
                     colors = CardDefaults.cardColors(containerColor = AuralisColors.SurfaceElevated),
                     shape = RoundedCornerShape(AuralisCorners.Card),
                 ) {
-                    Text(
+                    AuralisText(
                         text = "اتصال اینترنت در دسترس نیست؛ صف دانلودها حفظ می‌شود و پس از اتصال ادامه خواهد یافت.",
                         color = AuralisColors.TextSecondary,
                         fontSize = AuralisTypeScale.Caption,
@@ -175,21 +177,21 @@ fun DownloadsScreen(
                     modifier = Modifier.padding(AuralisSpacing.X3),
                     verticalArrangement = Arrangement.spacedBy(AuralisSpacing.Base),
                 ) {
-                    Text("فضای مصرف‌شده توسط دانلودها", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
-                    Text(formatBytes(storageSnapshot.totalBytes), color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.TitleMediumMax, fontWeight = FontWeight.SemiBold)
+                    AuralisText("فضای مصرف‌شده توسط دانلودها", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                    AuralisText(formatBytes(storageSnapshot.totalBytes), color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.TitleMediumMax, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3)) {
-                        Text("کامل: ${formatBytes(storageSnapshot.completedBytes)}", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
-                        Text("ناقص: ${formatBytes(storageSnapshot.partialBytes)}", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                        AuralisText("کامل: ${formatBytes(storageSnapshot.completedBytes)}", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                        AuralisText("ناقص: ${formatBytes(storageSnapshot.partialBytes)}", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
                     }
                     if (storageSnapshot.missingCompletedCount > 0) {
-                        Text(
+                        AuralisText(
                             PersianDateFormatter.run { "${storageSnapshot.missingCompletedCount} رکورد تکمیل‌شده فایل متناظر ندارد.".toPersianDigits() },
                             color = AuralisColors.TextSecondary,
                             fontSize = AuralisTypeScale.Caption,
                         )
                     }
                     if (storageSnapshot.untrackedFileCount > 0) {
-                        Text(
+                        AuralisText(
                             PersianDateFormatter.run { "${storageSnapshot.untrackedFileCount} فایل ناشناخته (${formatBytes(storageSnapshot.untrackedBytes)}) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.".toPersianDigits() },
                             color = AuralisColors.TextSecondary,
                             fontSize = AuralisTypeScale.Caption,
@@ -210,7 +212,7 @@ fun DownloadsScreen(
                     FilterChip(
                         selected = selectedFilter == filter,
                         onClick = { selectedFilter = filter },
-                        label = { Text(filter.label) },
+                        label = { AuralisText(filter.label) },
                     )
                 }
             }
@@ -227,7 +229,7 @@ fun DownloadsScreen(
                     FilterChip(
                         selected = selectedSort == sort,
                         onClick = { selectedSort = sort },
-                        label = { Text(sort.label) },
+                        label = { AuralisText(sort.label) },
                     )
                 }
             }
@@ -235,7 +237,7 @@ fun DownloadsScreen(
 
         when {
             isLoading -> item {
-                Text(
+                AuralisText(
                     text = "در حال بارگذاری دانلودها…",
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.BodyMedium,
@@ -243,7 +245,7 @@ fun DownloadsScreen(
                 )
             }
             visibleTasks.isEmpty() -> item {
-                Text(
+                AuralisText(
                     text = if (tasks.isEmpty()) "هنوز دانلودی ندارید." else "در این بخش موردی وجود ندارد.",
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.BodyMedium,
@@ -283,9 +285,9 @@ fun DownloadsScreen(
     pendingDelete?.let { task ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text(if (task.status == DownloadTaskStatus.COMPLETED) "حذف فایل دانلودشده؟" else "حذف از صف دانلود؟") },
+            title = { AuralisText(if (task.status == DownloadTaskStatus.COMPLETED) "حذف فایل دانلودشده؟" else "حذف از صف دانلود؟") },
             text = {
-                Text("فایل ناقص یا کامل و اطلاعات صف حذف می‌شوند. عضویت این اپیزود در کتابخانه حفظ خواهد شد.")
+                AuralisText("فایل ناقص یا کامل و اطلاعات صف حذف می‌شوند. عضویت این اپیزود در کتابخانه حفظ خواهد شد.")
             },
             confirmButton = {
                 TextButton(
@@ -293,10 +295,10 @@ fun DownloadsScreen(
                         onDelete(task.identity())
                         pendingDelete = null
                     },
-                ) { Text("حذف") }
+                ) { AuralisText("حذف") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("انصراف") }
+                TextButton(onClick = { pendingDelete = null }) { AuralisText("انصراف") }
             },
         )
     }
@@ -383,7 +385,7 @@ private fun DownloadTaskCard(
                             .background(AuralisColors.SurfaceElevated),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
+                        AuralisText(
                             text = task.podcastName.take(1),
                             color = AuralisColors.TextSecondary,
                             fontWeight = FontWeight.SemiBold,
@@ -394,27 +396,27 @@ private fun DownloadTaskCard(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(AuralisSpacing.Base),
                 ) {
-                    Text(
+                    AuralisText(
                         text = task.title,
                         color = AuralisColors.TextPrimary,
                         fontSize = AuralisTypeScale.BodyLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(
+                    AuralisText(
                         text = task.podcastName,
                         color = AuralisColors.TextSecondary,
                         fontSize = AuralisTypeScale.Caption,
                     )
                 }
             }
-            Text(
+            AuralisText(
                 text = statusLabel(task),
                 color = if (task.status == DownloadTaskStatus.FAILED) AuralisColors.Error else AuralisColors.PrimaryBlue,
                 fontSize = AuralisTypeScale.Caption,
                 fontWeight = FontWeight.Medium,
             )
             PersianDateFormatter.formatDate(task.createdAtEpochMs)?.let { createdDate ->
-                Text(
+                AuralisText(
                     text = "افزوده‌شده: $createdDate",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
@@ -443,7 +445,7 @@ private fun DownloadTaskCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                AuralisText(
                     text = if (total == null) {
                         "${formatBytes(task.bytesDownloaded)} دریافت‌شده"
                     } else {
@@ -454,21 +456,21 @@ private fun DownloadTaskCard(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
                     if (total != null) {
-                        Text(
+                        AuralisText(
                             text = PersianDateFormatter.run { "${(progress * 100f).roundToInt()}%".toPersianDigits() },
                             color = AuralisColors.TextSecondary,
                             fontSize = AuralisTypeScale.Caption,
                             fontWeight = FontWeight.Medium,
                         )
                     } else if (isIndeterminate) {
-                        Text(
+                        AuralisText(
                             text = "حجم کل نامشخص",
                             color = AuralisColors.TextTertiary,
                             fontSize = AuralisTypeScale.Caption,
                         )
                     }
                     if (speedBytesPerSecond > 0L && task.status == DownloadTaskStatus.DOWNLOADING) {
-                        Text(
+                        AuralisText(
                             text = "${formatBytes(speedBytesPerSecond)}/s",
                             color = AuralisColors.TextTertiary,
                             fontSize = AuralisTypeScale.Caption,
@@ -477,7 +479,7 @@ private fun DownloadTaskCard(
                 }
             }
             task.errorMessage?.takeIf { it.isNotBlank() }?.let { error ->
-                Text(
+                AuralisText(
                     text = error,
                     color = AuralisColors.Error,
                     fontSize = AuralisTypeScale.Caption,
@@ -506,7 +508,7 @@ private fun DownloadTaskCard(
                         if (!isInLibrary) {
                             DownloadIconAction("＋", "افزودن به کتابخانه", onAddToLibrary, AuralisColors.AccentCyan)
                         } else {
-                            Text("در کتابخانه", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
+                            AuralisText("در کتابخانه", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
                         }
                     }
                 }
@@ -537,7 +539,7 @@ private fun DownloadIconAction(
         onClick = onClick,
         modifier = Modifier.semantics { contentDescription = description },
     ) {
-        Text(
+        AuralisText(
             text = symbol,
             color = tint,
             fontSize = AuralisTypeScale.TitleMediumMin,
