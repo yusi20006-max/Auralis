@@ -183,14 +183,14 @@ fun DownloadsScreen(
                     }
                     if (storageSnapshot.missingCompletedCount > 0) {
                         Text(
-                            "${storageSnapshot.missingCompletedCount} رکورد تکمیل‌شده فایل متناظر ندارد.",
+                            PersianDateFormatter.run { "${storageSnapshot.missingCompletedCount} رکورد تکمیل‌شده فایل متناظر ندارد.".toPersianDigits() },
                             color = AuralisColors.TextSecondary,
                             fontSize = AuralisTypeScale.Caption,
                         )
                     }
                     if (storageSnapshot.untrackedFileCount > 0) {
                         Text(
-                            "${storageSnapshot.untrackedFileCount} فایل ناشناخته (${formatBytes(storageSnapshot.untrackedBytes)}) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.",
+                            PersianDateFormatter.run { "${storageSnapshot.untrackedFileCount} فایل ناشناخته (${formatBytes(storageSnapshot.untrackedBytes)}) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.".toPersianDigits() },
                             color = AuralisColors.TextSecondary,
                             fontSize = AuralisTypeScale.Caption,
                         )
