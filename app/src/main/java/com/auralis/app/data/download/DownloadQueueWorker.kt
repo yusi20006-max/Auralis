@@ -69,10 +69,14 @@ class DownloadQueueWorker(
         val activeAutomaticIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
         val autoDownloadMonitor = CoroutineScope(Dispatchers.IO).launch {
             while (isActive) {
-                if (!AutoDownloadPreferences(context).enabled ||
+                val autoPreferences = AutoDownloadPreferences(context)
+                val mustPauseAutomatic = !autoPreferences.enabled ||
                     !isWifiConnected(context) || !isDeviceCharging(context)
-                ) {
-                    activeAutomaticIdentities.forEach(repository::interruptDownload)
+                activeAutomaticIdentities.forEach { identity ->
+                    val feedId = identity.sourceId?.removePrefix("rss:")
+                    if (mustPauseAutomatic || feedId !in autoPreferences.selectedFeedIds) {
+                        repository.interruptDownload(identity)
+                    }
                 }
                 delay(1_000L)
             }
