@@ -414,6 +414,12 @@
         <item>✓ Offline file ready</item>
         <item>Download progress </item>
         <item>Download progress: $percent</item>
+        <item>Appearance mode</item>
+        <item>Follow system</item>
+        <item>Light</item>
+        <item>Dark</item>
+        <item>Dynamic colors</item>
+        <item>Use system colors in Material components</item>
     </string-array>
 
     <plurals name="episode_count">
