@@ -74,7 +74,7 @@ class DownloadQueueWorker(
                     !isWifiConnected(context) || !isDeviceCharging(context)
                 activeAutomaticIdentities.forEach { identity ->
                     val feedId = identity.sourceId?.removePrefix("rss:")
-                    if (mustPauseAutomatic || feedId !in autoPreferences.selectedFeedIds) {
+                    if (mustPauseAutomatic || feedId == null || feedId !in autoPreferences.selectedFeedIds) {
                         repository.interruptDownload(identity)
                     }
                 }
