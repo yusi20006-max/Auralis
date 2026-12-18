@@ -54,7 +54,7 @@ private val AuralisLatinTypography = AuralisTypography.copy(
 @Composable
 fun AuralisTheme(content: @Composable () -> Unit) {
     val language = LocalConfiguration.current.locales[0]?.language
-    val isRtl = language == "fa" || language == "ar"
+    val isRtl = language != "en"
     CompositionLocalProvider(
         LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
