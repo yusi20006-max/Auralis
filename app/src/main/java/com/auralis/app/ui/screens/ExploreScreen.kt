@@ -130,12 +130,15 @@ FeedSubscriptionsScreen(
             onBack = { showingFeedSubscriptions = false },
             onPlayEpisode = onPlayFeedEpisode,
             onDownloadEpisode = onDownloadFeedEpisode,
-        )\n
+        )
+        }
+
         return
     }
 
     val podcast = selectedPodcast
     if (podcast != null) {
+        FeatureTourHost(screenKey = FeatureTourCatalog.PODCAST_DETAIL, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PODCAST_DETAIL)) {
         CatalogPodcastDetailScreen(
             podcast = podcast,
             catalogRepository = catalogRepository,
@@ -157,6 +160,7 @@ FeedSubscriptionsScreen(
             onCancelDownload = { episode -> onCancelDownload(podcast, episode) },
             modifier = modifier,
         )
+        }
         return
     }
 
