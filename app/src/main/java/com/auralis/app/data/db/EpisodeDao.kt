@@ -104,6 +104,9 @@ interface EpisodeDao {
     @Query("SELECT * FROM episodes WHERE sourceId = :sourceId AND remoteId = :remoteId LIMIT 1")
     suspend fun getBySourceAndRemoteId(sourceId: String, remoteId: String): EpisodeEntity?
 
+    @Query("SELECT * FROM episodes WHERE sourceId = :sourceId ORDER BY id ASC")
+    suspend fun getBySourceId(sourceId: String): List<EpisodeEntity>
+
     @Query("SELECT * FROM episodes WHERE localUri = :localUri LIMIT 1")
     suspend fun getByLocalUri(localUri: String): EpisodeEntity?
 
