@@ -4,6 +4,7 @@ import com.auralis.app.ui.components.AuralisText
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +27,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,6 +68,7 @@ private enum class LibraryFilter {
 @Composable
 fun LibraryScreen(
     episodes: List<Episode>,
+    continueListening: List<Episode> = emptyList(),
     onEpisodeClick: (Episode) -> Unit,
     onQueueEpisode: (Episode) -> Unit = {},
     onPlayNextEpisode: (Episode) -> Unit = {},
@@ -136,6 +140,13 @@ fun LibraryScreen(
                     AuralisText("افزودن پوشه", fontSize = AuralisTypeScale.Caption)
                 }
             }
+        }
+
+        if (continueListening.isNotEmpty()) {
+            ContinueListeningSection(
+                episodes = continueListening,
+                onEpisodeClick = onEpisodeClick,
+            )
         }
 
         Row(
@@ -286,6 +297,110 @@ fun LibraryScreen(
                 TextButton(onClick = { pendingDelete = null }) { AuralisText("انصراف") }
             },
         )
+    }
+}
+
+
+@Composable
+private fun ContinueListeningSection(
+    episodes: List<Episode>,
+    onEpisodeClick: (Episode) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = AuralisSpacing.X3),
+        verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+    ) {
+        AuralisText(
+            text = "ادامه شنیدن",
+            color = AuralisColors.TextPrimary,
+            fontSize = AuralisTypeScale.BodyLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
+        ) {
+            episodes.forEach { episode ->
+                Surface(
+                    modifier = Modifier
+                        .width(196.dp)
+                        .clickable { onEpisodeClick(episode) }
+                        .semantics {
+                            contentDescription = "ادامه شنیدن ${episode.title} از ${episode.progressFraction.times(100).toInt()} درصد"
+                        },
+                    color = AuralisColors.Surface,
+                    shape = RoundedCornerShape(AuralisCorners.Card),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(AuralisSpacing.X3),
+                        verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(AuralisCorners.Artwork))
+                                    .background(
+                                        Brush.linearGradient(
+                                            colors = listOf(AuralisColors.PrimaryBlue, AuralisColors.PrimaryViolet),
+                                        ),
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                AuralisText(
+                                    text = episode.title.trim().take(1).ifBlank { "A" },
+                                    color = AuralisColors.TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                episode.artworkUri?.let { artwork ->
+                                    AsyncImage(
+                                        model = artwork,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                AuralisText(
+                                    text = episode.title,
+                                    color = AuralisColors.TextPrimary,
+                                    fontSize = AuralisTypeScale.BodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                AuralisText(
+                                    text = episode.podcastName,
+                                    color = AuralisColors.TextSecondary,
+                                    fontSize = AuralisTypeScale.Overline,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        LinearProgressIndicator(
+                            progress = episode.progressFraction,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = AuralisColors.PrimaryBlue,
+                            trackColor = AuralisColors.SurfaceElevated,
+                        )
+                        AuralisText(
+                            text = "${(episode.progressFraction * 100).toInt()}٪ تکمیل شده",
+                            color = AuralisColors.TextTertiary,
+                            fontSize = AuralisTypeScale.Overline,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
