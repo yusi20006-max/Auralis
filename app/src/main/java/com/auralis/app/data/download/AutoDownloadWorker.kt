@@ -36,7 +36,7 @@ class AutoDownloadWorker(
             }
         var queuedCount = existingTasks.count {
             it.sourceId.startsWith("rss:") && it.isAutomatic &&
-                it.status in setOf(DownloadTaskStatus.QUEUED, DownloadTaskStatus.DOWNLOADING)
+                it.status in setOf(DownloadTaskStatus.QUEUED, DownloadTaskStatus.DOWNLOADING, DownloadTaskStatus.INTERRUPTED)
         }
 
         for (feedId in selectedFeeds) {
@@ -56,7 +56,7 @@ class AutoDownloadWorker(
                 .asReversed()
 
             for (entity in newEpisodes) {
-                if (isStopped || !preferences.enabled) break
+                if (isStopped || !preferences.enabled || feedId !in preferences.selectedFeedIds) break
                 if (discoveredCount >= preferences.maxEpisodesPerRun ||
                     queuedCount >= preferences.maxQueuedEpisodes
                 ) break
