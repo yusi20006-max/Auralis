@@ -18,6 +18,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.localizedEpisodeCount
+import com.auralis.app.ui.format.localizedChapterListCount
+import com.auralis.app.ui.format.localizedQueueTitleCount
+import com.auralis.app.ui.format.localizedQueuedEpisodeCount
+import com.auralis.app.ui.format.localizedAutoDeleteCandidateCount
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -106,7 +111,7 @@ fun ProfileScreen(
 
         ProfileRow(title = "علاقه‌مندی‌ها", subtitle = "به زودی")
         ProfileRow(title = "دانلودها", subtitle = "مدیریت صف و فایل‌های آفلاین", onClick = onOpenDownloads)
-        ProfileRow(title = "تاریخچه گوش دادن", subtitle = PersianDateFormatter.run { "$episodeCount قسمت".toPersianDigits() })
+        ProfileRow(title = "تاریخچه گوش دادن", subtitle = localizedEpisodeCount(episodeCount))
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
 
