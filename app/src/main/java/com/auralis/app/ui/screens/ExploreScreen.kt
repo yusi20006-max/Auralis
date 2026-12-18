@@ -1,6 +1,7 @@
 package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
+import com.auralis.app.ui.components.featureTourTarget
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -188,7 +189,7 @@ fun ExploreScreen(
                     onClick = { showingFeedSubscriptions = true },
                     color = AuralisColors.Surface,
                     shape = RoundedCornerShape(AuralisCorners.Card),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = AuralisSpacing.X2),
+                    modifier = Modifier.fillMaxWidth().featureTourTarget("explore_subscriptions").padding(bottom = AuralisSpacing.X2),
                 ) {
                     Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
                         AuralisText("اشتراک‌های RSS و Atom", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold)
@@ -205,7 +206,7 @@ fun ExploreScreen(
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleMediumMin,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(vertical = AuralisSpacing.X2),
+                    modifier = Modifier.featureTourTarget("explore_categories").padding(vertical = AuralisSpacing.X2),
                 )
             }
             if (categories.isEmpty()) {
