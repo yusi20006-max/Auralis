@@ -38,8 +38,14 @@ object AppLocaleManager {
             }
             context.getSystemService(LocaleManager::class.java).applicationLocales = locales
         } else {
-            (context as? Activity)?.recreate()
+            context.findActivity()?.recreate()
         }
+    }
+
+    private fun Context.findActivity(): Activity? = when (this) {
+        is Activity -> this
+        is android.content.ContextWrapper -> baseContext.findActivity()
+        else -> null
     }
 
     fun wrap(context: Context): Context {
