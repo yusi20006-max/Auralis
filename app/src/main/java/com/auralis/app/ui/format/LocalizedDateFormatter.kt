@@ -18,7 +18,7 @@ object LocalizedDateFormatter {
         if (epochMillis == null || epochMillis !in MIN_SUPPORTED_EPOCH_MILLIS..MAX_SUPPORTED_EPOCH_MILLIS) {
             return null
         }
-        if (locale.language == "fa") return PersianDateFormatter.formatDate(epochMillis, timeZone)
+        if (locale.language != "en") return PersianDateFormatter.formatDate(epochMillis, timeZone)
         return runCatching {
             val formatter = SimpleDateFormat("MMM d, yyyy", ULocale.forLocale(locale)).apply {
                 this.timeZone = android.icu.util.TimeZone.getTimeZone(timeZone.id)
