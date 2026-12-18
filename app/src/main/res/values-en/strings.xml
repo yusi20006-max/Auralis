@@ -292,4 +292,21 @@
         <item>Connecting</item>
         <item>Import: </item>
     </string-array>
+
+    <plurals name="episode_count">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="chapter_count">
+        <item quantity="one">%d chapter</item>
+        <item quantity="other">%d chapters</item>
+    </plurals>
+    <plurals name="download_count">
+        <item quantity="one">%d download</item>
+        <item quantity="other">%d downloads</item>
+    </plurals>
+    <plurals name="auto_delete_candidate_count">
+        <item quantity="one">%d download is eligible for deletion.</item>
+        <item quantity="other">%d downloads are eligible for deletion.</item>
+    </plurals>
 </resources>
