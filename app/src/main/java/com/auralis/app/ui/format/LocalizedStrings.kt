@@ -19,3 +19,15 @@ fun localizedDownloadCount(count: Int): String =
 @Composable
 fun localizedAutoDeleteCandidateCount(count: Int): String =
     pluralStringResource(R.plurals.auto_delete_candidate_count, count, count)
+
+@Composable
+fun localizedChapterListCount(count: Int): String =
+    pluralStringResource(R.plurals.chapter_list_count, count, count)
+
+@Composable
+fun localizedQueueTitleCount(count: Int): String =
+    pluralStringResource(R.plurals.queue_title_count, count, count)
+
+@Composable
+fun localizedQueuedEpisodeCount(count: Int): String =
+    pluralStringResource(R.plurals.queued_episode_count, count, count)
