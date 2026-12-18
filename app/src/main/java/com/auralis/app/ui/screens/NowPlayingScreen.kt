@@ -1,5 +1,7 @@
 package com.auralis.app.ui.screens
 
+import com.auralis.app.ui.components.AuralisText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -127,14 +129,14 @@ fun NowPlayingScreen(
                     .height(48.dp)
                     .semantics { contentDescription = "بستن صفحه پخش" },
             ) {
-                Text(
+                AuralisText(
                     text = "بستن",
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.BodyMedium,
                     fontWeight = FontWeight.Medium,
                 )
             }
-            Text(
+            AuralisText(
                 text = if (isPlaying) "در حال پخش" else "متوقف",
                 color = AuralisColors.TextSecondary,
                 fontSize = AuralisTypeScale.Caption,
@@ -156,7 +158,7 @@ fun NowPlayingScreen(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.padding(horizontal = 12.dp),
                     ) {
-                        Text(
+                        AuralisText(
                             text = formatSpeedLabel(playbackSpeed),
                             color = AuralisColors.PrimaryBlue,
                             fontSize = AuralisTypeScale.Caption,
@@ -195,7 +197,7 @@ fun NowPlayingScreen(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                Text(
+                AuralisText(
                     text = title.firstOrNull()?.uppercaseChar()?.toString() ?: "A",
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.HeroMax * 2,
@@ -206,7 +208,7 @@ fun NowPlayingScreen(
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X4))
 
-        Text(
+        AuralisText(
             text = title,
             color = AuralisColors.TextPrimary,
             fontSize = AuralisTypeScale.BodyLarge,
@@ -222,7 +224,7 @@ fun NowPlayingScreen(
 
         if (!episode?.podcastName.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(AuralisSpacing.X2))
-            Text(
+            AuralisText(
                 text = episode?.podcastName.orEmpty(),
                 color = AuralisColors.TextSecondary,
                 fontSize = AuralisTypeScale.Caption,
@@ -246,12 +248,12 @@ fun NowPlayingScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
+                            AuralisText(
                                 "فصل فعلی",
                                 color = AuralisColors.TextTertiary,
                                 fontSize = AuralisTypeScale.Caption,
                             )
-                            Text(
+                            AuralisText(
                                 currentChapter?.title ?: "هنوز به فصل اول نرسیده‌اید",
                                 color = AuralisColors.TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
@@ -260,7 +262,7 @@ fun NowPlayingScreen(
                             )
                         }
                         TextButton(onClick = { showChapters = !showChapters }) {
-                            Text(
+                            AuralisText(
                                 if (showChapters) "بستن فهرست" else PersianDateFormatter.run { "فهرست فصل‌ها (${chapters.size})".toPersianDigits() },
                                 color = AuralisColors.AccentCyan,
                             )
@@ -286,27 +288,27 @@ fun NowPlayingScreen(
                                     horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(
+                                    AuralisText(
                                         "${index + 1}",
                                         color = AuralisColors.AccentCyan,
                                         fontWeight = FontWeight.Bold,
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(
+                                        AuralisText(
                                             chapter.title,
                                             color = AuralisColors.TextPrimary,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                         )
-                                        Text(
+                                        AuralisText(
                                             formatTime(chapter.startMs),
                                             color = AuralisColors.TextTertiary,
                                             fontSize = AuralisTypeScale.Caption,
                                         )
                                     }
                                     if (selected) {
-                                        Text("در حال پخش", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
+                                        AuralisText("در حال پخش", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
                                     }
                                 }
                             }
@@ -331,13 +333,13 @@ fun NowPlayingScreen(
                     },
                     enabled = currentChapterIndex >= 0,
                 ) {
-                    Text("فصل قبلی", color = AuralisColors.TextSecondary)
+                    AuralisText("فصل قبلی", color = AuralisColors.TextSecondary)
                 }
                 TextButton(
                     onClick = { chapters.getOrNull(currentChapterIndex + 1)?.let { onSeek(it.startMs) } },
                     enabled = currentChapterIndex + 1 < chapters.size,
                 ) {
-                    Text("فصل بعدی", color = AuralisColors.TextSecondary)
+                    AuralisText("فصل بعدی", color = AuralisColors.TextSecondary)
                 }
             }
         }
@@ -381,14 +383,14 @@ fun NowPlayingScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
+                AuralisText(
                     formatTime(positionMs),
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
                 )
             }
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
+                AuralisText(
                     formatTime(durationMs),
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
@@ -408,7 +410,7 @@ fun NowPlayingScreen(
                     .height(48.dp)
                     .semantics { contentDescription = "۱۵ ثانیه به عقب" },
             ) {
-                Text("-۱۵", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.BodyMedium)
+                AuralisText("-۱۵", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.BodyMedium)
             }
 
             FilledIconButton(
@@ -425,7 +427,7 @@ fun NowPlayingScreen(
                 ),
                 shape = CircleShape,
             ) {
-                Text(
+                AuralisText(
                     text = if (isPlaying) "❚❚" else "▶",
                     fontSize = AuralisTypeScale.TitleMediumMax,
                 )
@@ -437,13 +439,13 @@ fun NowPlayingScreen(
                     .height(48.dp)
                     .semantics { contentDescription = "۱۵ ثانیه به جلو" },
             ) {
-                Text("+۱۵", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.BodyMedium)
+                AuralisText("+۱۵", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.BodyMedium)
             }
         }
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X4))
 
-        Text(
+        AuralisText(
             text = "سرعت پخش",
             color = AuralisColors.TextSecondary,
             fontSize = AuralisTypeScale.Caption,
@@ -464,7 +466,7 @@ fun NowPlayingScreen(
                             stateDescription = if (selected) "انتخاب‌شده" else "انتخاب‌نشده"
                         },
                         label = {
-                            Text(
+                            AuralisText(
                                 text = formatSpeedLabel(speed),
                                 fontSize = AuralisTypeScale.Caption,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -490,7 +492,7 @@ fun NowPlayingScreen(
                 .fillMaxWidth()
                 .semantics { contentDescription = PersianDateFormatter.run { "نمایش صف پخش، ${upcomingEpisodes.size} قسمت بعدی".toPersianDigits() } },
         ) {
-            Text(PersianDateFormatter.run { "صف پخش (${upcomingEpisodes.size})".toPersianDigits() }, color = AuralisColors.AccentCyan)
+            AuralisText(PersianDateFormatter.run { "صف پخش (${upcomingEpisodes.size})".toPersianDigits() }, color = AuralisColors.AccentCyan)
         }
     }
 
@@ -523,15 +525,15 @@ private fun FullScreenPlaybackQueue(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onClose) {
-                Text("بازگشت", color = AuralisColors.TextSecondary)
+                AuralisText("بازگشت", color = AuralisColors.TextSecondary)
             }
-            Text(
+            AuralisText(
                 text = "صف پخش",
                 color = AuralisColors.TextPrimary,
                 fontSize = AuralisTypeScale.TitleMediumMax,
                 fontWeight = FontWeight.Bold,
             )
-            Text(
+            AuralisText(
                 text = PersianDateFormatter.run { "${upcomingEpisodes.size} قسمت".toPersianDigits() },
                 color = AuralisColors.AccentCyan,
                 fontSize = AuralisTypeScale.Caption,
@@ -568,7 +570,7 @@ private fun FullScreenPlaybackQueue(
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        Text(
+                        AuralisText(
                             currentEpisode?.title?.firstOrNull()?.toString() ?: "♪",
                             color = AuralisColors.TextPrimary,
                             fontWeight = FontWeight.Bold,
@@ -576,19 +578,19 @@ private fun FullScreenPlaybackQueue(
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    AuralisText(
                         "اکنون در حال پخش",
                         color = AuralisColors.AccentCyan,
                         fontSize = AuralisTypeScale.Caption,
                     )
-                    Text(
+                    AuralisText(
                         currentEpisode?.title ?: "قسمتی در حال پخش نیست",
                         color = AuralisColors.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
+                    AuralisText(
                         currentEpisode?.podcastName.orEmpty(),
                         color = AuralisColors.TextTertiary,
                         fontSize = AuralisTypeScale.Caption,
@@ -597,7 +599,7 @@ private fun FullScreenPlaybackQueue(
             }
         }
 
-        Text(
+        AuralisText(
             text = "قسمت‌های بعدی",
             color = AuralisColors.TextSecondary,
             fontSize = AuralisTypeScale.BodyMedium,
@@ -610,7 +612,7 @@ private fun FullScreenPlaybackQueue(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                AuralisText(
                     "صف پخش خالی است",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.BodyMedium,
@@ -641,7 +643,7 @@ private fun FullScreenPlaybackQueue(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
                         ) {
-                            Text(
+                            AuralisText(
                                 text = PersianDateFormatter.run { "${index + 1}".toPersianDigits() },
                                 color = AuralisColors.AccentCyan,
                                 fontWeight = FontWeight.Bold,
@@ -667,7 +669,7 @@ private fun FullScreenPlaybackQueue(
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 } else {
-                                    Text(
+                                    AuralisText(
                                         queued.title.firstOrNull()?.toString() ?: "♪",
                                         color = AuralisColors.TextSecondary,
                                         fontWeight = FontWeight.Bold,
@@ -675,14 +677,14 @@ private fun FullScreenPlaybackQueue(
                                 }
                             }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
+                                AuralisText(
                                     queued.title,
                                     color = AuralisColors.TextPrimary,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                Text(
+                                AuralisText(
                                     queued.podcastName,
                                     color = AuralisColors.TextTertiary,
                                     fontSize = AuralisTypeScale.Caption,
@@ -693,17 +695,17 @@ private fun FullScreenPlaybackQueue(
                                     TextButton(
                                         onClick = { onMove(index, index - 1) },
                                         enabled = index > 0,
-                                    ) { Text("بالا") }
+                                    ) { AuralisText("بالا") }
                                     TextButton(
                                         onClick = { onMove(index, index + 1) },
                                         enabled = index < upcomingEpisodes.lastIndex,
-                                    ) { Text("پایین") }
+                                    ) { AuralisText("پایین") }
                                     TextButton(
                                         onClick = { onRemove(index) },
-                                    ) { Text("حذف", color = AuralisColors.Error) }
+                                    ) { AuralisText("حذف", color = AuralisColors.Error) }
                                 }
                             }
-                            Text(
+                            AuralisText(
                                 text = "▶",
                                 color = AuralisColors.AccentCyan,
                                 fontSize = AuralisTypeScale.TitleMediumMax,
