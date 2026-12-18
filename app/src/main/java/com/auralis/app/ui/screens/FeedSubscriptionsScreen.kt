@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.auralis.app.data.Episode
 import com.auralis.app.data.db.FeedSubscriptionEntity
 import com.auralis.app.data.rss.FeedSubscriptionRepository
+import com.auralis.app.data.download.AutoDownloadPreferences
+import com.auralis.app.data.download.AutoDownloadScheduler
 import com.auralis.app.data.rss.OpmlCodec
 import com.auralis.app.data.rss.OpmlFeed
 import com.auralis.app.data.rss.OpmlImportEntry
@@ -54,6 +56,9 @@ fun FeedSubscriptionsScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var selectedFeedIds by remember { mutableStateOf(emptySet<String>()) }
+    val autoPreferences = remember(context) { AutoDownloadPreferences(context) }
+    var autoDownloadsEnabled by remember { mutableStateOf(autoPreferences.enabled) }
+    var autoFeedIds by remember { mutableStateOf(autoPreferences.selectedFeedIds) }
     var importPreview by remember { mutableStateOf<List<OpmlImportEntry>?>(null) }
     var selectedImportUrls by remember { mutableStateOf(emptySet<String>()) }
     var unsupportedOutlineCount by remember { mutableStateOf(0) }
@@ -120,6 +125,22 @@ fun FeedSubscriptionsScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("اشتراک‌های پادکست")
                 TextButton(onClick = onBack) { Text("بازگشت") }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("دانلود خودکار اپیزودهای جدید")
+                    Text("به‌صورت پیش‌فرض خاموش است. فقط Feedهای انتخاب‌شده، با Wi-Fi و هنگام اتصال شارژر بررسی می‌شوند.")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(if (autoDownloadsEnabled) "فعال" else "خاموش")
+                        Checkbox(checked = autoDownloadsEnabled, onCheckedChange = { enabled ->
+                            autoDownloadsEnabled = enabled
+                            autoPreferences.setEnabled(enabled)
+                            AutoDownloadScheduler.update(context)
+                        })
+                    }
+                }
             }
         }
         item {
@@ -278,9 +299,21 @@ fun FeedSubscriptionsScreen(
                     onSelectedChange = { checked ->
                         selectedFeedIds = if (checked) selectedFeedIds + feed.id else selectedFeedIds - feed.id
                     },
+                    autoSelected = feed.id in autoFeedIds,
+                    onAutoSelectionChange = { checked ->
+                        autoFeedIds = if (checked) autoFeedIds + feed.id else autoFeedIds - feed.id
+                        autoPreferences.setFeedSelected(feed.id, checked)
+                        if (!checked) AutoDownloadScheduler.removePendingForFeed(context, feed.id)
+                        if (autoDownloadsEnabled) AutoDownloadScheduler.update(context)
+                    },
                     onPlayEpisode = onPlayEpisode,
                     onDownloadEpisode = onDownloadEpisode,
-                    onRemove = { selectedFeedIds = selectedFeedIds - feed.id },
+                    onRemove = {
+                        selectedFeedIds = selectedFeedIds - feed.id
+                        autoFeedIds = autoFeedIds - feed.id
+                        autoPreferences.setFeedSelected(feed.id, false)
+                        AutoDownloadScheduler.removePendingForFeed(context, feed.id)
+                    },
                 )
             }
         }
@@ -322,6 +355,8 @@ private fun FeedCard(
     repository: FeedSubscriptionRepository,
     selected: Boolean,
     onSelectedChange: (Boolean) -> Unit,
+    autoSelected: Boolean,
+    onAutoSelectionChange: (Boolean) -> Unit,
     onPlayEpisode: (Episode) -> Unit,
     onDownloadEpisode: (Episode) -> Unit,
     onRemove: () -> Unit,
@@ -337,6 +372,10 @@ private fun FeedCard(
                     Text(feed.url)
                 }
                 Checkbox(checked = selected, onCheckedChange = onSelectedChange)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("دانلود خودکار اپیزودهای جدید")
+                Checkbox(checked = autoSelected, onCheckedChange = onAutoSelectionChange)
             }
             if (feed.description.isNotBlank()) Text(feed.description)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
