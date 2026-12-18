@@ -47,6 +47,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.auralis.app.BuildConfig
 import com.auralis.app.data.Episode
@@ -136,6 +137,7 @@ class MainActivity : ComponentActivity() {
     private var showOpenSourceLicenses by mutableStateOf(false)
     private var themeMode by mutableStateOf(AuralisThemeMode.SYSTEM)
     private var dynamicColorEnabled by mutableStateOf(false)
+    private var skipSilenceEnabled by mutableStateOf(true)
 
     private fun displayNameFor(uri: Uri?): String? {
         val resolved = uri ?: return null
@@ -252,6 +254,27 @@ class MainActivity : ComponentActivity() {
 
     private fun applyPlaybackSpeed(speed: Float) {
         controller?.setPlaybackSpeed(speed.coerceIn(0.5f, 2.0f))
+    }
+
+    private fun applySkipSilence(enabled: Boolean) {
+        val connected = controller ?: return
+        val command = SessionCommand(PlaybackService.COMMAND_SET_SKIP_SILENCE, android.os.Bundle.EMPTY)
+        val args = android.os.Bundle().apply {
+            putBoolean(PlaybackService.EXTRA_SKIP_SILENCE_ENABLED, enabled)
+        }
+        val future = connected.sendCustomCommand(command, args)
+        future.addListener({
+            runCatching { future.get() }.onSuccess { result ->
+                if (result.resultCode == androidx.media3.session.SessionResult.RESULT_SUCCESS) {
+                    playbackPreferences.setSkipSilenceEnabled(enabled)
+                    skipSilenceEnabled = enabled
+                } else {
+                    Toast.makeText(this, "تغییر وضعیت عبور از سکوت انجام نشد.", Toast.LENGTH_SHORT).show()
+                }
+            }.onFailure {
+                Toast.makeText(this, "ارتباط با سرویس پخش برقرار نشد.", Toast.LENGTH_SHORT).show()
+            }
+        }, mainExecutor)
     }
 
     private fun mediaItemForEpisode(episode: Episode): MediaItem? {
@@ -439,6 +462,7 @@ class MainActivity : ComponentActivity() {
         libraryRepository = LibraryRepository.get(applicationContext)
         playbackPreferences = PlaybackPreferences(applicationContext)
         backupRepository = LibraryBackupRepository(applicationContext)
+        skipSilenceEnabled = playbackPreferences.skipSilenceEnabled.value
         getSharedPreferences("auralis_preferences", Context.MODE_PRIVATE).let { preferences ->
             themeMode = runCatching {
                 AuralisThemeMode.valueOf(preferences.getString("theme_mode", AuralisThemeMode.SYSTEM.name)!!)
@@ -676,6 +700,8 @@ class MainActivity : ComponentActivity() {
                                     playbackPreferences.setSpeed(speed)
                                     applyPlaybackSpeed(speed)
                                 },
+                                skipSilenceEnabled = skipSilenceEnabled,
+                                onSkipSilenceChange = { enabled -> applySkipSilence(enabled) },
                                 onPlayPause = { togglePlayback() },
                                 onSeek = { seekTo(it) },
                                 onClose = { showNowPlaying = false },
