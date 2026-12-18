@@ -91,6 +91,7 @@ import com.auralis.app.ui.format.UiTextTranslator
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisSpacing
 import com.auralis.app.ui.theme.AuralisTheme
+import com.auralis.app.ui.theme.AuralisThemeMode
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -133,6 +134,8 @@ class MainActivity : ComponentActivity() {
     private var showDownloads by mutableStateOf(false)
     private var showSettings by mutableStateOf(false)
     private var showOpenSourceLicenses by mutableStateOf(false)
+    private var themeMode by mutableStateOf(AuralisThemeMode.SYSTEM)
+    private var dynamicColorEnabled by mutableStateOf(false)
 
     private fun displayNameFor(uri: Uri?): String? {
         val resolved = uri ?: return null
@@ -436,6 +439,12 @@ class MainActivity : ComponentActivity() {
         libraryRepository = LibraryRepository.get(applicationContext)
         playbackPreferences = PlaybackPreferences(applicationContext)
         backupRepository = LibraryBackupRepository(applicationContext)
+        getSharedPreferences("auralis_preferences", Context.MODE_PRIVATE).let { preferences ->
+            themeMode = runCatching {
+                AuralisThemeMode.valueOf(preferences.getString("theme_mode", AuralisThemeMode.SYSTEM.name)!!)
+            }.getOrDefault(AuralisThemeMode.SYSTEM)
+            dynamicColorEnabled = preferences.getBoolean("dynamic_color_enabled", false)
+        }
         lifecycleScope.launch(Dispatchers.IO) {
             libraryRepository.reconcileDownloadTasks()
             DownloadQueueScheduler.enqueue(applicationContext)
@@ -542,7 +551,7 @@ class MainActivity : ComponentActivity() {
         }, mainExecutor)
 
         setContent {
-            AuralisTheme {
+            AuralisTheme(themeMode = themeMode, dynamicColorEnabled = dynamicColorEnabled) {
                 val episodes by libraryRepository.episodes.collectAsState()
                 val libraryEpisodes by libraryRepository.libraryEpisodes.collectAsState()
                 val downloadTasks by libraryRepository.downloadTasks.collectAsState(initial = null as List<DownloadTaskEntity>?)
@@ -736,6 +745,18 @@ class MainActivity : ComponentActivity() {
                         }
                         showSettings -> {
                             SettingsScreen(
+                                themeMode = themeMode,
+                                onThemeModeChange = { mode ->
+                                    themeMode = mode
+                                    getSharedPreferences("auralis_preferences", Context.MODE_PRIVATE)
+                                        .edit().putString("theme_mode", mode.name).apply()
+                                },
+                                dynamicColorEnabled = dynamicColorEnabled,
+                                onDynamicColorChange = { enabled ->
+                                    dynamicColorEnabled = enabled
+                                    getSharedPreferences("auralis_preferences", Context.MODE_PRIVATE)
+                                        .edit().putBoolean("dynamic_color_enabled", enabled).apply()
+                                },
                                 playbackSpeed = playbackSpeed,
                                 onSpeedChange = { speed ->
                                     playbackPreferences.setSpeed(speed)
