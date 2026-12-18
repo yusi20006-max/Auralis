@@ -232,7 +232,7 @@ class DownloadQueueWorker(
                 },
                 hasRetryablePending = { settings ->
                     taskDao.getAll().any { task ->
-                        (!task.isAutomatic || AutoDownloadPreferences(context).enabled) &&
+                        (!task.isAutomatic || (AutoDownloadPreferences(context).enabled && task.sourceId.removePrefix("rss:") in AutoDownloadPreferences(context).selectedFeedIds)) &&
                             (task.status == DownloadTaskStatus.QUEUED ||
                                 (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED))
                     }
