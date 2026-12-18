@@ -38,7 +38,12 @@ object DownloadQueueScheduler {
     internal fun requiredNetworkType(wifiOnly: Boolean): NetworkType =
         if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
 
-    fun enqueue(context: Context) {
+    fun enqueue(context: Context) = enqueue(context, ExistingWorkPolicy.REPLACE)
+
+    /** Add auto-discovered work without cancelling an in-flight manual download. */
+    fun enqueueAutomatic(context: Context) = enqueue(context, ExistingWorkPolicy.KEEP)
+
+    private fun enqueue(context: Context, policy: ExistingWorkPolicy) {
         val wifiOnly = DownloadPreferences.get(context).current.wifiOnly
         val request = OneTimeWorkRequestBuilder<DownloadQueueWorker>()
             .setConstraints(
@@ -50,7 +55,7 @@ object DownloadQueueScheduler {
             .build()
         WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
             UNIQUE_WORK_NAME,
-            ExistingWorkPolicy.REPLACE,
+            policy,
             request,
         )
     }
