@@ -121,8 +121,12 @@ class PlaybackService : MediaLibraryService() {
                 isMediaNotificationController = session.isMediaNotificationController(controller),
             )
             return if (allowed) {
-                val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
-                    .buildUpon()
+                val defaultCommands = if (controller.isTrusted) {
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+                } else {
+                    MediaSession.ConnectionResult.DEFAULT_UNTRUSTED_SESSION_AND_LIBRARY_COMMANDS
+                }
+                val sessionCommands = defaultCommands.buildUpon()
                     .add(SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle.EMPTY))
                     .build()
                 MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
@@ -322,8 +326,7 @@ class PlaybackService : MediaLibraryService() {
             )
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
-            // Enable Media3 silence skipping only in debug builds for owner-led device evaluation.
-            // Release playback remains unchanged until the real-device evaluation is approved.
+            // Honor the user's persisted preference in both build types.
             .setSkipSilenceEnabled(
                 getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
                     .getBoolean(KEY_SKIP_SILENCE_ENABLED, true),
