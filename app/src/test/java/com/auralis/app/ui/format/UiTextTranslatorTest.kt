@@ -28,6 +28,20 @@ class UiTextTranslatorTest {
     }
 
     @Test
+    fun translatesDynamicUiTemplatesWithoutRewritingCatalogContent() {
+        val english = contextFor(Locale.ENGLISH)
+
+        assertEquals(
+            "Play offline: A user-provided episode title",
+            UiTextTranslator.translate(english, "پخش آفلاین A user-provided episode title"),
+        )
+        assertEquals(
+            "کتابخانه صوتی من",
+            UiTextTranslator.translate(english, "کتابخانه صوتی من"),
+        )
+    }
+
+    @Test
     fun keepsPersianCopyAndDigitsForPersianLocale() {
         val persian = contextFor(Locale("fa", "IR"))
 
