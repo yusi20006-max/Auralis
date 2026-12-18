@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.BatteryManager
 import android.os.StatFs
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -99,8 +100,9 @@ class DownloadQueueWorker(
                 settings = preferences.settings,
                 loadPending = { settings ->
                     taskDao.getAll().filter { task ->
-                        task.status == DownloadTaskStatus.QUEUED ||
-                            (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
+                        (!task.isAutomatic || AutoDownloadPreferences(context).enabled) &&
+                            (task.status == DownloadTaskStatus.QUEUED ||
+                                (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED))
                     }
                 },
                 canStart = { task, _ ->
@@ -110,6 +112,21 @@ class DownloadQueueWorker(
                         latestTask.status !in setOf(DownloadTaskStatus.QUEUED, DownloadTaskStatus.INTERRUPTED) ||
                         (latestTask.status == DownloadTaskStatus.INTERRUPTED && !currentSettings.autoResume)
                     ) {
+                        false
+                    } else if (task.isAutomatic &&
+                        (!AutoDownloadPreferences(context).enabled ||
+                            !isWifiConnected(context) || !isDeviceCharging(context))
+                    ) {
+                        taskDao.updateState(
+                            task.sourceId,
+                            task.remoteId,
+                            DownloadTaskStatus.QUEUED,
+                            latestTask.bytesDownloaded,
+                            latestTask.totalBytes ?: latestTask.expectedSizeBytes,
+                            "دانلود خودکار منتظر Wi-Fi و اتصال شارژر است.",
+                            null,
+                            System.currentTimeMillis(),
+                        )
                         false
                     } else if (currentSettings.wifiOnly &&
                         (!networkMonitorReady || !isWifiConnected(context))
@@ -191,8 +208,9 @@ class DownloadQueueWorker(
                 },
                 hasRetryablePending = { settings ->
                     taskDao.getAll().any { task ->
-                        task.status == DownloadTaskStatus.QUEUED ||
-                            (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED)
+                        (!task.isAutomatic || AutoDownloadPreferences(context).enabled) &&
+                            (task.status == DownloadTaskStatus.QUEUED ||
+                                (settings.autoResume && task.status == DownloadTaskStatus.INTERRUPTED))
                     }
                 },
                 onSettingsChanged = { settings, active ->
@@ -223,6 +241,11 @@ class DownloadQueueWorker(
         } finally {
             runCatching { connectivityManager.unregisterNetworkCallback(networkCallback) }
         }
+    }
+
+    private fun isDeviceCharging(context: Context): Boolean {
+        val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        return batteryManager.isCharging
     }
 
     private fun isWifiConnected(context: Context): Boolean {
