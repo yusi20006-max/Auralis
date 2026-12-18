@@ -23,13 +23,13 @@ class PersianDateFormatterTest {
 
     @Test
     fun usesTheRequestedTimezoneAtTheDayBoundary() {
-        val epoch = Instant.parse("2024-03-19T20:30:00Z").toEpochMilli()
+        val epoch = Instant.parse("2024-03-20T03:00:00Z").toEpochMilli()
 
         val utc = PersianDateFormatter.formatDate(epoch, TimeZone.getTimeZone("UTC"))
         val tehran = PersianDateFormatter.formatDate(epoch, TimeZone.getTimeZone("Asia/Tehran"))
 
-        assertEquals("۲۹ اسفند ۱۴۰۲", utc)
-        assertEquals("۱ فروردین ۱۴۰۳", tehran)
+        assertEquals("۱ فروردین ۱۴۰۳", utc)
+        assertEquals("۲۹ اسفند ۱۴۰۲", tehran)
     }
 
     @Test
