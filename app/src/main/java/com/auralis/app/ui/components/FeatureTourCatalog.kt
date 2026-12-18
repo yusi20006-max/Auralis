@@ -8,8 +8,9 @@ object FeatureTourCatalog {
     const val SETTINGS = "settings"
     const val PLAYER = "player"
     const val SUBSCRIPTIONS = "subscriptions"
+    const val PODCAST_DETAIL = "podcast_detail"
 
-    val screenKeys = listOf(LIBRARY, EXPLORE, PROFILE, DOWNLOADS, SETTINGS, PLAYER, SUBSCRIPTIONS)
+    val screenKeys = listOf(LIBRARY, EXPLORE, PROFILE, DOWNLOADS, SETTINGS, PLAYER, SUBSCRIPTIONS, PODCAST_DETAIL)
 
     fun steps(screen: String): List<FeatureTourStep> = when (screen) {
         LIBRARY -> listOf(
@@ -20,6 +21,8 @@ object FeatureTourCatalog {
         EXPLORE -> listOf(
             FeatureTourStep("explore_categories", "کشف محتوا", "از دسته‌بندی‌ها و مجموعه‌ها برای پیدا کردن پادکست‌های تازه استفاده کن."),
             FeatureTourStep("explore_subscriptions", "اشتراک پادکست", "برای افزودن پادکست‌های دلخواهت، بخش اشتراک‌ها را باز کن."),
+        )
+        PODCAST_DETAIL -> listOf(
             FeatureTourStep("explore_episode_actions", "مدیریت قسمت‌ها", "از گزینه‌های هر قسمت برای پخش، دانلود یا افزودن آن به کتابخانه و صف استفاده کن."),
         )
         PROFILE -> listOf(
