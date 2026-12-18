@@ -334,10 +334,12 @@ class PlaybackService : MediaLibraryService() {
                         )
                 }
                 persistPlaybackQueue(player)
+                PlaybackWidgetProvider.requestUpdate(this@PlaybackService)
             }
 
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
                 persistPlaybackQueue(player)
+                PlaybackWidgetProvider.requestUpdate(this@PlaybackService)
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -351,6 +353,7 @@ class PlaybackService : MediaLibraryService() {
                 // playlist compact by dropping already-played entries after a real transition.
                 trimPlayedItems(player)
                 persistPlaybackQueue(player)
+                PlaybackWidgetProvider.requestUpdate(this@PlaybackService)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -366,6 +369,7 @@ class PlaybackService : MediaLibraryService() {
                         positionJournal.force(currentEpisodeId(player), player.currentPosition),
                     )
                 }
+                PlaybackWidgetProvider.requestUpdate(this@PlaybackService)
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -389,6 +393,7 @@ class PlaybackService : MediaLibraryService() {
             .build()
         restorePersistedQueueOnServiceStart(player)
         mainHandler.postDelayed(positionCheckpoint, POSITION_CHECKPOINT_TICK_MS)
+        PlaybackWidgetProvider.requestUpdate(this)
     }
 
     private fun currentEpisodeId(player: Player): String? =
