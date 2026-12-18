@@ -21,6 +21,11 @@ import com.auralis.app.data.Episode
 import com.auralis.app.data.backup.BackupRestoreMode
 import com.auralis.app.data.backup.BackupRestorePreview
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.localizedEpisodeCount
+import com.auralis.app.ui.format.localizedChapterListCount
+import com.auralis.app.ui.format.localizedQueueTitleCount
+import com.auralis.app.ui.format.localizedQueuedEpisodeCount
+import com.auralis.app.ui.format.localizedAutoDeleteCandidateCount
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -231,7 +236,7 @@ fun SettingsScreen(
                     }
                 }
                 AuralisText(
-                    text = PersianDateFormatter.run { "پیش‌نمایش: $autoDeleteCandidateCount دانلود واجد شرایط حذف هستند.".toPersianDigits() },
+                    text = localizedAutoDeleteCandidateCount(autoDeleteCandidateCount),
                     color = AuralisColors.PrimaryBlue,
                     fontSize = AuralisTypeScale.Caption,
                 )
