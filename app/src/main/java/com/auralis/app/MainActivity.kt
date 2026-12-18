@@ -70,6 +70,8 @@ import com.auralis.app.data.backup.LibraryBackupDocument
 import com.auralis.app.data.backup.LibraryBackupRepository
 import com.auralis.app.playback.PlaybackAccessPolicy
 import com.auralis.app.playback.PlaybackErrorMapper
+import com.auralis.app.playback.SleepTimerState
+import com.auralis.app.playback.SleepTimerStateStore
 import com.auralis.app.ui.components.AuralisErrorBanner
 import com.auralis.app.ui.components.AuralisMiniPlayer
 import com.auralis.app.ui.components.ExploreNavIcon
@@ -129,6 +131,8 @@ class MainActivity : ComponentActivity() {
     private var positionMs by mutableStateOf(0L)
     private var durationMs by mutableStateOf(0L)
     private var upcomingEpisodeIds by mutableStateOf<List<String>>(emptyList())
+    private var sleepTimerState by mutableStateOf(SleepTimerState.OFF)
+    private var sleepTimerNowEpochMs by mutableStateOf(System.currentTimeMillis())
 
     private var currentDestination by mutableStateOf(AuralisDestination.Library)
     private var showNowPlaying by mutableStateOf(false)
@@ -273,6 +277,33 @@ class MainActivity : ComponentActivity() {
                 }
             }.onFailure {
                 Toast.makeText(this, "ارتباط با سرویس پخش برقرار نشد.", Toast.LENGTH_SHORT).show()
+            }
+        }, mainExecutor)
+    }
+
+    private fun sendSleepTimerCommand(action: String, durationMs: Long? = null) {
+        val connected = controller
+        if (connected == null) {
+            Toast.makeText(this, "ارتباط با سرویس پخش برقرار نیست.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val args = android.os.Bundle().apply {
+            durationMs?.let { putLong(PlaybackService.EXTRA_SLEEP_TIMER_DURATION_MS, it) }
+        }
+        val future = connected.sendCustomCommand(SessionCommand(action, android.os.Bundle.EMPTY), args)
+        future.addListener({
+            try {
+                val result = future.get()
+                if (result.resultCode == androidx.media3.session.SessionResult.RESULT_SUCCESS) {
+                    sleepTimerState = SleepTimerStateStore.read(applicationContext)
+                } else {
+                    Toast.makeText(this, "تغییر تایمر خواب انجام نشد.", Toast.LENGTH_SHORT).show()
+                }
+            } catch (_: ExecutionException) {
+                Toast.makeText(this, "ارتباط با سرویس پخش برقرار نشد.", Toast.LENGTH_SHORT).show()
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                Toast.makeText(this, "فرمان تایمر خواب قطع شد.", Toast.LENGTH_SHORT).show()
             }
         }, mainExecutor)
     }
@@ -484,6 +515,7 @@ class MainActivity : ComponentActivity() {
                 controller = future.get()
                 controller?.let { connected ->
                     isPlaying = connected.isPlaying
+                    sleepTimerState = SleepTimerStateStore.read(applicationContext)
                     hasPlayerError = connected.playerError != null
                     playerState = connected.playbackState
                     playWhenReady = connected.playWhenReady
@@ -561,6 +593,11 @@ class MainActivity : ComponentActivity() {
                             if (c != null && c.isPlaying) {
                                 positionMs = c.currentPosition.coerceAtLeast(0L)
                                 durationMs = c.duration.coerceAtLeast(0L)
+                            }
+                            val storedTimer = SleepTimerStateStore.read(applicationContext)
+                            if (storedTimer != sleepTimerState) sleepTimerState = storedTimer
+                            if (sleepTimerState.mode != SleepTimerState.Mode.OFF) {
+                                sleepTimerNowEpochMs = System.currentTimeMillis()
                             }
                             delay(500)
                         }
@@ -702,6 +739,20 @@ class MainActivity : ComponentActivity() {
                                 },
                                 skipSilenceEnabled = skipSilenceEnabled,
                                 onSkipSilenceChange = { enabled -> applySkipSilence(enabled) },
+                                sleepTimerState = sleepTimerState,
+                                sleepTimerNowEpochMs = sleepTimerNowEpochMs,
+                                onSleepTimerDuration = { durationMs ->
+                                    sendSleepTimerCommand(PlaybackService.COMMAND_START_SLEEP_TIMER, durationMs)
+                                },
+                                onSleepTimerEndOfEpisode = {
+                                    sendSleepTimerCommand(PlaybackService.COMMAND_END_SLEEP_TIMER_AT_EPISODE)
+                                },
+                                onSleepTimerCancel = {
+                                    sendSleepTimerCommand(PlaybackService.COMMAND_CANCEL_SLEEP_TIMER)
+                                },
+                                onSleepTimerExtend = {
+                                    sendSleepTimerCommand(PlaybackService.COMMAND_EXTEND_SLEEP_TIMER)
+                                },
                                 onPlayPause = { togglePlayback() },
                                 onSeek = { seekTo(it) },
                                 onClose = { showNowPlaying = false },

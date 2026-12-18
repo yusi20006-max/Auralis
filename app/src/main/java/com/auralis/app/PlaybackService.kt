@@ -8,6 +8,9 @@ import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
 import com.auralis.app.playback.PlaybackAccessPolicy
 import com.auralis.app.playback.PlaybackPositionJournal
 import com.auralis.app.playback.PlaybackQueueSnapshot
+import com.auralis.app.playback.SleepTimerController
+import com.auralis.app.playback.SleepTimerScheduler
+import com.auralis.app.playback.SleepTimerStateStore
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -76,6 +79,29 @@ class PlaybackService : MediaLibraryService() {
     private val artworkGrants = ConcurrentHashMap<String, MutableSet<Uri>>()
     private val connectedControllerCounts = ConcurrentHashMap<String, AtomicInteger>()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var sleepTimerRunnable: Runnable? = null
+    private val sleepTimerScheduler = object : SleepTimerScheduler {
+        override fun schedule(delayMs: Long, task: () -> Unit) {
+            cancel()
+            Runnable(task).also { runnable ->
+                sleepTimerRunnable = runnable
+                mainHandler.postDelayed(runnable, delayMs)
+            }
+        }
+
+        override fun cancel() {
+            sleepTimerRunnable?.let(mainHandler::removeCallbacks)
+            sleepTimerRunnable = null
+        }
+    }
+    private val sleepTimerController by lazy {
+        SleepTimerController(
+            scheduler = sleepTimerScheduler,
+            nowEpochMs = System::currentTimeMillis,
+            pausePlayback = { exoPlayer?.pause() },
+            onStateChanged = { state -> SleepTimerStateStore.write(this, state) },
+        )
+    }
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var pendingNetworkRecovery: PendingNetworkRecovery? = null
@@ -127,6 +153,10 @@ class PlaybackService : MediaLibraryService() {
                     val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                         .buildUpon()
                         .add(SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle.EMPTY))
+                        .add(SessionCommand(COMMAND_START_SLEEP_TIMER, Bundle.EMPTY))
+                        .add(SessionCommand(COMMAND_END_SLEEP_TIMER_AT_EPISODE, Bundle.EMPTY))
+                        .add(SessionCommand(COMMAND_CANCEL_SLEEP_TIMER, Bundle.EMPTY))
+                        .add(SessionCommand(COMMAND_EXTEND_SLEEP_TIMER, Bundle.EMPTY))
                         .build()
                     MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                         .setAvailableSessionCommands(sessionCommands)
@@ -147,18 +177,48 @@ class PlaybackService : MediaLibraryService() {
             customCommand: SessionCommand,
             args: Bundle,
         ): ListenableFuture<SessionResult> {
-            if (controller.packageName != packageName ||
-                customCommand.customAction != COMMAND_SET_SKIP_SILENCE
-            ) {
+            if (controller.packageName != packageName) {
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
             }
-            val enabled = args.getBoolean(EXTRA_SKIP_SILENCE_ENABLED, true)
             val player = exoPlayer
                 ?: return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
-            player.setSkipSilenceEnabled(enabled)
-            getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
-                .edit().putBoolean(KEY_SKIP_SILENCE_ENABLED, enabled).apply()
-            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            val resultCode = when (customCommand.customAction) {
+                COMMAND_SET_SKIP_SILENCE -> {
+                    val enabled = args.getBoolean(EXTRA_SKIP_SILENCE_ENABLED, true)
+                    player.setSkipSilenceEnabled(enabled)
+                    getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
+                        .edit().putBoolean(KEY_SKIP_SILENCE_ENABLED, enabled).apply()
+                    SessionResult.RESULT_SUCCESS
+                }
+                COMMAND_START_SLEEP_TIMER -> {
+                    val durationMs = args.getLong(EXTRA_SLEEP_TIMER_DURATION_MS, 0L)
+                    if (sleepTimerController.startDuration(durationMs)) {
+                        SessionResult.RESULT_SUCCESS
+                    } else {
+                        SessionResult.RESULT_ERROR_BAD_VALUE
+                    }
+                }
+                COMMAND_END_SLEEP_TIMER_AT_EPISODE ->
+                    if (player.playbackState != Player.STATE_ENDED &&
+                        sleepTimerController.startAtEpisodeEnd(currentEpisodeId(player))
+                    ) {
+                        SessionResult.RESULT_SUCCESS
+                    } else {
+                        SessionResult.RESULT_ERROR_BAD_VALUE
+                    }
+                COMMAND_CANCEL_SLEEP_TIMER -> {
+                    sleepTimerController.cancel()
+                    SessionResult.RESULT_SUCCESS
+                }
+                COMMAND_EXTEND_SLEEP_TIMER ->
+                    if (sleepTimerController.extendDuration()) {
+                        SessionResult.RESULT_SUCCESS
+                    } else {
+                        SessionResult.RESULT_ERROR_BAD_VALUE
+                    }
+                else -> SessionResult.RESULT_ERROR_NOT_SUPPORTED
+            }
+            return Futures.immediateFuture(SessionResult(resultCode))
         }
 
         override fun onPostConnect(
@@ -339,6 +399,7 @@ class PlaybackService : MediaLibraryService() {
             .build()
         exoPlayer = player
         player.repeatMode = Player.REPEAT_MODE_OFF
+        var previousEpisodeId: String? = currentEpisodeId(player)
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 persistPlaybackQueue(player)
@@ -366,6 +427,7 @@ class PlaybackService : MediaLibraryService() {
                 when (playbackState) {
                     Player.STATE_ENDED -> {
                         val completedEpisodeId = currentEpisodeId(player)
+                        sleepTimerController.onPlaybackEnded(completedEpisodeId)
                         persistPositions(positionJournal.ended(completedEpisodeId))
                         completedEpisodeId?.let { id ->
                             serviceScope.launch {
@@ -388,9 +450,16 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                val nextEpisodeId = PlaybackAccessPolicy.decodeEpisodeId(mediaItem?.mediaId)
+                sleepTimerController.onEpisodeTransition(
+                    previousEpisodeId = previousEpisodeId,
+                    nextEpisodeId = nextEpisodeId,
+                    isAutomatic = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO,
+                )
+                previousEpisodeId = nextEpisodeId
                 persistPositions(
                     positionJournal.observe(
-                        PlaybackAccessPolicy.decodeEpisodeId(mediaItem?.mediaId),
+                        nextEpisodeId,
                         player.currentPosition,
                     ),
                 )
@@ -402,6 +471,7 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) sleepTimerController.onPlaybackResumed()
                 playbackQueuePreferences.edit().putBoolean(KEY_IS_PLAYING, isPlaying).apply()
                 if (isPlaying) {
                     currentEpisodeId(player)?.let { id ->
@@ -436,6 +506,7 @@ class PlaybackService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback)
             .setSessionActivity(sessionActivity)
             .build()
+        sleepTimerController.restore(SleepTimerStateStore.read(this))
         restorePersistedQueueOnServiceStart(player)
         mainHandler.postDelayed(positionCheckpoint, POSITION_CHECKPOINT_TICK_MS)
         PlaybackWidgetProvider.requestUpdate(this)
@@ -633,6 +704,7 @@ class PlaybackService : MediaLibraryService() {
         connectivityManager = null
         pendingNetworkRecovery = null
         mainHandler.removeCallbacksAndMessages(null)
+        sleepTimerRunnable = null
         artworkGrants.keys.toList().forEach(::revokeArtworkAccess)
         connectedControllerCounts.clear()
         mediaLibrarySession?.run {
@@ -779,6 +851,11 @@ class PlaybackService : MediaLibraryService() {
     companion object {
         const val COMMAND_SET_SKIP_SILENCE = "com.auralis.app.command.SET_SKIP_SILENCE"
         const val EXTRA_SKIP_SILENCE_ENABLED = "skip_silence_enabled"
+        const val COMMAND_START_SLEEP_TIMER = "com.auralis.app.command.START_SLEEP_TIMER"
+        const val EXTRA_SLEEP_TIMER_DURATION_MS = "sleep_timer_duration_ms"
+        const val COMMAND_END_SLEEP_TIMER_AT_EPISODE = "com.auralis.app.command.END_SLEEP_TIMER_AT_EPISODE"
+        const val COMMAND_CANCEL_SLEEP_TIMER = "com.auralis.app.command.CANCEL_SLEEP_TIMER"
+        const val COMMAND_EXTEND_SLEEP_TIMER = "com.auralis.app.command.EXTEND_SLEEP_TIMER"
         private const val PLAYBACK_PREFERENCES = "auralis_playback"
         private const val KEY_SKIP_SILENCE_ENABLED = "skip_silence_enabled"
 

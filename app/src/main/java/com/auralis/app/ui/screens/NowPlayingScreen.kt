@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Slider
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.auralis.app.data.AudioChapter
 import com.auralis.app.data.Episode
+import com.auralis.app.playback.SleepTimerState
 import com.auralis.app.ui.components.AuralisWaveform
 import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.format.localizedEpisodeCount
@@ -81,6 +83,12 @@ fun NowPlayingScreen(
     onSpeedChange: (Float) -> Unit,
     skipSilenceEnabled: Boolean,
     onSkipSilenceChange: (Boolean) -> Unit,
+    sleepTimerState: SleepTimerState = SleepTimerState.OFF,
+    sleepTimerNowEpochMs: Long = System.currentTimeMillis(),
+    onSleepTimerDuration: (Long) -> Unit = {},
+    onSleepTimerEndOfEpisode: () -> Unit = {},
+    onSleepTimerCancel: () -> Unit = {},
+    onSleepTimerExtend: () -> Unit = {},
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onClose: () -> Unit,
@@ -94,6 +102,7 @@ fun NowPlayingScreen(
 ) {
     var showQueueDialog by remember { mutableStateOf(false) }
     var showChapters by remember { mutableStateOf(false) }
+    var showSleepTimerDialog by remember { mutableStateOf(false) }
     val title = episode?.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان"
     val progress = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f
     val currentChapterIndex = chapters.indexOfLast { it.startMs <= positionMs }
@@ -112,6 +121,69 @@ fun NowPlayingScreen(
             onMove = onQueueMove,
         )
         return
+    }
+
+    if (showSleepTimerDialog) {
+        AlertDialog(
+            onDismissRequest = { showSleepTimerDialog = false },
+            title = { AuralisText("تایمر خواب", color = AuralisColors.TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AuralisText(
+                        "مدت‌دار حتی هنگام مکث ادامه دارد؛ پس از توقف تایمر، پخش خودکار از سر گرفته نمی‌شود.",
+                        color = AuralisColors.TextSecondary,
+                    )
+                    listOf(15L, 30L, 45L, 60L).forEach { minutes ->
+                        TextButton(
+                            onClick = {
+                                showSleepTimerDialog = false
+                                onSleepTimerDuration(minutes * 60_000L)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            AuralisText(PersianDateFormatter.run { "$minutes دقیقه".toPersianDigits() })
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            showSleepTimerDialog = false
+                            onSleepTimerEndOfEpisode()
+                        },
+                        enabled = episode != null,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        AuralisText("در پایان این قسمت")
+                    }
+                    if (sleepTimerState.mode == SleepTimerState.Mode.DURATION) {
+                        TextButton(
+                            onClick = {
+                                showSleepTimerDialog = false
+                                onSleepTimerExtend()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            AuralisText("تمدید ۵ دقیقه")
+                        }
+                    }
+                    if (sleepTimerState.mode != SleepTimerState.Mode.OFF) {
+                        TextButton(
+                            onClick = {
+                                showSleepTimerDialog = false
+                                onSleepTimerCancel()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            AuralisText("لغو تایمر", color = AuralisColors.Error)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSleepTimerDialog = false }) {
+                    AuralisText("بستن", color = AuralisColors.TextSecondary)
+                }
+            },
+        )
     }
 
     Column(
@@ -483,6 +555,40 @@ fun NowPlayingScreen(
                         stateDescription = if (skipSilenceEnabled) "روشن" else "خاموش"
                     },
                 )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(AuralisSpacing.X3))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = AuralisColors.SurfaceElevated,
+            shape = RoundedCornerShape(AuralisCorners.Card),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = AuralisSpacing.X3, vertical = 4.dp),
+            ) {
+                TextButton(
+                    onClick = { showSleepTimerDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "تنظیم تایمر خواب" },
+                ) {
+                    val status = when (sleepTimerState.mode) {
+                        SleepTimerState.Mode.OFF -> "تایمر خواب"
+                        SleepTimerState.Mode.DURATION ->
+                            "توقف پس از ${formatTime(sleepTimerState.remainingMs(sleepTimerNowEpochMs) ?: 0L)}"
+                        SleepTimerState.Mode.END_OF_EPISODE -> "توقف در پایان این قسمت"
+                    }
+                    AuralisText(status, color = AuralisColors.AccentCyan)
+                }
+                if (sleepTimerState.mode == SleepTimerState.Mode.END_OF_EPISODE) {
+                    AuralisText(
+                        "با تغییر دستی قسمت، تایمر لغو می‌شود؛ با رفتن خودکار صف، پخش متوقف می‌شود.",
+                        color = AuralisColors.TextTertiary,
+                        fontSize = AuralisTypeScale.Caption,
+                        modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = 4.dp),
+                    )
+                }
             }
         }
 
