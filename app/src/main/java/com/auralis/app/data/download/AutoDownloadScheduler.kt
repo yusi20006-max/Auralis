@@ -32,11 +32,12 @@ object AutoDownloadScheduler {
             }
             return
         }
+        val preferences = AutoDownloadPreferences(appContext)
         val request = PeriodicWorkRequestBuilder<AutoDownloadWorker>(6, TimeUnit.HOURS)
             .setConstraints(
                 Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.UNMETERED)
-                    .setRequiresCharging(true)
+                    .setRequiredNetworkType(if (preferences.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
+                    .setRequiresCharging(preferences.chargingOnly)
                     .setRequiresBatteryNotLow(true)
                     .build(),
             )
