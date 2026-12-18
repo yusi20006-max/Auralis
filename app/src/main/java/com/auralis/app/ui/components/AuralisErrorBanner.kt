@@ -8,6 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.auralis.app.ui.format.UiTextTranslator
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -26,11 +28,12 @@ fun AuralisErrorBanner(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-) {
+ ) {
+    val context = LocalContext.current
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .semantics { contentDescription = message },
+            .semantics { contentDescription = UiTextTranslator.translate(context, message) },
         color = AuralisColors.Error.copy(alpha = 0.18f),
         shape = RoundedCornerShape(AuralisCorners.Card),
     ) {
