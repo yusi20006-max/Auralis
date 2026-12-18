@@ -30,6 +30,7 @@ import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
 import com.auralis.app.ui.theme.AuralisTypeScale
+import com.auralis.app.ui.theme.AuralisThemeMode
 
 @Composable
 fun SettingsScreen(
@@ -57,10 +58,13 @@ fun SettingsScreen(
     autoDeleteEpisodes: List<Episode> = emptyList(),
     autoDeleteCandidateCount: Int = 0,
     onAutoDeleteExcludeChange: (String, Boolean) -> Unit = { _, _ -> },
+    themeMode: AuralisThemeMode = AuralisThemeMode.SYSTEM,
+    onThemeModeChange: (AuralisThemeMode) -> Unit = {},
+    dynamicColorEnabled: Boolean = false,
+    onDynamicColorChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var notificationsEnabled by remember { mutableStateOf(true) }
-    var darkTheme by remember { mutableStateOf(true) }
     var confirmReplace by remember { mutableStateOf(false) }
     var minimumFreeSpaceMb by remember(downloadSettings.minimumFreeSpaceBytes) {
         mutableStateOf(downloadSettings.minimumFreeSpaceBytes.toFloat() / (1024f * 1024f))
@@ -200,12 +204,33 @@ fun SettingsScreen(
 
         SectionTitle("ظاهر")
         SettingsCard {
-            SettingsToggleRow(
-                title = "تم تیره",
-                subtitle = "Auralis فقط تم تیره پشتیبانی می‌کند",
-                checked = darkTheme,
-                onCheckedChange = { /* locked to dark for MVP */ },
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(AuralisSpacing.X4),
+                verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+            ) {
+                AuralisText("حالت نمایش", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyMedium, fontWeight = FontWeight.SemiBold)
+                listOf(
+                    AuralisThemeMode.SYSTEM to "پیروی از سیستم",
+                    AuralisThemeMode.LIGHT to "روشن",
+                    AuralisThemeMode.DARK to "تیره",
+                ).forEach { (mode, label) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { onThemeModeChange(mode) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = themeMode == mode, onClick = { onThemeModeChange(mode) })
+                        AuralisText(label, color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyMedium)
+                    }
+                }
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    SettingsToggleRow(
+                        title = "رنگ‌های پویا",
+                        subtitle = "استفاده از رنگ‌های سیستم در اجزای Material",
+                        checked = dynamicColorEnabled,
+                        onCheckedChange = onDynamicColorChange,
+                    )
+                }
+            }
         }
 
         SectionTitle("حذف خودکار دانلودهای شنیده‌شده")

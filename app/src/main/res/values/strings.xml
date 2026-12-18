@@ -414,6 +414,12 @@
         <item>✓ فایل آفلاین آماده است</item>
         <item>پیشرفت دانلود </item>
         <item>پیشرفت دانلود $percent</item>
+        <item>حالت نمایش</item>
+        <item>پیروی از سیستم</item>
+        <item>روشن</item>
+        <item>تیره</item>
+        <item>رنگ‌های پویا</item>
+        <item>استفاده از رنگ‌های سیستم در اجزای Material</item>
     </string-array>
 
     <plurals name="episode_count">

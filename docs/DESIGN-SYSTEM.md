@@ -2,7 +2,7 @@
 
 **Status:** Approved visual specification; shared tokens and contract tests implemented  
 **Platform:** Android / Jetpack Compose  
-**Theme:** Dark only  
+**Theme:** Dark Azurite, Light, and System; optional Android Dynamic Color  
 **Product:** Persian-first player for AI-generated podcasts
 
 This document is the implementation reference for Auralis UI. If a screen conflicts with these tokens, update the screen to use the tokens rather than introducing a one-off value.
@@ -32,6 +32,27 @@ This document is the implementation reference for Auralis UI. If a screen confli
 | Success | `#34D399` | Completed downloads and success state |
 | Error | `#F87171` | Errors and destructive feedback |
 | Border Subtle | `#1E293B` | Dividers and low-emphasis outlines |
+
+### Light palette and theme selection
+
+The original Dark Azurite palette above remains the default brand palette when the device is in dark mode. Light mode uses a neutral cool-white canvas with dark ink and accessible blue/violet accents:
+
+| Token | Hex |
+|---|---|
+| Background Deep | `#F6F8FC` |
+| Surface | `#FFFFFF` |
+| Surface Elevated | `#EAF0F8` |
+| Primary Blue | `#2459B8` |
+| Primary Violet | `#6740A5` |
+| Accent Cyan | `#007F8B` |
+| Text Primary | `#172033` |
+| Text Secondary | `#526079` |
+| Text Tertiary | `#69758A` |
+| Success | `#137C55` |
+| Error | `#B3261E` |
+| Border Subtle | `#D8E0EB` |
+
+Users can choose System, Light, or Dark in Settings. The selection is persisted across process restarts. Android 12+ optionally supports Dynamic Color for Material components; the Auralis brand surfaces and custom artwork treatments retain the selected Auralis palette.
 
 The main action gradient runs from Primary Blue to Primary Violet. Reserve glow and gradient treatment for important interactive elements; do not apply them to every card or label. Ensure text and controls remain legible without relying on color alone.
 
