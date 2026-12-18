@@ -407,8 +407,8 @@ class DownloadsScreenTest {
         composeRule.onNodeWithText("2.6 KB").assertExists()
         composeRule.onNodeWithText("کامل: 2.0 KB").assertExists()
         composeRule.onNodeWithText("ناقص: 512 B").assertExists()
-        composeRule.onNodeWithText("1 رکورد تکمیل‌شده فایل متناظر ندارد.").assertExists()
-        composeRule.onNodeWithText("1 فایل ناشناخته (64 B) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.").assertExists()
+        composeRule.onNodeWithText("۱ رکورد تکمیل‌شده فایل متناظر ندارد.").assertExists()
+        composeRule.onNodeWithText("۱ فایل ناشناخته (۶۴ B) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.").assertExists()
     }
 
     private fun task(remoteId: String, status: String, title: String) = DownloadTaskEntity(
