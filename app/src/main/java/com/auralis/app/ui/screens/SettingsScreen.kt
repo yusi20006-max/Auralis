@@ -117,6 +117,7 @@ fun SettingsScreen(
                     fontSize = AuralisTypeScale.Caption,
                 )
                 Slider(
+                    modifier = Modifier.featureTourTarget("settings_speed"),
                     value = playbackSpeed,
                     onValueChange = onSpeedChange,
                     valueRange = 0.5f..2.0f,
