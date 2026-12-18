@@ -1,6 +1,8 @@
 package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
+import com.auralis.app.ui.components.featureTourTarget
+import com.auralis.app.ui.components.featureTourTarget
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -115,6 +117,7 @@ fun SettingsScreen(
                     fontSize = AuralisTypeScale.Caption,
                 )
                 Slider(
+                    modifier = Modifier.featureTourTarget("settings_speed"),
                     value = playbackSpeed,
                     onValueChange = onSpeedChange,
                     valueRange = 0.5f..2.0f,
@@ -133,6 +136,7 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .featureTourTarget("settings_download")
                     .padding(AuralisSpacing.X4),
                 verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
             ) {
@@ -205,7 +209,7 @@ fun SettingsScreen(
         SectionTitle("ظاهر")
         SettingsCard {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(AuralisSpacing.X4),
+                modifier = Modifier.fillMaxWidth().featureTourTarget("settings_theme").padding(AuralisSpacing.X4),
                 verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {
                 AuralisText("حالت نمایش", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyMedium, fontWeight = FontWeight.SemiBold)
@@ -236,7 +240,7 @@ fun SettingsScreen(
         SectionTitle("حذف خودکار دانلودهای شنیده‌شده")
         SettingsCard {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(AuralisSpacing.X4),
+                modifier = Modifier.fillMaxWidth().featureTourTarget("settings_auto_delete").padding(AuralisSpacing.X4),
                 verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {
                 SettingsToggleRow(
@@ -295,6 +299,7 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .featureTourTarget("settings_backup")
                     .padding(AuralisSpacing.X4),
                 verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {

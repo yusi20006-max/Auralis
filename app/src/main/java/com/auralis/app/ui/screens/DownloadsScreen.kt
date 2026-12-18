@@ -1,6 +1,8 @@
 package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
+import com.auralis.app.ui.components.featureTourTarget
+import com.auralis.app.ui.components.featureTourTarget
 
 import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
@@ -171,7 +173,7 @@ fun DownloadsScreen(
 
         item {
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().featureTourTarget("downloads_storage"),
                 colors = CardDefaults.cardColors(containerColor = AuralisColors.SurfaceElevated),
                 shape = RoundedCornerShape(AuralisCorners.Card),
             ) {
@@ -207,7 +209,8 @@ fun DownloadsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalScroll(rememberScrollState())
+                    .featureTourTarget("downloads_filter"),
                 horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {
                 DownloadFilter.values().forEach { filter ->
@@ -224,7 +227,8 @@ fun DownloadsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalScroll(rememberScrollState())
+                    .featureTourTarget("downloads_sort"),
                 horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {
                 DownloadSort.values().forEach { sort ->
@@ -277,6 +281,7 @@ fun DownloadsScreen(
                     onQueue = { episode?.let(onQueueEpisode) },
                     onPlayNext = { episode?.let(onPlayNextEpisode) },
                     onAddToLibrary = { onAddToLibrary(task.identity()) },
+                    modifier = Modifier.featureTourTarget("downloads_task"),
                 )
             }
         }
@@ -321,6 +326,7 @@ private fun DownloadTaskCard(
     onQueue: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToLibrary: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val total = (task.totalBytes ?: task.expectedSizeBytes)?.takeIf { it > 0L }
     val progress = when {
@@ -345,7 +351,7 @@ private fun DownloadTaskCard(
     )
     val isIndeterminate = task.status == DownloadTaskStatus.DOWNLOADING && total == null
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .border(
                 width = 1.dp,

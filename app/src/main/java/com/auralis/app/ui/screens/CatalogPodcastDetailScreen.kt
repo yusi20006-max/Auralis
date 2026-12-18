@@ -1,6 +1,7 @@
 package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
+import com.auralis.app.ui.components.featureTourTarget
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -198,7 +199,7 @@ fun CatalogPodcastDetailScreen(
 
         LazyColumn(
             contentPadding = PaddingValues(bottom = 100.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().featureTourTarget("explore_episode_actions"),
             verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
         ) {
             if (episodes.isEmpty()) {

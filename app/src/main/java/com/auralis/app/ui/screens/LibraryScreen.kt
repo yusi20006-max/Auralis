@@ -1,6 +1,7 @@
 package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
+import com.auralis.app.ui.components.featureTourTarget
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -123,7 +124,7 @@ fun LibraryScreen(
                         contentColor = AuralisColors.TextPrimary,
                     ),
                     shape = RoundedCornerShape(AuralisCorners.Button),
-                    modifier = Modifier.semantics { contentDescription = "افزودن فایل صوتی از حافظه" },
+                    modifier = Modifier.featureTourTarget("library_import").semantics { contentDescription = "افزودن فایل صوتی از حافظه" },
                 ) {
                     AuralisText("افزودن فایل", fontSize = AuralisTypeScale.Caption)
                 }
@@ -147,7 +148,7 @@ fun LibraryScreen(
                 continueListeningEpisodes.forEach { episode ->
                     val progress = if (episode.durationMs > 0L) (episode.lastPositionMs.toFloat() / episode.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
                     val progressPercent = (progress * 100).toInt().toString()
-                    Surface(modifier = Modifier.width(220.dp).clickable { onEpisodeClick(episode) }.semantics {
+                    Surface(modifier = Modifier.width(220.dp).featureTourTarget("library_continue").clickable { onEpisodeClick(episode) }.semantics {
                         contentDescription = "ادامه شنیدن " + episode.title
                         stateDescription = if (episode.durationMs > 0L) (progressPercent + " درصد") else "موقعیت ذخیره‌شده"
                     }, color = AuralisColors.Surface, shape = RoundedCornerShape(AuralisCorners.Card)) {
@@ -170,6 +171,7 @@ fun LibraryScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
+                .featureTourTarget("library_filters")
                 .semantics { contentDescription = "فیلتر کتابخانه" },
             horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
         ) {

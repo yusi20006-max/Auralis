@@ -75,6 +75,8 @@ import com.auralis.app.playback.PlaybackErrorMapper
 import com.auralis.app.playback.SleepTimerState
 import com.auralis.app.playback.SleepTimerStateStore
 import com.auralis.app.ui.components.AuralisErrorBanner
+import com.auralis.app.ui.components.FeatureTourCatalog
+import com.auralis.app.ui.components.FeatureTourHost
 import com.auralis.app.ui.components.AuralisMiniPlayer
 import com.auralis.app.ui.components.ExploreNavIcon
 import com.auralis.app.ui.components.LibraryNavIcon
@@ -745,7 +747,8 @@ class MainActivity : ComponentActivity() {
                             onAbandoned = { finishIntro(IntroPlaybackOutcome.ABORTED) },
                         )
                         showNowPlaying -> {
-                            NowPlayingScreen(
+                            FeatureTourHost(screenKey = FeatureTourCatalog.PLAYER, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PLAYER)) {
+NowPlayingScreen(
                                 episode = currentEpisode,
                                 isPlaying = isPlaying,
                                 positionMs = positionMs,
@@ -783,9 +786,12 @@ class MainActivity : ComponentActivity() {
                                 artworkData = sessionArtworkData,
                                 chapters = currentEpisode?.chapters.orEmpty(),
                             )
+                            }
+
                         }
                         showDownloads -> {
-                            DownloadsScreen(
+                            FeatureTourHost(screenKey = FeatureTourCatalog.DOWNLOADS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.DOWNLOADS)) {
+DownloadsScreen(
                                 tasks = downloadTasks.orEmpty(),
                                 episodes = episodes,
                                 speeds = downloadSpeeds,
@@ -829,6 +835,8 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                             )
+                            }
+
                         }
                         showOpenSourceLicenses -> {
                             OpenSourceLicensesScreen(
@@ -839,7 +847,8 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         showSettings -> {
-                            SettingsScreen(
+                            FeatureTourHost(screenKey = FeatureTourCatalog.SETTINGS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.SETTINGS)) {
+SettingsScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = { mode ->
                                     themeMode = mode
@@ -937,6 +946,8 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                             )
+                            }
+
                         }
                         else -> {
                             Scaffold(
@@ -1005,7 +1016,8 @@ class MainActivity : ComponentActivity() {
                                 Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                                     when (currentDestination) {
                                         AuralisDestination.Library -> {
-                                            LibraryScreen(
+                                            FeatureTourHost(screenKey = FeatureTourCatalog.LIBRARY, steps = FeatureTourCatalog.steps(FeatureTourCatalog.LIBRARY)) {
+LibraryScreen(
                                                 episodes = libraryEpisodes,
                                                 continueListeningEpisodes = continueListeningEpisodes,
                                                 onImportClick = {
@@ -1024,9 +1036,12 @@ class MainActivity : ComponentActivity() {
                                                     libraryRepository.deleteEpisode(episode.id)
                                                 },
                                             )
+                            }
+
                                         }
                                         AuralisDestination.Explore -> {
-                                            ExploreScreen(
+                                            FeatureTourHost(screenKey = FeatureTourCatalog.EXPLORE, steps = FeatureTourCatalog.steps(FeatureTourCatalog.EXPLORE)) {
+ExploreScreen(
                                                 onImportClick = {
                                                     openAudio.launch(arrayOf("audio/*"))
                                                 },
@@ -1106,15 +1121,20 @@ class MainActivity : ComponentActivity() {
                                                     )
                                                 },
                                             )
+                            }
+
                                         }
                                         AuralisDestination.Profile -> {
-                                            ProfileScreen(
+                                            FeatureTourHost(screenKey = FeatureTourCatalog.PROFILE, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PROFILE)) {
+ProfileScreen(
                                                 episodeCount = libraryEpisodes.size,
                                                 versionName = BuildConfig.VERSION_NAME,
                                                 versionCode = BuildConfig.VERSION_CODE,
                                                 onOpenSettings = { showSettings = true },
                                                 onOpenDownloads = { showDownloads = true },
                                             )
+                            }
+
                                         }
                                         else -> { }
                                         }

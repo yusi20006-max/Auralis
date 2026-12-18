@@ -1,6 +1,8 @@
 package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
+import com.auralis.app.ui.components.FeatureTourReplayAction
+import com.auralis.app.ui.components.featureTourTarget
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -110,7 +112,7 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(AuralisSpacing.X3))
 
         ProfileRow(title = "علاقه‌مندی‌ها", subtitle = "به زودی")
-        ProfileRow(title = "دانلودها", subtitle = "مدیریت صف و فایل‌های آفلاین", onClick = onOpenDownloads)
+        ProfileRow(title = "دانلودها", subtitle = "مدیریت صف و فایل‌های آفلاین", onClick = onOpenDownloads, modifier = Modifier.featureTourTarget("profile_downloads"))
         ProfileRow(title = "تاریخچه گوش دادن", subtitle = localizedEpisodeCount(episodeCount))
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
@@ -127,6 +129,7 @@ fun ProfileScreen(
             title = "تنظیمات پخش و ظاهر",
             subtitle = "سرعت، اعلان، تم",
             onClick = onOpenSettings,
+            modifier = Modifier.featureTourTarget("profile_settings"),
         )
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
@@ -140,7 +143,7 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(AuralisSpacing.X3))
 
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().featureTourTarget("profile_about"),
             color = AuralisColors.Surface,
             shape = RoundedCornerShape(AuralisCorners.Card),
         ) {
@@ -163,6 +166,7 @@ fun ProfileScreen(
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.Caption,
                 )
+                FeatureTourReplayAction()
                 AuralisText(
                     text = "هویت منبع‌آگاه · دانلود خصوصی · پخش offline-first",
                     color = AuralisColors.TextTertiary,
@@ -210,9 +214,10 @@ private fun ProfileRow(
     title: String,
     subtitle: String,
     onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(bottom = AuralisSpacing.X2),
         color = AuralisColors.Surface,

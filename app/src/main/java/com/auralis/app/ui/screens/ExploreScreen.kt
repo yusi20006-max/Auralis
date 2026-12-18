@@ -1,6 +1,10 @@
 package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
+import com.auralis.app.ui.components.FeatureTourCatalog
+import com.auralis.app.ui.components.FeatureTourIsHosted
+import com.auralis.app.ui.components.FeatureTourHost
+import com.auralis.app.ui.components.featureTourTarget
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -122,18 +126,24 @@ fun ExploreScreen(
         }
     }
 
+    val nestedToursEnabled = FeatureTourIsHosted()
+
     if (showingFeedSubscriptions && feedSubscriptionRepository != null) {
-        FeedSubscriptionsScreen(
+        FeatureTourHost(screenKey = FeatureTourCatalog.SUBSCRIPTIONS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.SUBSCRIPTIONS), enabled = nestedToursEnabled) {
+FeedSubscriptionsScreen(
             repository = feedSubscriptionRepository,
             onBack = { showingFeedSubscriptions = false },
             onPlayEpisode = onPlayFeedEpisode,
             onDownloadEpisode = onDownloadFeedEpisode,
         )
+        }
+
         return
     }
 
     val podcast = selectedPodcast
     if (podcast != null) {
+        FeatureTourHost(screenKey = FeatureTourCatalog.PODCAST_DETAIL, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PODCAST_DETAIL), enabled = nestedToursEnabled) {
         CatalogPodcastDetailScreen(
             podcast = podcast,
             catalogRepository = catalogRepository,
@@ -155,6 +165,7 @@ fun ExploreScreen(
             onCancelDownload = { episode -> onCancelDownload(podcast, episode) },
             modifier = modifier,
         )
+        }
         return
     }
 
@@ -188,7 +199,7 @@ fun ExploreScreen(
                     onClick = { showingFeedSubscriptions = true },
                     color = AuralisColors.Surface,
                     shape = RoundedCornerShape(AuralisCorners.Card),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = AuralisSpacing.X2),
+                    modifier = Modifier.fillMaxWidth().featureTourTarget("explore_subscriptions").padding(bottom = AuralisSpacing.X2),
                 ) {
                     Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
                         AuralisText("اشتراک‌های RSS و Atom", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold)
@@ -205,7 +216,7 @@ fun ExploreScreen(
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleMediumMin,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(vertical = AuralisSpacing.X2),
+                    modifier = Modifier.featureTourTarget("explore_categories").padding(vertical = AuralisSpacing.X2),
                 )
             }
             if (categories.isEmpty()) {
