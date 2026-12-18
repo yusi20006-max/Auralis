@@ -1,5 +1,7 @@
 package com.auralis.app.ui.screens
 
+import com.auralis.app.ui.components.AuralisText
+
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.auralis.app.data.Episode
@@ -41,6 +44,7 @@ import com.auralis.app.data.rss.OpmlFeed
 import com.auralis.app.data.rss.OpmlImportEntry
 import com.auralis.app.data.rss.OpmlImportStatus
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.LocalizedDateFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -131,17 +135,17 @@ fun FeedSubscriptionsScreen(
     ) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("اشتراک‌های پادکست")
-                TextButton(onClick = onBack) { Text("بازگشت") }
+                AuralisText("اشتراک‌های پادکست")
+                TextButton(onClick = onBack) { AuralisText("بازگشت") }
             }
         }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("دانلود خودکار اپیزودهای جدید")
-                    Text("به‌صورت پیش‌فرض خاموش است. فقط Feedهای انتخاب‌شده، با Wi-Fi و هنگام اتصال شارژر بررسی می‌شوند.")
+                    AuralisText("دانلود خودکار اپیزودهای جدید")
+                    AuralisText("به‌صورت پیش‌فرض خاموش است. فقط Feedهای انتخاب‌شده، با Wi-Fi و هنگام اتصال شارژر بررسی می‌شوند.")
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(if (autoDownloadsEnabled) "فعال" else "خاموش")
+                        AuralisText(if (autoDownloadsEnabled) "فعال" else "خاموش")
                         Checkbox(checked = autoDownloadsEnabled, onCheckedChange = { enabled ->
                             autoDownloadsEnabled = enabled
                             autoPreferences.setEnabled(enabled)
@@ -150,7 +154,7 @@ fun FeedSubscriptionsScreen(
                         })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("فقط Wi-Fi")
+                        AuralisText("فقط Wi-Fi")
                         Checkbox(checked = autoWifiOnly, onCheckedChange = {
                             autoWifiOnly = it
                             autoPreferences.setWifiOnly(it)
@@ -158,22 +162,22 @@ fun FeedSubscriptionsScreen(
                         })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("فقط هنگام اتصال شارژر")
+                        AuralisText("فقط هنگام اتصال شارژر")
                         Checkbox(checked = autoChargingOnly, onCheckedChange = {
                             autoChargingOnly = it
                             autoPreferences.setChargingOnly(it)
                             if (autoDownloadsEnabled) AutoDownloadScheduler.update(context)
                         })
                     }
-                    Text(PersianDateFormatter.run { "حداکثر اپیزود در هر بررسی: ${maxAutoEpisodes.toInt()}".toPersianDigits() })
+                    AuralisText(PersianDateFormatter.run { "حداکثر اپیزود در هر بررسی: ${maxAutoEpisodes.toInt()}".toPersianDigits() })
                     Slider(value = maxAutoEpisodes, onValueChange = { maxAutoEpisodes = it },
                         onValueChangeFinished = { autoPreferences.setMaxEpisodesPerRun(maxAutoEpisodes.toInt()) },
                         valueRange = 1f..20f, steps = 18)
-                    Text(PersianDateFormatter.run { "حداکثر صف خودکار: ${maxAutoQueue.toInt()} اپیزود".toPersianDigits() })
+                    AuralisText(PersianDateFormatter.run { "حداکثر صف خودکار: ${maxAutoQueue.toInt()} اپیزود".toPersianDigits() })
                     Slider(value = maxAutoQueue, onValueChange = { maxAutoQueue = it },
                         onValueChangeFinished = { autoPreferences.setMaxQueuedEpisodes(maxAutoQueue.toInt()) },
                         valueRange = 1f..50f, steps = 48)
-                    Text("سقف فضای تخمینی: ${maxAutoStorageGb} گیگابایت")
+                    AuralisText("سقف فضای تخمینی: ${maxAutoStorageGb} گیگابایت")
                     Slider(value = maxAutoStorageGb, onValueChange = { maxAutoStorageGb = it },
                         onValueChangeFinished = { autoPreferences.setMaxStorageBytes((maxAutoStorageGb * 1024f * 1024f * 1024f).toLong()) },
                         valueRange = 0.125f..10f)
@@ -185,8 +189,8 @@ fun FeedSubscriptionsScreen(
                 value = url,
                 onValueChange = { url = it; message = null },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("نشانی RSS یا Atom") },
-                placeholder = { Text("https://example.com/feed.xml") },
+                label = { AuralisText("نشانی RSS یا Atom") },
+                placeholder = { AuralisText("https://example.com/feed.xml") },
                 singleLine = true,
             )
             Button(
@@ -207,18 +211,18 @@ fun FeedSubscriptionsScreen(
                 },
                 enabled = !busy && url.isNotBlank(),
                 modifier = Modifier.padding(top = 8.dp),
-            ) { Text(if (busy) "در حال بررسی…" else "افزودن اشتراک") }
+            ) { AuralisText(if (busy) "در حال بررسی…" else "افزودن اشتراک") }
         }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("انتقال اشتراک‌ها با OPML")
-                    Text("فایل را وارد کنید تا پیش از افزودن، فهرست و وضعیت Feedها را بررسی کنید.")
+                    AuralisText("انتقال اشتراک‌ها با OPML")
+                    AuralisText("فایل را وارد کنید تا پیش از افزودن، فهرست و وضعیت Feedها را بررسی کنید.")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { importLauncher.launch(arrayOf("*/*")) },
                             enabled = !busy,
-                        ) { Text("وارد کردن OPML") }
+                        ) { AuralisText("وارد کردن OPML") }
                         Button(
                             onClick = {
                                 if (selectedFeeds.isNotEmpty()) {
@@ -233,7 +237,7 @@ fun FeedSubscriptionsScreen(
                                 }
                             },
                             enabled = !busy && selectedFeeds.isNotEmpty(),
-                        ) { Text(PersianDateFormatter.run { "خروجی OPML (${selectedFeeds.size})".toPersianDigits() }) }
+                        ) { AuralisText(PersianDateFormatter.run { "خروجی OPML (${selectedFeeds.size})".toPersianDigits() }) }
                     }
                     if (feeds.isNotEmpty()) {
                         TextButton(
@@ -245,7 +249,7 @@ fun FeedSubscriptionsScreen(
                                 }
                             },
                         ) {
-                            Text(if (selectedFeedIds.size == feeds.size) "لغو انتخاب همه" else "انتخاب همه برای خروجی")
+                            AuralisText(if (selectedFeedIds.size == feeds.size) "لغو انتخاب همه" else "انتخاب همه برای خروجی")
                         }
                     }
                 }
@@ -259,9 +263,9 @@ fun FeedSubscriptionsScreen(
                 val invalidCount = preview.count { it.status == OpmlImportStatus.INVALID }
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("پیش‌نمایش فایل OPML")
-                        Text(PersianDateFormatter.run { "قابل افزودن: $validCount | تکراری: $duplicateCount | نامعتبر: $invalidCount".toPersianDigits() })
-                        Text(PersianDateFormatter.run { "قالب پشتیبانی‌نشده: $unsupportedOutlineCount".toPersianDigits() })
+                        AuralisText("پیش‌نمایش فایل OPML")
+                        AuralisText(PersianDateFormatter.run { "قابل افزودن: $validCount | تکراری: $duplicateCount | نامعتبر: $invalidCount".toPersianDigits() })
+                        AuralisText(PersianDateFormatter.run { "قالب پشتیبانی‌نشده: $unsupportedOutlineCount".toPersianDigits() })
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = {
                                 selectedImportUrls = if (selectedImportUrls.size == validCount) {
@@ -270,11 +274,11 @@ fun FeedSubscriptionsScreen(
                                     preview.filter { it.status == OpmlImportStatus.VALID }
                                         .mapNotNull { it.normalizedUrl }.toSet()
                                 }
-                            }) { Text("انتخاب Feedهای معتبر") }
+                            }) { AuralisText("انتخاب Feedهای معتبر") }
                             TextButton(onClick = {
                                 importPreview = null
                                 selectedImportUrls = emptySet()
-                            }) { Text("بستن پیش‌نمایش") }
+                            }) { AuralisText("بستن پیش‌نمایش") }
                         }
                         Button(
                             onClick = {
@@ -308,7 +312,7 @@ fun FeedSubscriptionsScreen(
                                 }
                             },
                             enabled = !busy && selectedImportUrls.isNotEmpty(),
-                        ) { Text(if (busy) "در حال افزودن…" else "افزودن Feedهای انتخاب‌شده") }
+                        ) { AuralisText(if (busy) "در حال افزودن…" else "افزودن Feedهای انتخاب‌شده") }
                     }
                 }
             }
@@ -326,7 +330,7 @@ fun FeedSubscriptionsScreen(
             }
         }
         if (feeds.isEmpty()) {
-            item { Text("هنوز اشتراکی اضافه نشده است.") }
+            item { AuralisText("هنوز اشتراکی اضافه نشده است.") }
         } else {
             items(feeds, key = { it.id }) { feed ->
                 FeedCard(
@@ -357,7 +361,7 @@ fun FeedSubscriptionsScreen(
                 )
             }
         }
-        if (message != null) item { Text(message.orEmpty()) }
+        if (message != null) item { AuralisText(message.orEmpty()) }
     }
 }
 
@@ -375,9 +379,9 @@ private fun OpmlPreviewRow(
                 enabled = entry.status == OpmlImportStatus.VALID,
             )
             Column(Modifier.weight(1f)) {
-                Text(entry.title)
-                Text(entry.url)
-                Text(
+                AuralisText(entry.title)
+                AuralisText(entry.url)
+                AuralisText(
                     when (entry.status) {
                         OpmlImportStatus.VALID -> "قابل افزودن"
                         OpmlImportStatus.DUPLICATE -> entry.reason ?: "تکراری"
@@ -408,19 +412,19 @@ private fun FeedCard(
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
-                    Text(feed.title)
-                    Text(feed.url)
+                    AuralisText(feed.title)
+                    AuralisText(feed.url)
                 }
                 Checkbox(checked = selected, onCheckedChange = onSelectedChange)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("دانلود خودکار اپیزودهای جدید")
+                AuralisText("دانلود خودکار اپیزودهای جدید")
                 Checkbox(checked = autoSelected, onCheckedChange = onAutoSelectionChange)
             }
-            PersianDateFormatter.formatDate(feed.lastFetchedAt)?.let { fetchedDate ->
-                Text("آخرین بررسی: $fetchedDate")
+            LocalizedDateFormatter.formatDate(feed.lastFetchedAt, LocalConfiguration.current.locales[0])?.let { fetchedDate ->
+                AuralisText("آخرین بررسی: $fetchedDate")
             }
-            if (feed.description.isNotBlank()) Text(feed.description)
+            if (feed.description.isNotBlank()) AuralisText(feed.description)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = {
                     scope.launch {
@@ -428,22 +432,22 @@ private fun FeedCard(
                         status = runCatching { repository.refresh(feed.id); "به‌روز شد." }
                             .getOrElse { it.message ?: "به‌روزرسانی ناموفق بود." }
                     }
-                }) { Text("به‌روزرسانی") }
+                }) { AuralisText("به‌روزرسانی") }
                 TextButton(onClick = {
                     scope.launch {
                         repository.removeSubscription(feed.id)
                         onRemove()
                     }
-                }) { Text("حذف اشتراک") }
+                }) { AuralisText("حذف اشتراک") }
             }
-            status?.let { Text(it) }
+            status?.let { AuralisText(it) }
             episodes.take(5).forEach { episode ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { onPlayEpisode(episode) }) { Text(episode.title) }
-                    TextButton(onClick = { onDownloadEpisode(episode) }) { Text("دانلود") }
+                    TextButton(onClick = { onPlayEpisode(episode) }) { AuralisText(episode.title) }
+                    TextButton(onClick = { onDownloadEpisode(episode) }) { AuralisText("دانلود") }
                 }
             }
-            if (episodes.isEmpty()) Text("قسمتی برای نمایش وجود ندارد.")
+            if (episodes.isEmpty()) AuralisText("قسمتی برای نمایش وجود ندارد.")
         }
     }
 }

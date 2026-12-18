@@ -1,0 +1,448 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Auralis</string>
+    <string name="language_title">App language</string>
+    <string name="language_system">Follow device language</string>
+    <string name="language_persian">فارسی</string>
+    <string name="language_english">English</string>
+    <string name="language_hint">The app restarts to apply the selected language. Your library and downloads remain unchanged.</string>
+    <string-array name="ui_translation_target">
+        <item>Open-source licenses</item>
+        <item>Auto-delete listened downloads</item>
+        <item>Backup and restore</item>
+        <item>Podcast subscriptions</item>
+        <item>RSS and Atom subscriptions</item>
+        <item>Topics</item>
+        <item>Listening history</item>
+        <item>Playback and appearance settings</item>
+        <item>Auto-download new episodes</item>
+        <item>Download storage used</item>
+        <item>No internet connection. Your download queue is saved and will resume when you reconnect.</item>
+        <item>The partial or completed file and its queue entry will be deleted. This episode will remain in your library.</item>
+        <item>Export your library information and settings to a JSON file, or restore a previous backup.</item>
+        <item>Audio files and private downloads are not included in the backup.</item>
+        <item>Private downloads are stored only inside Auralis.</item>
+        <item>Off by default. Only selected feeds are checked on Wi-Fi while charging.</item>
+        <item>Off by default. Only completed downloads managed by Auralis are checked.</item>
+        <item>There are no completed downloads with listening history in this list yet.</item>
+        <item>Choose a topic and browse audio collections.</item>
+        <item>Online access is disabled. Showing available content.</item>
+        <item>Could not refresh the online catalog. Previous content has been kept.</item>
+        <item>Could not load episodes. Try again.</item>
+        <item>No episodes have been added to this podcast yet.</item>
+        <item>Add local files or download privately from Explore.</item>
+        <item>Add an audio file or folder from your device.</item>
+        <item>You have no private downloads yet.</item>
+        <item>Nothing has been saved yet.</item>
+        <item>You have no downloads yet.</item>
+        <item>No subscriptions have been added yet.</item>
+        <item>There is nothing to show in this section.</item>
+        <item>No collections were found in this category.</item>
+        <item>Checking for catalog updates…</item>
+        <item>Loading downloads…</item>
+        <item>Loading episodes…</item>
+        <item>Could not connect to the playback service.</item>
+        <item>Could not play this episode.</item>
+        <item>Could not play this file.</item>
+        <item>Restore backup</item>
+        <item>Create backup</item>
+        <item>Confirm data replacement</item>
+        <item>Restore preview</item>
+        <item>OPML preview</item>
+        <item>Transfer subscriptions with OPML</item>
+        <item>RSS or Atom feed URL</item>
+        <item>Add subscription</item>
+        <item>Add to library</item>
+        <item>Add to queue</item>
+        <item>Add to end of playback queue</item>
+        <item>Play next</item>
+        <item>Play offline</item>
+        <item>Play online</item>
+        <item>Private download</item>
+        <item>Downloads</item>
+        <item>Concurrent downloads</item>
+        <item>Library</item>
+        <item>My library</item>
+        <item>Explore</item>
+        <item>Profile</item>
+        <item>Settings</item>
+        <item>About</item>
+        <item>Back</item>
+        <item>Delete</item>
+        <item>Cancel</item>
+        <item>Confirm replacement</item>
+        <item>Replace</item>
+        <item>Merge</item>
+        <item>Playback</item>
+        <item>Playback speed</item>
+        <item>Notifications</item>
+        <item>Playback notifications</item>
+        <item>Appearance</item>
+        <item>Dark theme</item>
+        <item>Wi-Fi only</item>
+        <item>Auto-resume</item>
+        <item>Minimum free space</item>
+        <item>Enable auto-delete</item>
+        <item>Retention after playback ends</item>
+        <item>Preview</item>
+        <item>Current chapter</item>
+        <item>Previous chapter</item>
+        <item>Next chapter</item>
+        <item>Chapter list</item>
+        <item>Playback queue</item>
+        <item>Playback queue is empty</item>
+        <item>Now playing</item>
+        <item>Up next</item>
+        <item>Playing</item>
+        <item>Stopped</item>
+        <item>Pause playback</item>
+        <item>Resume playback</item>
+        <item>Unknown duration</item>
+        <item>Playback position</item>
+        <item>My library</item>
+        <item>Favorites</item>
+        <item>Listening history</item>
+        <item>Listening hours</item>
+        <item>Content</item>
+        <item>Auralis listener</item>
+        <item>Offline mode · No account required</item>
+        <item>Manage queue and offline files</item>
+        <item>All</item>
+        <item>Newest</item>
+        <item>Oldest</item>
+        <item>Largest</item>
+        <item>Queued</item>
+        <item>Downloading</item>
+        <item>Connecting</item>
+        <item>Paused</item>
+        <item>Interrupted</item>
+        <item>Failed</item>
+        <item>Completed</item>
+        <item>Error</item>
+        <item>On</item>
+        <item>Off</item>
+        <item>Ready to add</item>
+        <item>Duplicate</item>
+        <item>Invalid</item>
+        <item>In library</item>
+        <item>Offline</item>
+        <item>Published</item>
+        <item>Last checked</item>
+        <item>Last played</item>
+        <item>Added</item>
+        <item>Total size unknown</item>
+        <item>Back to Explore</item>
+        <item>Back to categories</item>
+        <item>Back</item>
+        <item>Import audio file</item>
+        <item>Import OPML</item>
+        <item>Add audio file</item>
+        <item>Add file</item>
+        <item>Add folder</item>
+        <item>From device storage</item>
+        <item>Updating…</item>
+        <item>Refresh</item>
+        <item>Remove subscription</item>
+        <item>Try again</item>
+        <item>Start download</item>
+        <item>Resume download</item>
+        <item>Pause download</item>
+        <item>Retry download</item>
+        <item>Cancel download</item>
+        <item>Increase priority</item>
+        <item>Decrease priority</item>
+        <item>Delete downloaded file</item>
+        <item>Remove from queue</item>
+        <item>Download progress</item>
+        <item>Indeterminate download progress</item>
+        <item>Cover art</item>
+        <item>No cover art is available for this file</item>
+        <item>Backup saved.</item>
+        <item>Could not create the backup.</item>
+        <item>The backup file is invalid.</item>
+        <item>Restore failed.</item>
+        <item>Backup merged successfully.</item>
+        <item>Data replaced and restored.</item>
+        <item>Set to play next.</item>
+        <item>This episode is already in the queue.</item>
+        <item>Added to the end of the playback queue.</item>
+        <item>Updating library membership</item>
+        <item>Saving…</item>
+        <item>Remove from library</item>
+        <item>Removing this subscription keeps the offline file.</item>
+        <item>Offline file is ready</item>
+        <item>Available to stream or download privately</item>
+        <item>Downloading…</item>
+        <item>No episodes have been added to this podcast yet.</item>
+        <item>No local file</item>
+        <item>Choose a topic and browse audio collections.</item>
+        <item>Version </item>
+        <item> episodes</item>
+        <item>Episode</item>
+        <item>Added: </item>
+        <item>Last checked: </item>
+        <item>Last played: </item>
+        <item>Published: </item>
+        <item>All (</item>
+        <item>Downloaded (</item>
+        <item>Local (</item>
+        <item>Minimum free space: </item>
+        <item>Retention after playback ends: </item>
+        <item>Preview: </item>
+        <item>Episodes in file: </item>
+        <item>Subscriptions: </item>
+        <item>Episodes matching this device: </item>
+        <item>Matching subscriptions: </item>
+        <item>New episodes: </item>
+        <item>New subscriptions: </item>
+        <item>Unsupported format: </item>
+        <item>Ready to add: </item>
+        <item>Added: </item>
+        <item>Failed: </item>
+        <item>Complete: </item>
+        <item>Incomplete: </item>
+        <item>Downloaded</item>
+        <item>Untracked file</item>
+        <item>Completed record</item>
+        <item>to prevent accidental deletion.</item>
+        <item>Merge combines the data. Replace overwrites the current collection. Local file links are kept only when an episode ID or source identity matches exactly. Audio files are not restored.</item>
+        <item>Episodes and subscriptions currently on this device but missing from the backup will be deleted. Audio files and private downloads cannot be restored. Continue?</item>
+        <item>Add local files or download privately from Explore.</item>
+        <item>This episode will remain in your library.</item>
+        <item>Offline AI podcast player</item>
+        <item>Offline mode · No account required</item>
+        <item>Coming soon</item>
+        <item>Recently played</item>
+        <item> is ready</item>
+        <item> percent</item>
+        <item>, ${result.skippedByLimitCount} files were skipped because the 200-file limit was reached</item>
+        <item>, some deeper folders were not scanned</item>
+        <item>Subscription added.</item>
+        <item>The bundled OkHttp notice states that publicsuffixes.gz is generated from the Public Suffix List and that the data is licensed under MPL-2.0. This notice applies to the domain list data and does not, by itself, change the license of the OkHttp module.</item>
+        <item>Add </item>
+        <item>Add selected feeds</item>
+        <item>Add a podcast using a feed URL</item>
+        <item>Could not read the selected file.</item>
+        <item>Could not write the file.</item>
+        <item>Select valid feeds</item>
+        <item>Selected</item>
+        <item>Not selected</item>
+        <item>Episode</item>
+        <item>Episodes</item>
+        <item>This section lists license information for software dependencies and third-party resources used by Auralis. The list is based on the Release Runtime audit completed on December 12, 2026.</item>
+        <item>Up</item>
+        <item>Untitled</item>
+        <item>Close</item>
+        <item>Close list</item>
+        <item>Next</item>
+        <item>Added to subscriptions.</item>
+        <item>Updated.</item>
+        <item>Artwork for ${task.podcastName}</item>
+        <item>Cover for ${episode.title}</item>
+        <item>Podcast cover for $title</item>
+        <item>Maximum number of files downloaded at the same time</item>
+        <item>Export OPML (${selectedFeeds.size})</item>
+        <item>Public Suffix List data bundled with OkHttp</item>
+        <item>Download</item>
+        <item>Download </item>
+        <item>Downloaded</item>
+        <item>Nothing to show in this section.</item>
+        <item>Adding…</item>
+        <item>Checking…</item>
+        <item>Category: ${category.title}</item>
+        <item>Go to ${chapter.title}</item>
+        <item>Other</item>
+        <item>Current speed: ${formatSpeedLabel(playbackSpeed)}</item>
+        <item>Speed, notifications, theme</item>
+        <item>Estimated storage cap: ${maxAutoStorageGb} GB</item>
+        <item>Queue +</item>
+        <item>OPML file saved successfully.</item>
+        <item>Import a file to review its feeds and status before adding them.</item>
+        <item>There are no categories to show yet.</item>
+        <item>Only while charging</item>
+        <item>Vazirmatn font</item>
+        <item>The APK includes the pinned Vazirmatn 33.003 font in Regular, Medium, SemiBold, and Bold weights. The full OFL-1.1 license text and author list are bundled with the app. Authors: Vazirmatn Project Authors.</item>
+        <item>Collections</item>
+        <item>View source and license</item>
+        <item>You have not reached the first chapter yet.</item>
+        <item>Runtime dependencies</item>
+        <item>Import: ${result.imported.size} successful</item>
+        <item>%</item>
+        <item>Down</item>
+        <item>Controls from notifications and the lock screen</item>
+        <item>Forward 15 seconds</item>
+        <item>Back 15 seconds</item>
+        <item>‹ Categories</item>
+        <item>Not enough storage space.</item>
+        <item>The downloaded file could not be verified. Try again.</item>
+        <item>Connection lost. The download remains queued and can resume or restart.</item>
+        <item>Download failed. Check your connection and try again.</item>
+        <item>File is unavailable. It may have been deleted or access revoked. Add it again.</item>
+        <item>No playback source is available for this episode.</item>
+        <item>Downloaded file not found. Try downloading it again.</item>
+        <item>Download source is unknown. A legacy file will not be created automatically.</item>
+        <item>The file URL is empty.</item>
+        <item>Could not delete the downloaded file. Check storage.</item>
+        <item>Audio file</item>
+        <item>Untitled episode</item>
+        <item>Could not open the destination file.</item>
+        <item>Could not open the backup file.</item>
+        <item>The backup file exceeds 10 MB.</item>
+        <item>Playback speed</item>
+        <item>Connecting</item>
+        <item>Import: </item>
+        <item> of </item>
+        <item>The CI report recorded 134 unique module/version coordinates. License metadata for all 134 entries identifies Apache-2.0 or an equivalent label. This report is not an independent legal audit. Six AndroidX LICENSE files were also present in the inspected APK.</item>
+        <item>The complete OFL-1.1 license and Vazirmatn author information are available offline in the APK. Official links provide additional information online. This page does not replace a legal review of the final release.</item>
+        <item>Select all for export</item>
+        <item>Clear selection</item>
+        <item>Maximum episodes per refresh: </item>
+        <item>The download server temporarily refused the request (HTTP </item>
+        <item>The download server temporarily refused the request. Try again in about </item>
+        <item> seconds.</item>
+        <item>Selected</item>
+        <item>Not selected</item>
+        <item>Image of </item>
+        <item>Cover for </item>
+        <item>Category: </item>
+        <item>Go to </item>
+        <item>Current speed: </item>
+        <item>Updating library membership: </item>
+        <item>Remove from library: </item>
+        <item>Cancel download: </item>
+        <item>Retry download: </item>
+        <item>Play offline: </item>
+        <item>Play online: </item>
+        <item>Private download: </item>
+        <item>Play </item>
+        <item>Status: </item>
+        <item>Show playback queue, </item>
+        <item>Maximum automatic queue: </item>
+        <item>The file URL is empty.</item>
+        <item>No playback source is available for this episode.</item>
+        <item>Play offline: $episodeTitle</item>
+        <item>Play online: $episodeTitle</item>
+        <item>Private download: $episodeTitle</item>
+        <item>Cancel download: $episodeTitle</item>
+        <item>Retry download: $episodeTitle</item>
+        <item>Updating library membership: $episodeTitle</item>
+        <item>Remove $episodeTitle from library</item>
+        <item>Remove subscription: $episodeTitle</item>
+        <item>Offline file for $episodeTitle is ready</item>
+        <item>Artwork for $podcastName</item>
+        <item>Cover for $episodeTitle</item>
+        <item>Category: $categoryTitle</item>
+        <item>Go to $chapterTitle</item>
+        <item>Current speed: $speed</item>
+        <item>Status: $status</item>
+        <item>Show playback queue, $count upcoming episodes</item>
+        <item>Import: $count successful</item>
+        <item>Added: $added | Failed: $failed</item>
+        <item>Ready to add: $valid | Duplicates: $duplicates | Invalid: $invalid</item>
+        <item>Download $percent%</item>
+        <item> from library</item>
+        <item> to library</item>
+        <item>${bytes} downloaded</item>
+        <item>${position} of ${duration}</item>
+        <item>${count} completed records have no matching file.</item>
+        <item>${count} untracked files (${size}) were found and retained to prevent accidental deletion.</item>
+        <item>. Downloading</item>
+        <item>. In library</item>
+        <item>. Offline file is ready</item>
+        <item>. Available to stream or download privately</item>
+        <item>. Hold to remove</item>
+        <item>Auralis supports dark theme only</item>
+        <item>, ${count} failed</item>
+        <item>Last checked: $date</item>
+        <item>Last played: $date</item>
+        <item>Save an episode from Explore using “Private download”. The file is not visible in the phone\'s file manager.</item>
+        <item>Subscriptions: ${count}</item>
+        <item>New subscriptions: ${count}</item>
+        <item>Matching subscriptions: ${count}</item>
+        <item>Add ${episode.title} to the end of the playback queue</item>
+        <item>Could not add the subscription.</item>
+        <item>Add audio file from storage</item>
+        <item>Add audio folder from storage</item>
+        <item>Added: $date</item>
+        <item>Published: $date</item>
+        <item>New episodes: ${count}</item>
+        <item>Episodes in file: ${count}</item>
+        <item>Episodes matching this device: ${count}</item>
+        <item>When enabled, this episode is always kept.</item>
+        <item>Excluded from auto-delete to keep it.</item>
+        <item>Close player</item>
+        <item>Close preview</item>
+        <item>Refresh failed.</item>
+        <item>Could not update library membership. Try again.</item>
+        <item>Minimum free space: ${space}</item>
+        <item>Maximum episodes per refresh: ${count}</item>
+        <item>Maximum automatic queue: ${count} episodes</item>
+        <item>Remove from download queue?</item>
+        <item>Remove from library?</item>
+        <item>Delete downloaded file?</item>
+        <item>Could not read the OPML file.</item>
+        <item>Downloaded (${count})</item>
+        <item>When disabled, mobile data is allowed and may incur charges.</item>
+        <item>Could not save the OPML file.</item>
+        <item>Could not create the OPML file.</item>
+        <item>Playback speed: ${speed}</item>
+        <item>Start playback</item>
+        <item>Membership for “${target.title}” will be removed. Any private download will be kept.</item>
+        <item>Offline file </item>
+        <item>Add a local file or download privately from Explore.</item>
+        <item>Library filter</item>
+        <item>Unsupported format: $count</item>
+        <item>Episode ${number}</item>
+        <item>No episodes to display.</item>
+        <item>No episode is playing</item>
+        <item>Local (${count})</item>
+        <item>Retention after playback ends: $days days</item>
+        <item>At least this much free space is required to start a download.</item>
+        <item>Incomplete: ${size}</item>
+        <item>Version $versionName · build $versionCode</item>
+        <item>Hold to remove</item>
+        <item>All (${count})</item>
+        <item>Source-aware identity · Private downloads · Offline-first playback</item>
+        <item>Play ${queued.title}</item>
+        <item>Play ${episode.title} next</item>
+        <item>Resume paused downloads when the network returns</item>
+        <item>Preview is ready; no subscriptions have been added yet.</item>
+        <item>Complete: ${size}</item>
+        <item>↓ Private download</item>
+        <item>▶ Play offline</item>
+        <item>▶ Play online</item>
+        <item>✓ Offline file ready</item>
+        <item>Download progress </item>
+        <item>Download progress: $percent</item>
+    </string-array>
+
+    <plurals name="episode_count">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="chapter_count">
+        <item quantity="one">%d chapter</item>
+        <item quantity="other">%d chapters</item>
+    </plurals>
+    <plurals name="download_count">
+        <item quantity="one">%d download</item>
+        <item quantity="other">%d downloads</item>
+    </plurals>
+    <plurals name="auto_delete_candidate_count">
+        <item quantity="one">%d download is eligible for deletion.</item>
+        <item quantity="other">%d downloads are eligible for deletion.</item>
+    </plurals>
+
+    <plurals name="chapter_list_count">
+        <item quantity="one">Chapter list (%d)</item>
+        <item quantity="other">Chapter list (%d)</item>
+    </plurals>
+    <plurals name="queue_title_count">
+        <item quantity="one">Playback queue (%d)</item>
+        <item quantity="other">Playback queue (%d)</item>
+    </plurals>
+    <plurals name="queued_episode_count">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+</resources>

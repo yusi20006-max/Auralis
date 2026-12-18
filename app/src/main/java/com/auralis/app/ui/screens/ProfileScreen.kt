@@ -1,5 +1,7 @@
 package com.auralis.app.ui.screens
 
+import com.auralis.app.ui.components.AuralisText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,6 +18,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.localizedEpisodeCount
+import com.auralis.app.ui.format.localizedChapterListCount
+import com.auralis.app.ui.format.localizedQueueTitleCount
+import com.auralis.app.ui.format.localizedQueuedEpisodeCount
+import com.auralis.app.ui.format.localizedAutoDeleteCandidateCount
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -37,7 +44,7 @@ fun ProfileScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = AuralisSpacing.X4),
     ) {
-        Text(
+        AuralisText(
             text = "پروفایل",
             color = AuralisColors.TextPrimary,
             fontSize = AuralisTypeScale.TitleLargeMax,
@@ -60,7 +67,7 @@ fun ProfileScreen(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                AuralisText(
                     text = "A",
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.HeroMax,
@@ -68,13 +75,13 @@ fun ProfileScreen(
                 )
             }
             Spacer(modifier = Modifier.height(AuralisSpacing.X3))
-            Text(
+            AuralisText(
                 text = "شنونده Auralis",
                 color = AuralisColors.TextPrimary,
                 fontSize = AuralisTypeScale.TitleMediumMax,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(
+            AuralisText(
                 text = "حالت آفلاین · بدون حساب کاربری",
                 color = AuralisColors.TextSecondary,
                 fontSize = AuralisTypeScale.Caption,
@@ -94,7 +101,7 @@ fun ProfileScreen(
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
 
-        Text(
+        AuralisText(
             text = "کتابخانه من",
             color = AuralisColors.TextPrimary,
             fontSize = AuralisTypeScale.BodyLarge,
@@ -104,11 +111,11 @@ fun ProfileScreen(
 
         ProfileRow(title = "علاقه‌مندی‌ها", subtitle = "به زودی")
         ProfileRow(title = "دانلودها", subtitle = "مدیریت صف و فایل‌های آفلاین", onClick = onOpenDownloads)
-        ProfileRow(title = "تاریخچه گوش دادن", subtitle = PersianDateFormatter.run { "$episodeCount قسمت".toPersianDigits() })
+        ProfileRow(title = "تاریخچه گوش دادن", subtitle = localizedEpisodeCount(episodeCount))
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
 
-        Text(
+        AuralisText(
             text = "تنظیمات",
             color = AuralisColors.TextPrimary,
             fontSize = AuralisTypeScale.BodyLarge,
@@ -124,7 +131,7 @@ fun ProfileScreen(
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
 
-        Text(
+        AuralisText(
             text = "درباره",
             color = AuralisColors.TextPrimary,
             fontSize = AuralisTypeScale.BodyLarge,
@@ -138,25 +145,25 @@ fun ProfileScreen(
             shape = RoundedCornerShape(AuralisCorners.Card),
         ) {
             Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
-                Text(
+                AuralisText(
                     text = "Auralis",
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text(
+                AuralisText(
                     text = "نسخه $versionName  ·  build $versionCode",
                     color = AuralisColors.PrimaryBlue,
                     fontSize = AuralisTypeScale.BodyMedium,
                     fontWeight = FontWeight.Medium,
                 )
                 Spacer(modifier = Modifier.height(AuralisSpacing.X2))
-                Text(
+                AuralisText(
                     text = "پخش‌کننده آفلاین پادکست‌های هوش مصنوعی",
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.Caption,
                 )
-                Text(
+                AuralisText(
                     text = "هویت منبع‌آگاه · دانلود خصوصی · پخش offline-first",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
@@ -183,13 +190,13 @@ private fun StatCard(
             modifier = Modifier.padding(AuralisSpacing.X4),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
+            AuralisText(
                 text = value,
                 color = AuralisColors.TextPrimary,
                 fontSize = AuralisTypeScale.TitleMediumMax,
                 fontWeight = FontWeight.Bold,
             )
-            Text(
+            AuralisText(
                 text = label,
                 color = AuralisColors.TextSecondary,
                 fontSize = AuralisTypeScale.Caption,
@@ -224,19 +231,19 @@ private fun ProfileRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column {
-                        Text(
+                        AuralisText(
                             text = title,
                             color = AuralisColors.TextPrimary,
                             fontSize = AuralisTypeScale.BodyMedium,
                             fontWeight = FontWeight.Medium,
                         )
-                        Text(
+                        AuralisText(
                             text = subtitle,
                             color = AuralisColors.TextSecondary,
                             fontSize = AuralisTypeScale.Caption,
                         )
                     }
-                    Text("›", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.TitleMediumMax)
+                    AuralisText("›", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.TitleMediumMax)
                 }
             }
         } else {
@@ -248,13 +255,13 @@ private fun ProfileRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    Text(
+                    AuralisText(
                         text = title,
                         color = AuralisColors.TextPrimary,
                         fontSize = AuralisTypeScale.BodyMedium,
                         fontWeight = FontWeight.Medium,
                     )
-                    Text(
+                    AuralisText(
                         text = subtitle,
                         color = AuralisColors.TextSecondary,
                         fontSize = AuralisTypeScale.Caption,

@@ -1,5 +1,7 @@
 package com.auralis.app.ui.screens
 
+import com.auralis.app.ui.components.AuralisText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +30,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +43,12 @@ import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.localizedEpisodeCount
+import com.auralis.app.ui.format.localizedChapterListCount
+import com.auralis.app.ui.format.localizedQueueTitleCount
+import com.auralis.app.ui.format.localizedQueuedEpisodeCount
+import com.auralis.app.ui.format.localizedAutoDeleteCandidateCount
+import com.auralis.app.ui.format.LocalizedDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -129,7 +138,7 @@ fun CatalogPodcastDetailScreen(
                 onClick = onBack,
                 modifier = Modifier.semantics { contentDescription = "بازگشت به فهرست کاوش" },
             ) {
-                Text("بازگشت", color = AuralisColors.TextSecondary)
+                AuralisText("بازگشت", color = AuralisColors.TextSecondary)
             }
         }
 
@@ -141,14 +150,14 @@ fun CatalogPodcastDetailScreen(
             )
             Spacer(modifier = Modifier.size(AuralisSpacing.X3))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AuralisText(
                     text = podcast.title,
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleMediumMax,
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (podcast.isAiGenerated) {
-                    Text(
+                    AuralisText(
                         text = "AI Generated",
                         color = AuralisColors.AccentCyan,
                         fontSize = AuralisTypeScale.Caption,
@@ -158,20 +167,20 @@ fun CatalogPodcastDetailScreen(
         }
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X3))
-        Text(
+        AuralisText(
             text = podcast.description,
             color = AuralisColors.TextSecondary,
             fontSize = AuralisTypeScale.BodyMedium,
         )
         if (podcast.episodeCount > 0) {
-            Text(
-                text = PersianDateFormatter.run { "${podcast.episodeCount} اپیزود".toPersianDigits() },
+            AuralisText(
+                text = localizedEpisodeCount(podcast.episodeCount),
                 color = AuralisColors.TextTertiary,
                 fontSize = AuralisTypeScale.Caption,
             )
         }
         Spacer(modifier = Modifier.height(AuralisSpacing.X2))
-        Text(
+        AuralisText(
             text = "دانلود خصوصی فقط داخل Auralis ذخیره می‌شود.",
             color = AuralisColors.TextTertiary,
             fontSize = AuralisTypeScale.Caption,
@@ -179,7 +188,7 @@ fun CatalogPodcastDetailScreen(
         Spacer(modifier = Modifier.height(AuralisSpacing.X3))
         CatalogLoadStatus(loadState = loadState, onRetry = retryCatalog)
         Spacer(modifier = Modifier.height(AuralisSpacing.X2))
-        Text(
+        AuralisText(
             text = "اپیزودها",
             color = AuralisColors.TextPrimary,
             fontSize = AuralisTypeScale.TitleMediumMin,
@@ -201,7 +210,7 @@ fun CatalogPodcastDetailScreen(
                             "دریافت اپیزودها ناموفق بود؛ برای تلاش دوباره اقدام کنید."
                         else -> "برای این پادکست هنوز اپیزودی ثبت نشده است."
                     }
-                    Text(
+                    AuralisText(
                         text = emptyMessage,
                         color = AuralisColors.TextSecondary,
                         fontSize = AuralisTypeScale.BodyMedium,
@@ -280,7 +289,7 @@ private fun EpisodeRow(
         shape = RoundedCornerShape(AuralisCorners.Card),
     ) {
         Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
-            Text(
+            AuralisText(
                 text = episode.title,
                 color = AuralisColors.TextPrimary,
                 fontSize = AuralisTypeScale.BodyLarge,
@@ -290,15 +299,15 @@ private fun EpisodeRow(
             )
             if (episode.episodeNumber != null) {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                AuralisText(
                     text = PersianDateFormatter.run { "قسمت ${episode.episodeNumber}".toPersianDigits() },
                     color = AuralisColors.AccentCyan,
                     fontSize = AuralisTypeScale.Caption,
                 )
             }
-            PersianDateFormatter.formatDate(episode.publishedAtEpochMs.takeIf { it > 0L })?.let { publishedDate ->
+            LocalizedDateFormatter.formatDate(episode.publishedAtEpochMs.takeIf { it > 0L }, LocalConfiguration.current.locales[0])?.let { publishedDate ->
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                AuralisText(
                     text = "انتشار: $publishedDate",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
@@ -306,7 +315,7 @@ private fun EpisodeRow(
             }
             if (episode.description.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                AuralisText(
                     text = episode.description,
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.Caption,
@@ -327,7 +336,7 @@ private fun EpisodeRow(
                         color = AuralisColors.PrimaryBlue,
                         trackColor = AuralisColors.SurfaceElevated,
                     )
-                    Text(
+                    AuralisText(
                         text = PersianDateFormatter.run { ("دانلود " + (value * 100).toInt() + "٪").toPersianDigits() },
                         color = AuralisColors.AccentCyan,
                         fontSize = AuralisTypeScale.Caption,
@@ -340,7 +349,7 @@ private fun EpisodeRow(
                         color = AuralisColors.PrimaryBlue,
                         trackColor = AuralisColors.SurfaceElevated,
                     )
-                    Text(
+                    AuralisText(
                         text = "در حال دانلود…",
                         color = AuralisColors.AccentCyan,
                         fontSize = AuralisTypeScale.Caption,
@@ -367,7 +376,7 @@ private fun EpisodeRow(
                             }
                         },
                 ) {
-                    Text(
+                    AuralisText(
                         text = if (isDownloaded) "▶ پخش آفلاین" else "▶ پخش آنلاین",
                         color = if (canPlay) AuralisColors.PrimaryBlue else AuralisColors.TextTertiary,
                         fontWeight = FontWeight.SemiBold,
@@ -386,7 +395,7 @@ private fun EpisodeRow(
                             }
                         },
                 ) {
-                    Text(
+                    AuralisText(
                         text = when {
                             isLibraryActionPending -> "در حال ذخیره…"
                             libraryActionError != null -> "تلاش دوباره"
@@ -410,7 +419,7 @@ private fun EpisodeRow(
                         contentDescription = "افزودن ${episode.title} به انتهای صف پخش"
                     },
                 ) {
-                    Text("افزودن به صف", color = AuralisColors.AccentCyan)
+                    AuralisText("افزودن به صف", color = AuralisColors.AccentCyan)
                 }
                 TextButton(
                     onClick = onPlayNext,
@@ -419,18 +428,18 @@ private fun EpisodeRow(
                         contentDescription = "پخش بعدی ${episode.title}"
                     },
                 ) {
-                    Text("پخش بعدی", color = AuralisColors.PrimaryBlue)
+                    AuralisText("پخش بعدی", color = AuralisColors.PrimaryBlue)
                 }
             }
 
             if (libraryActionError != null) {
-                Text(
+                AuralisText(
                     text = libraryActionError,
                     color = AuralisColors.Error,
                     fontSize = AuralisTypeScale.Caption,
                 )
             } else if (isInLibrary && isDownloaded) {
-                Text(
+                AuralisText(
                     text = "حذف عضویت، فایل آفلاین را حفظ می‌کند.",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
@@ -455,7 +464,7 @@ private fun EpisodeRow(
                         }
                     },
                 ) {
-                    Text(
+                    AuralisText(
                         text = when {
                             isDownloading -> "لغو دانلود"
                             downloadError != null -> "تلاش دوباره"
@@ -471,7 +480,7 @@ private fun EpisodeRow(
                     )
                 }
                 if (downloadError != null) {
-                    Text(
+                    AuralisText(
                         text = downloadError,
                         color = AuralisColors.Error,
                         fontSize = AuralisTypeScale.Caption,

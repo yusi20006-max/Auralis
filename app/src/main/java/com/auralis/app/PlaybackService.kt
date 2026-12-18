@@ -1,5 +1,9 @@
 package com.auralis.app
 
+import android.content.Context
+
+import com.auralis.app.ui.format.UiTextTranslator
+
 import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
 import com.auralis.app.playback.PlaybackAccessPolicy
 import com.auralis.app.playback.PlaybackPositionJournal
@@ -57,6 +61,10 @@ import java.util.concurrent.atomic.AtomicInteger
  * - Task removed from recents: keep service if playWhenReady so audio continues
  */
 class PlaybackService : MediaLibraryService() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrap(newBase))
+    }
 
     private var mediaLibrarySession: MediaLibrarySession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -161,9 +169,9 @@ class PlaybackService : MediaLibraryService() {
                     LIBRARY_ROOT_ID -> {
                         LibraryResult.ofItemList(
                             ImmutableList.of(
-                                folderItem(LIBRARY_FOLDER_ID, "کتابخانه"),
-                                folderItem(DOWNLOADS_FOLDER_ID, "دانلودها"),
-                                folderItem(RECENT_FOLDER_ID, "اخیراً پخش‌شده"),
+                                folderItem(LIBRARY_FOLDER_ID, UiTextTranslator.translate(this@PlaybackService, "کتابخانه")),
+                                folderItem(DOWNLOADS_FOLDER_ID, UiTextTranslator.translate(this@PlaybackService, "دانلودها")),
+                                folderItem(RECENT_FOLDER_ID, UiTextTranslator.translate(this@PlaybackService, "اخیراً پخش‌شده")),
                             ),
                             params,
                         )
@@ -197,11 +205,11 @@ class PlaybackService : MediaLibraryService() {
                 when {
                     mediaId == LIBRARY_ROOT_ID -> LibraryResult.ofItem(rootItem(), null)
                     mediaId == LIBRARY_FOLDER_ID ->
-                        LibraryResult.ofItem(folderItem(LIBRARY_FOLDER_ID, "کتابخانه"), null)
+                        LibraryResult.ofItem(folderItem(LIBRARY_FOLDER_ID, UiTextTranslator.translate(this@PlaybackService, "کتابخانه")), null)
                     mediaId == DOWNLOADS_FOLDER_ID ->
-                        LibraryResult.ofItem(folderItem(DOWNLOADS_FOLDER_ID, "دانلودها"), null)
+                        LibraryResult.ofItem(folderItem(DOWNLOADS_FOLDER_ID, UiTextTranslator.translate(this@PlaybackService, "دانلودها")), null)
                     mediaId == RECENT_FOLDER_ID ->
-                        LibraryResult.ofItem(folderItem(RECENT_FOLDER_ID, "اخیراً پخش‌شده"), null)
+                        LibraryResult.ofItem(folderItem(RECENT_FOLDER_ID, UiTextTranslator.translate(this@PlaybackService, "اخیراً پخش‌شده")), null)
                     else -> {
                         val id = PlaybackAccessPolicy.decodeEpisodeId(mediaId)
                         val entity = id?.let { dao.getById(it) }

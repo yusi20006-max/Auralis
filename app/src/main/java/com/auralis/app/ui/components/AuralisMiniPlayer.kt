@@ -21,6 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.auralis.app.ui.format.UiTextTranslator
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -56,6 +58,7 @@ fun AuralisMiniPlayer(
     artworkUri: Uri? = null,
     artworkData: ByteArray? = null,
 ) {
+    val context = LocalContext.current
     val stateLabel = miniPlayerStateLabel(state)
     val labelColor = if (state == MiniPlayerUiState.ERROR) {
         AuralisColors.Error
@@ -81,7 +84,7 @@ fun AuralisMiniPlayer(
         ) {
             AuralisArtworkContainer(
                 modifier = Modifier.size(AuralisSpacing.Artwork),
-                contentDescription = if (artworkData != null || artworkUri != null) "تصویر جلد" else "جلد تصویری برای این فایل موجود نیست",
+                contentDescription = UiTextTranslator.translate(context, if (artworkData != null || artworkUri != null) "تصویر جلد" else "جلد تصویری برای این فایل موجود نیست"),
             ) {
                 val artworkModel = artworkData ?: artworkUri
                 if (artworkModel != null) {
@@ -92,7 +95,7 @@ fun AuralisMiniPlayer(
                         modifier = Modifier.fillMaxSize(),
                     )
                 } else {
-                    Text(
+                    AuralisText(
                         text = "♪",
                         color = AuralisColors.TextSecondary,
                         style = MaterialTheme.typography.titleMedium,
@@ -104,7 +107,7 @@ fun AuralisMiniPlayer(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(
+                AuralisText(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     color = AuralisColors.TextPrimary,
@@ -122,7 +125,7 @@ fun AuralisMiniPlayer(
                             strokeWidth = 2.dp,
                         )
                     }
-                    Text(
+                    AuralisText(
                         text = stateLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = labelColor,
@@ -133,7 +136,7 @@ fun AuralisMiniPlayer(
             }
 
             AuralisIconButton(
-                contentDescription = if (showPauseAction) "مکث پخش" else "ادامه پخش",
+                contentDescription = UiTextTranslator.translate(context, if (showPauseAction) "مکث پخش" else "ادامه پخش"),
                 onClick = onPlayPause,
             ) {
                 PlaybackControlGlyph(showPause = showPauseAction, color = LocalContentColor.current)

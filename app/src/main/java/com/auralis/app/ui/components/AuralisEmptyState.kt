@@ -73,7 +73,7 @@ fun AuralisEmptyState(
                         ),
                     contentAlignment = Alignment.Center,
                     content = {
-                        Text(
+                        AuralisText(
                             text = "A",
                             color = AuralisColors.TextPrimary,
                             fontWeight = FontWeight.Bold,
@@ -86,7 +86,7 @@ fun AuralisEmptyState(
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X6))
 
-        Text(
+        AuralisText(
             text = title,
             color = AuralisColors.TextPrimary,
             fontSize = AuralisTypeScale.TitleMediumMax,
@@ -94,7 +94,7 @@ fun AuralisEmptyState(
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(AuralisSpacing.X2))
-        Text(
+        AuralisText(
             text = subtitle,
             color = AuralisColors.TextSecondary,
             fontSize = AuralisTypeScale.BodyMedium,
@@ -111,7 +111,7 @@ fun AuralisEmptyState(
                 ),
                 shape = RoundedCornerShape(AuralisCorners.Button),
             ) {
-                Text(actionLabel, fontWeight = FontWeight.SemiBold)
+                AuralisText(actionLabel, fontWeight = FontWeight.SemiBold)
             }
         }
     }

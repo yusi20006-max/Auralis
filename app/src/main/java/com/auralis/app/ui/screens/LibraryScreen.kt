@@ -1,5 +1,7 @@
 package com.auralis.app.ui.screens
 
+import com.auralis.app.ui.components.AuralisText
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
@@ -47,6 +50,7 @@ import coil.compose.AsyncImage
 import com.auralis.app.data.Episode
 import com.auralis.app.ui.components.AuralisEmptyState
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.LocalizedDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -102,7 +106,7 @@ fun LibraryScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            AuralisText(
                 text = "کتابخانه",
                 color = AuralisColors.TextPrimary,
                 fontSize = AuralisTypeScale.TitleLargeMax,
@@ -118,7 +122,7 @@ fun LibraryScreen(
                     shape = RoundedCornerShape(AuralisCorners.Button),
                     modifier = Modifier.semantics { contentDescription = "افزودن فایل صوتی از حافظه" },
                 ) {
-                    Text("افزودن فایل", fontSize = AuralisTypeScale.Caption)
+                    AuralisText("افزودن فایل", fontSize = AuralisTypeScale.Caption)
                 }
                 FilledTonalButton(
                     onClick = onImportFolderClick,
@@ -129,7 +133,7 @@ fun LibraryScreen(
                     shape = RoundedCornerShape(AuralisCorners.Button),
                     modifier = Modifier.semantics { contentDescription = "افزودن پوشه صوتی از حافظه" },
                 ) {
-                    Text("افزودن پوشه", fontSize = AuralisTypeScale.Caption)
+                    AuralisText("افزودن پوشه", fontSize = AuralisTypeScale.Caption)
                 }
             }
         }
@@ -218,7 +222,7 @@ fun LibraryScreen(
                     LibraryFilter.All -> {
                         if (downloaded.isNotEmpty()) {
                             item {
-                                Text(
+                                AuralisText(
                                     text = "دانلود شده‌ها",
                                     color = AuralisColors.TextSecondary,
                                     fontSize = AuralisTypeScale.Caption,
@@ -238,7 +242,7 @@ fun LibraryScreen(
                         }
                         if (restWhenAll.isNotEmpty()) {
                             item {
-                                Text(
+                                AuralisText(
                                     text = "سایر",
                                     color = AuralisColors.TextSecondary,
                                     fontSize = AuralisTypeScale.Caption,
@@ -266,9 +270,9 @@ fun LibraryScreen(
     if (target != null) {
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("حذف از کتابخانه؟") },
+            title = { AuralisText("حذف از کتابخانه؟") },
             text = {
-                Text("عضویت «${target.title}» حذف می‌شود. فایل دانلود خصوصی در صورت وجود پاک نمی‌شود.")
+                AuralisText("عضویت «${target.title}» حذف می‌شود. فایل دانلود خصوصی در صورت وجود پاک نمی‌شود.")
             },
             confirmButton = {
                 TextButton(
@@ -276,10 +280,10 @@ fun LibraryScreen(
                         onEpisodeDelete(target)
                         pendingDelete = null
                     },
-                ) { Text("حذف") }
+                ) { AuralisText("حذف") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("انصراف") }
+                TextButton(onClick = { pendingDelete = null }) { AuralisText("انصراف") }
             },
         )
     }
@@ -294,7 +298,7 @@ private fun LibraryFilterChip(
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label) },
+        label = { AuralisText(label) },
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = AuralisColors.PrimaryBlue,
             selectedLabelColor = AuralisColors.TextPrimary,
@@ -358,7 +362,7 @@ private fun EpisodeListItem(
                     .semantics { contentDescription = "جلد ${episode.title}" },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                AuralisText(
                     text = episode.title.trim().take(1).ifBlank { "A" },
                     color = AuralisColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
@@ -375,7 +379,7 @@ private fun EpisodeListItem(
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AuralisText(
                     text = episode.title,
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyLarge,
@@ -385,13 +389,13 @@ private fun EpisodeListItem(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
+                    AuralisText(
                         text = episode.podcastName,
                         color = AuralisColors.TextSecondary,
                         fontSize = AuralisTypeScale.Caption,
                     )
                     if (episode.isAiGenerated) {
-                        Text(
+                        AuralisText(
                             text = "AI",
                             color = AuralisColors.AccentCyan,
                             fontSize = AuralisTypeScale.Caption,
@@ -399,7 +403,7 @@ private fun EpisodeListItem(
                         )
                     }
                     if (badge != null) {
-                        Text(
+                        AuralisText(
                             text = badge,
                             color = AuralisColors.PrimaryBlue,
                             fontSize = AuralisTypeScale.Caption,
@@ -408,15 +412,15 @@ private fun EpisodeListItem(
                     }
                 }
                 episode.lastPlayedAt?.let { lastPlayedAt ->
-                    PersianDateFormatter.formatDate(lastPlayedAt)?.let { playedDate ->
-                        Text(
+                    LocalizedDateFormatter.formatDate(lastPlayedAt, LocalConfiguration.current.locales[0])?.let { playedDate ->
+                        AuralisText(
                             text = "آخرین پخش: $playedDate",
                             color = AuralisColors.TextTertiary,
                             fontSize = AuralisTypeScale.Overline,
                         )
                     }
                 }
-                Text(
+                AuralisText(
                     text = "نگه داشتن برای حذف",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Overline,
@@ -426,11 +430,11 @@ private fun EpisodeListItem(
                 TextButton(
                     onClick = onQueueClick,
                     modifier = Modifier.semantics { contentDescription = "افزودن ${episode.title} به انتهای صف پخش" },
-                ) { Text("صف +", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption) }
+                ) { AuralisText("صف +", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption) }
                 TextButton(
                     onClick = onPlayNextClick,
                     modifier = Modifier.semantics { contentDescription = "پخش بعدی ${episode.title}" },
-                ) { Text("بعدی", color = AuralisColors.PrimaryBlue, fontSize = AuralisTypeScale.Caption) }
+                ) { AuralisText("بعدی", color = AuralisColors.PrimaryBlue, fontSize = AuralisTypeScale.Caption) }
             }
         }
     }

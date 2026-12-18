@@ -1,5 +1,7 @@
 package com.auralis.app.ui.screens
 
+import com.auralis.app.ui.components.AuralisText
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +54,11 @@ import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.ui.components.AuralisErrorBanner
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.localizedEpisodeCount
+import com.auralis.app.ui.format.localizedChapterListCount
+import com.auralis.app.ui.format.localizedQueueTitleCount
+import com.auralis.app.ui.format.localizedQueuedEpisodeCount
+import com.auralis.app.ui.format.localizedAutoDeleteCandidateCount
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -162,14 +169,14 @@ fun ExploreScreen(
         verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
     ) {
         item {
-            Text(
+            AuralisText(
                 text = "کاوش",
                 color = AuralisColors.TextPrimary,
                 fontSize = AuralisTypeScale.TitleLargeMax,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = AuralisSpacing.X4),
             )
-            Text(
+            AuralisText(
                 text = "موضوع را انتخاب کنید و مجموعه‌های صوتی را مرور کنید.",
                 color = AuralisColors.TextSecondary,
                 fontSize = AuralisTypeScale.Caption,
@@ -184,8 +191,8 @@ fun ExploreScreen(
                     modifier = Modifier.fillMaxWidth().padding(bottom = AuralisSpacing.X2),
                 ) {
                     Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
-                        Text("اشتراک‌های RSS و Atom", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                        Text("افزودن پادکست با نشانی فید", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                        AuralisText("اشتراک‌های RSS و Atom", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                        AuralisText("افزودن پادکست با نشانی فید", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
                     }
                 }
             }
@@ -193,7 +200,7 @@ fun ExploreScreen(
 
         if (selectedCategory == null) {
             item {
-                Text(
+                AuralisText(
                     text = "دسته‌بندی‌های موضوعی",
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleMediumMin,
@@ -222,12 +229,12 @@ fun ExploreScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
-                        Text(
+                        AuralisText(
                             text = "وارد کردن فایل صوتی",
                             color = AuralisColors.TextPrimary,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        Text(
+                        AuralisText(
                             text = "از حافظه دستگاه",
                             color = AuralisColors.TextSecondary,
                             fontSize = AuralisTypeScale.Caption,
@@ -241,22 +248,22 @@ fun ExploreScreen(
                     onClick = { selectedCategoryId = null },
                     modifier = Modifier.semantics { contentDescription = "بازگشت به دسته‌بندی‌ها" },
                 ) {
-                    Text("‹ دسته‌بندی‌ها", color = AuralisColors.TextSecondary)
+                    AuralisText("‹ دسته‌بندی‌ها", color = AuralisColors.TextSecondary)
                 }
-                Text(
+                AuralisText(
                     text = selectedCategory.title,
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleLargeMin,
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (selectedCategory.description.isNotBlank()) {
-                    Text(
+                    AuralisText(
                         text = selectedCategory.description,
                         color = AuralisColors.TextSecondary,
                         fontSize = AuralisTypeScale.BodyMedium,
                     )
                 }
-                Text(
+                AuralisText(
                     text = "مجموعه‌ها",
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleMediumMin,
@@ -302,13 +309,13 @@ private fun CategoryCard(
             )
             Spacer(modifier = Modifier.width(AuralisSpacing.X3))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AuralisText(
                     text = category.title,
                     color = AuralisColors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (category.description.isNotBlank()) {
-                    Text(
+                    AuralisText(
                         text = category.description,
                         color = AuralisColors.TextSecondary,
                         fontSize = AuralisTypeScale.Caption,
@@ -343,7 +350,7 @@ private fun CollectionCard(
             )
             Spacer(modifier = Modifier.width(AuralisSpacing.X3))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AuralisText(
                     text = podcast.title,
                     color = AuralisColors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
@@ -351,7 +358,7 @@ private fun CollectionCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (podcast.description.isNotBlank()) {
-                    Text(
+                    AuralisText(
                         text = podcast.description,
                         color = AuralisColors.TextSecondary,
                         fontSize = AuralisTypeScale.Caption,
@@ -359,8 +366,8 @@ private fun CollectionCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = PersianDateFormatter.run { "${podcast.episodeCount} اپیزود".toPersianDigits() },
+                AuralisText(
+                    text = localizedEpisodeCount(podcast.episodeCount),
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
                 )
@@ -371,7 +378,7 @@ private fun CollectionCard(
 
 @Composable
 private fun EmptyExploreMessage(message: String) {
-    Text(
+    AuralisText(
         text = message,
         color = AuralisColors.TextSecondary,
         fontSize = AuralisTypeScale.BodyMedium,
@@ -397,7 +404,7 @@ internal fun CatalogLoadStatus(
                     color = AuralisColors.PrimaryBlue,
                     trackColor = AuralisColors.SurfaceElevated,
                 )
-                Text(
+                AuralisText(
                     text = "در حال بررسی به‌روزرسانی کاتالوگ…",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
@@ -414,7 +421,7 @@ internal fun CatalogLoadStatus(
             )
         }
         is CatalogLoadState.Skipped -> {
-            Text(
+            AuralisText(
                 text = "دریافت آنلاین غیرفعال است؛ محتوای موجود نمایش داده می‌شود.",
                 color = AuralisColors.TextTertiary,
                 fontSize = AuralisTypeScale.Caption,
@@ -442,7 +449,7 @@ internal fun PodcastArtwork(
             .semantics { contentDescription = "جلد پادکست $title" },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
+        AuralisText(
             text = title.trim().take(1).ifBlank { "A" },
             color = Color.White,
             fontWeight = FontWeight.Bold,

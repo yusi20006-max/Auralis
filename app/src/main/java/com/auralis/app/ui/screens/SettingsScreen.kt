@@ -1,5 +1,7 @@
 package com.auralis.app.ui.screens
 
+import com.auralis.app.ui.components.AuralisText
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +21,11 @@ import com.auralis.app.data.Episode
 import com.auralis.app.data.backup.BackupRestoreMode
 import com.auralis.app.data.backup.BackupRestorePreview
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.localizedEpisodeCount
+import com.auralis.app.ui.format.localizedChapterListCount
+import com.auralis.app.ui.format.localizedQueueTitleCount
+import com.auralis.app.ui.format.localizedQueuedEpisodeCount
+import com.auralis.app.ui.format.localizedAutoDeleteCandidateCount
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -73,10 +80,10 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onBack) {
-                Text("بازگشت", color = AuralisColors.TextSecondary)
+                AuralisText("بازگشت", color = AuralisColors.TextSecondary)
             }
             Spacer(modifier = Modifier.weight(1f))
-            Text(
+            AuralisText(
                 text = "تنظیمات",
                 color = AuralisColors.TextPrimary,
                 fontSize = AuralisTypeScale.TitleMediumMax,
@@ -86,17 +93,19 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.width(64.dp))
         }
 
+        AppLanguageSelector()
+
         SectionTitle("پخش")
         SettingsCard {
             Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
-                Text(
+                AuralisText(
                     text = "سرعت پخش",
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyMedium,
                     fontWeight = FontWeight.Medium,
                 )
                 val speedLabel = String.format("%.1fx", playbackSpeed)
-                Text(
+                AuralisText(
                     text = speedLabel,
                     color = AuralisColors.PrimaryBlue,
                     fontSize = AuralisTypeScale.Caption,
@@ -123,13 +132,13 @@ fun SettingsScreen(
                     .padding(AuralisSpacing.X4),
                 verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
             ) {
-                Text(
+                AuralisText(
                     text = "دانلود همزمان",
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyMedium,
                     fontWeight = FontWeight.Medium,
                 )
-                Text(
+                AuralisText(
                     text = "حداکثر تعداد فایل‌هایی که هم‌زمان دریافت می‌شوند",
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.Caption,
@@ -139,7 +148,7 @@ fun SettingsScreen(
                         FilterChip(
                             selected = downloadSettings.maxConcurrentDownloads == count,
                             onClick = { onConcurrencyChange(count) },
-                            label = { Text(listOf("۱", "۲", "۳")[count - 1]) },
+                            label = { AuralisText(listOf("۱", "۲", "۳")[count - 1]) },
                         )
                     }
                 }
@@ -155,7 +164,7 @@ fun SettingsScreen(
                     checked = downloadSettings.autoResume,
                     onCheckedChange = onAutoResumeChange,
                 )
-                Text(
+                AuralisText(
                     text = PersianDateFormatter.run { "حداقل فضای آزاد: ${formatFreeSpace(minimumFreeSpaceMb)}".toPersianDigits() },
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyMedium,
@@ -171,7 +180,7 @@ fun SettingsScreen(
                     valueRange = 64f..4096f,
                     steps = 62,
                 )
-                Text(
+                AuralisText(
                     text = "مقدار بیشتر از این حد برای شروع دانلود لازم است.",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
@@ -211,7 +220,7 @@ fun SettingsScreen(
                     checked = autoDeleteEnabled,
                     onCheckedChange = onAutoDeleteEnabledChange,
                 )
-                Text(
+                AuralisText(
                     text = PersianDateFormatter.run { "مدت نگهداری پس از پایان پخش: $autoDeleteRetentionDays روز".toPersianDigits() },
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyMedium,
@@ -222,17 +231,17 @@ fun SettingsScreen(
                         FilterChip(
                             selected = autoDeleteRetentionDays == days,
                             onClick = { onAutoDeleteRetentionDaysChange(days) },
-                            label = { Text(PersianDateFormatter.run { days.toPersianDigits() }) },
+                            label = { AuralisText(PersianDateFormatter.run { days.toPersianDigits() }) },
                         )
                     }
                 }
-                Text(
-                    text = PersianDateFormatter.run { "پیش‌نمایش: $autoDeleteCandidateCount دانلود واجد شرایط حذف هستند.".toPersianDigits() },
+                AuralisText(
+                    text = localizedAutoDeleteCandidateCount(autoDeleteCandidateCount),
                     color = AuralisColors.PrimaryBlue,
                     fontSize = AuralisTypeScale.Caption,
                 )
                 if (autoDeleteEpisodes.isEmpty()) {
-                    Text(
+                    AuralisText(
                         text = "هنوز دانلود تکمیل‌شده‌ای با سابقه پایان پخش برای این فهرست وجود ندارد.",
                         color = AuralisColors.TextTertiary,
                         fontSize = AuralisTypeScale.Caption,
@@ -264,20 +273,20 @@ fun SettingsScreen(
                     .padding(AuralisSpacing.X4),
                 verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {
-                Text(
+                AuralisText(
                     text = "از اطلاعات کتابخانه و تنظیمات خود یک فایل JSON تهیه کنید یا نسخه پشتیبان قبلی را بازیابی کنید.",
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.Caption,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
                     OutlinedButton(onClick = onExportBackup, enabled = !backupBusy) {
-                        Text("تهیه نسخه پشتیبان")
+                        AuralisText("تهیه نسخه پشتیبان")
                     }
                     Button(onClick = onImportBackup, enabled = !backupBusy) {
-                        Text("بازیابی نسخه پشتیبان")
+                        AuralisText("بازیابی نسخه پشتیبان")
                     }
                 }
-                Text(
+                AuralisText(
                     text = "فایل‌های صوتی و دانلودهای خصوصی در نسخه پشتیبان قرار نمی‌گیرند.",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
@@ -288,21 +297,21 @@ fun SettingsScreen(
         SectionTitle("درباره")
         SettingsCard {
             Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
-                Text("Auralis", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                Text(
+                AuralisText("Auralis", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                AuralisText(
                     text = "نسخه $versionName  ·  build $versionCode",
                     color = AuralisColors.PrimaryBlue,
                     fontSize = AuralisTypeScale.BodyMedium,
                     fontWeight = FontWeight.Medium,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(
+                AuralisText(
                     text = "پخش‌کننده آفلاین پادکست‌های هوش مصنوعی",
                     color = AuralisColors.TextTertiary,
                     fontSize = AuralisTypeScale.Caption,
                 )
                 TextButton(onClick = onOpenLicenses) {
-                    Text("مجوزهای متن‌باز")
+                    AuralisText("مجوزهای متن‌باز")
                 }
             }
         }
@@ -310,9 +319,9 @@ fun SettingsScreen(
         if (confirmReplace) {
             AlertDialog(
                 onDismissRequest = { confirmReplace = false },
-                title = { Text("تأیید جایگزینی اطلاعات") },
+                title = { AuralisText("تأیید جایگزینی اطلاعات") },
                 text = {
-                    Text(
+                    AuralisText(
                         "تمام اپیزودها و اشتراک‌های فعلی که در فایل پشتیبان نیستند حذف می‌شوند. فایل‌های صوتی و دانلودهای خصوصی بازیابی نمی‌شوند. ادامه می‌دهید؟",
                     )
                 },
@@ -323,11 +332,11 @@ fun SettingsScreen(
                             onRestoreBackup(BackupRestoreMode.REPLACE)
                         },
                         enabled = !backupBusy,
-                    ) { Text("تأیید جایگزینی") }
+                    ) { AuralisText("تأیید جایگزینی") }
                 },
                 dismissButton = {
                     TextButton(onClick = { confirmReplace = false }, enabled = !backupBusy) {
-                        Text("بازگشت")
+                        AuralisText("بازگشت")
                     }
                 },
             )
@@ -336,17 +345,17 @@ fun SettingsScreen(
         if (backupPreview != null && !confirmReplace) {
             AlertDialog(
                 onDismissRequest = onDismissBackupPreview,
-                title = { Text("پیش‌نمایش بازیابی") },
+                title = { AuralisText("پیش‌نمایش بازیابی") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(PersianDateFormatter.run { "اپیزودهای فایل: ${backupPreview.incomingEpisodes}".toPersianDigits() })
-                        Text(PersianDateFormatter.run { "اشتراک‌ها: ${backupPreview.incomingSubscriptions}".toPersianDigits() })
-                        Text(PersianDateFormatter.run { "اپیزودهای متناظر با دستگاه: ${backupPreview.matchingEpisodes}".toPersianDigits() })
-                        Text(PersianDateFormatter.run { "اشتراک‌های متناظر: ${backupPreview.matchingSubscriptions}".toPersianDigits() })
-                        Text(PersianDateFormatter.run { "اپیزودهای جدید: ${backupPreview.newEpisodes}".toPersianDigits() })
-                        Text(PersianDateFormatter.run { "اشتراک‌های جدید: ${backupPreview.newSubscriptions}".toPersianDigits() })
+                        AuralisText(PersianDateFormatter.run { "اپیزودهای فایل: ${backupPreview.incomingEpisodes}".toPersianDigits() })
+                        AuralisText(PersianDateFormatter.run { "اشتراک‌ها: ${backupPreview.incomingSubscriptions}".toPersianDigits() })
+                        AuralisText(PersianDateFormatter.run { "اپیزودهای متناظر با دستگاه: ${backupPreview.matchingEpisodes}".toPersianDigits() })
+                        AuralisText(PersianDateFormatter.run { "اشتراک‌های متناظر: ${backupPreview.matchingSubscriptions}".toPersianDigits() })
+                        AuralisText(PersianDateFormatter.run { "اپیزودهای جدید: ${backupPreview.newEpisodes}".toPersianDigits() })
+                        AuralisText(PersianDateFormatter.run { "اشتراک‌های جدید: ${backupPreview.newSubscriptions}".toPersianDigits() })
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
+                        AuralisText(
                             "Merge اطلاعات را ادغام می‌کند. Replace مجموعه فعلی را جایگزین می‌کند. پیوند فایل محلی فقط برای اپیزودهایی حفظ می‌شود که شناسه یا هویت منبع آن‌ها دقیقاً تطبیق داشته باشد. فایل‌های صوتی بازیابی نمی‌شوند.",
                             color = AuralisColors.TextSecondary,
                         )
@@ -355,15 +364,15 @@ fun SettingsScreen(
                 confirmButton = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { onRestoreBackup(BackupRestoreMode.MERGE) }, enabled = !backupBusy) {
-                            Text("ادغام")
+                            AuralisText("ادغام")
                         }
                         TextButton(onClick = { confirmReplace = true }, enabled = !backupBusy) {
-                            Text("جایگزینی")
+                            AuralisText("جایگزینی")
                         }
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = onDismissBackupPreview, enabled = !backupBusy) { Text("انصراف") }
+                    TextButton(onClick = onDismissBackupPreview, enabled = !backupBusy) { AuralisText("انصراف") }
                 },
             )
         }
@@ -379,7 +388,7 @@ private fun formatFreeSpace(megabytes: Float): String =
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(
+    AuralisText(
         text = text,
         color = AuralisColors.TextSecondary,
         fontSize = AuralisTypeScale.Caption,
@@ -414,14 +423,14 @@ private fun SettingsToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            AuralisText(
                 modifier = Modifier.clickable { onCheckedChange(!checked) },
                 text = title,
                 color = AuralisColors.TextPrimary,
                 fontSize = AuralisTypeScale.BodyMedium,
                 fontWeight = FontWeight.Medium,
             )
-            Text(
+            AuralisText(
                 text = subtitle,
                 color = AuralisColors.TextSecondary,
                 fontSize = AuralisTypeScale.Caption,
