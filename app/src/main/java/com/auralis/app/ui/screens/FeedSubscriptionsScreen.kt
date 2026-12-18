@@ -59,6 +59,8 @@ fun FeedSubscriptionsScreen(
     var selectedFeedIds by remember { mutableStateOf(emptySet<String>()) }
     val autoPreferences = remember(context) { AutoDownloadPreferences(context) }
     var autoDownloadsEnabled by remember { mutableStateOf(autoPreferences.enabled) }
+    var autoWifiOnly by remember { mutableStateOf(autoPreferences.wifiOnly) }
+    var autoChargingOnly by remember { mutableStateOf(autoPreferences.chargingOnly) }
     var autoFeedIds by remember { mutableStateOf(autoPreferences.selectedFeedIds) }
     var maxAutoEpisodes by remember { mutableStateOf(autoPreferences.maxEpisodesPerRun.toFloat()) }
     var maxAutoQueue by remember { mutableStateOf(autoPreferences.maxQueuedEpisodes.toFloat()) }
@@ -144,6 +146,22 @@ fun FeedSubscriptionsScreen(
                             AutoDownloadScheduler.update(context)
                         })
                     }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("فقط Wi-Fi")
+                        Checkbox(checked = autoWifiOnly, onCheckedChange = {
+                            autoWifiOnly = it
+                            autoPreferences.setWifiOnly(it)
+                            if (autoDownloadsEnabled) AutoDownloadScheduler.update(context)
+                        })
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("فقط هنگام اتصال شارژر")
+                        Checkbox(checked = autoChargingOnly, onCheckedChange = {
+                            autoChargingOnly = it
+                            autoPreferences.setChargingOnly(it)
+                            if (autoDownloadsEnabled) AutoDownloadScheduler.update(context)
+                        })
+                    }
                     Text("حداکثر اپیزود در هر بررسی: ${maxAutoEpisodes.toInt()}")
                     Slider(value = maxAutoEpisodes, onValueChange = { maxAutoEpisodes = it },
                         onValueChangeFinished = { autoPreferences.setMaxEpisodesPerRun(maxAutoEpisodes.toInt()) },
@@ -152,7 +170,7 @@ fun FeedSubscriptionsScreen(
                     Slider(value = maxAutoQueue, onValueChange = { maxAutoQueue = it },
                         onValueChangeFinished = { autoPreferences.setMaxQueuedEpisodes(maxAutoQueue.toInt()) },
                         valueRange = 1f..50f, steps = 48)
-                    Text("سقف فضای رزروشده: ${maxAutoStorageGb} گیگابایت")
+                    Text("سقف فضای تخمینی: ${maxAutoStorageGb} گیگابایت")
                     Slider(value = maxAutoStorageGb, onValueChange = { maxAutoStorageGb = it },
                         onValueChangeFinished = { autoPreferences.setMaxStorageBytes((maxAutoStorageGb * 1024f * 1024f * 1024f).toLong()) },
                         valueRange = 0.125f..10f)
