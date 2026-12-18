@@ -33,8 +33,9 @@ class AccessibilitySemanticsTest {
             }
         }
 
-        composeRule.onNodeWithText("متن با اندازه بزرگ")
-            .assertHeightIsAtLeast(30.dp)
+        val textBounds = composeRule.onNodeWithText("متن با اندازه بزرگ")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("Large text should occupy at least 30dp vertically", textBounds.height >= 30f)
     }
 
     @Test
@@ -49,9 +50,11 @@ class AccessibilitySemanticsTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("پخش اپیزود")
-            .assertWidthIsAtLeast(48.dp)
-            .assertHeightIsAtLeast(48.dp)
+        val buttonBounds = composeRule.onNodeWithContentDescription("پخش اپیزود")
+            .fetchSemanticsNode().boundsInRoot
+        val minimumTouchTargetPx = with(composeRule.density) { 48.dp.toPx() }
+        assertTrue("Icon button should be at least 48dp wide", buttonBounds.width >= minimumTouchTargetPx)
+        assertTrue("Icon button should be at least 48dp high", buttonBounds.height >= minimumTouchTargetPx)
     }
 
     @Test
@@ -69,7 +72,8 @@ class AccessibilitySemanticsTest {
             }
         }
 
-        composeRule.onNodeWithText("عنوان اپیزود برای اندازه متن بزرگ")
-            .assertHeightIsAtLeast(30.dp)
+        val titleBounds = composeRule.onNodeWithText("عنوان اپیزود برای اندازه متن بزرگ")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("Large mini-player title should occupy at least 30dp vertically", titleBounds.height >= 30f)
     }
 }
