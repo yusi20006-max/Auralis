@@ -233,7 +233,7 @@ fun FeedSubscriptionsScreen(
                                 }
                             },
                             enabled = !busy && selectedFeeds.isNotEmpty(),
-                        ) { Text("خروجی OPML (${selectedFeeds.size})") }
+                        ) { Text(PersianDateFormatter.run { "خروجی OPML (${selectedFeeds.size})".toPersianDigits() }) }
                     }
                     if (feeds.isNotEmpty()) {
                         TextButton(
@@ -260,8 +260,8 @@ fun FeedSubscriptionsScreen(
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("پیش‌نمایش فایل OPML")
-                        Text("قابل افزودن: $validCount | تکراری: $duplicateCount | نامعتبر: $invalidCount")
-                        Text("قالب پشتیبانی‌نشده: $unsupportedOutlineCount")
+                        Text(PersianDateFormatter.run { "قابل افزودن: $validCount | تکراری: $duplicateCount | نامعتبر: $invalidCount".toPersianDigits() })
+                        Text(PersianDateFormatter.run { "قالب پشتیبانی‌نشده: $unsupportedOutlineCount".toPersianDigits() })
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = {
                                 selectedImportUrls = if (selectedImportUrls.size == validCount) {
@@ -302,7 +302,7 @@ fun FeedSubscriptionsScreen(
                                             } else entry
                                         }
                                         selectedImportUrls = emptySet()
-                                        message = "افزوده شد: $added | ناموفق: $failed"
+                                        message = PersianDateFormatter.run { "افزوده شد: $added | ناموفق: $failed".toPersianDigits() }
                                         busy = false
                                     }
                                 }
