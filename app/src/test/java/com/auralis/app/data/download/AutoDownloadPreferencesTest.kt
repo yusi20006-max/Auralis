@@ -28,6 +28,8 @@ class AutoDownloadPreferencesTest {
     @Test
     fun automaticDownloadsAreDisabledOnFreshInstall() {
         assertFalse(preferences.enabled)
+        assertTrue(preferences.wifiOnly)
+        assertTrue(preferences.chargingOnly)
         assertTrue(preferences.selectedFeedIds.isEmpty())
         assertEquals(5, preferences.maxEpisodesPerRun)
         assertEquals(10, preferences.maxQueuedEpisodes)
@@ -40,12 +42,16 @@ class AutoDownloadPreferencesTest {
         preferences.setFeedSelected("feed-b", true)
         preferences.setFeedSelected("feed-a", false)
         preferences.setEnabled(true)
+        preferences.setWifiOnly(false)
+        preferences.setChargingOnly(false)
         preferences.setMaxEpisodesPerRun(100)
         preferences.setMaxQueuedEpisodes(0)
         preferences.setMaxStorageBytes(Long.MAX_VALUE)
 
         val reread = AutoDownloadPreferences(context)
         assertTrue(reread.enabled)
+        assertFalse(reread.wifiOnly)
+        assertFalse(reread.chargingOnly)
         assertEquals(setOf("feed-b"), reread.selectedFeedIds)
         assertEquals(20, reread.maxEpisodesPerRun)
         assertEquals(1, reread.maxQueuedEpisodes)
