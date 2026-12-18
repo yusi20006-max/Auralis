@@ -280,6 +280,7 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         val player = ExoPlayer.Builder(this)
@@ -292,6 +293,9 @@ class PlaybackService : MediaLibraryService() {
             )
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
+            // Enable Media3 silence skipping only in debug builds for owner-led device evaluation.
+            // Release playback remains unchanged until the real-device evaluation is approved.
+            .setSkipSilenceEnabled(BuildConfig.DEBUG)
             .build()
         player.repeatMode = Player.REPEAT_MODE_OFF
         player.addListener(object : Player.Listener {
