@@ -72,6 +72,7 @@ The committed schema JSON is source-controlled. CI also exports the schema durin
 - Media IDs crossing the MediaSession boundary are canonical `episode:<Episode.id>` values; raw IDs and unknown prefixes are rejected.
 - Playback URIs are resolved from the Room row. A controller-supplied URI is accepted only from this app and only for `content`, `file`, `http` or `https`.
 - Playback position is owned by `PlaybackService`: checkpointed while playing and flushed on pause, stop, episode change, playback end and service teardown. Finishing playback stores position `0` so the next start begins at the beginning.
+- Sleep timers are owned by `PlaybackService` and persisted independently of the Activity. Duration timers use a wall-clock deadline, continue while paused, and pause playback without resuming it; an end-of-episode timer stops on natural queue advance and is canceled by a manual episode change.
 - Closing the Activity does not stop these writes while the service remains alive.
 
 The regression suite verifies local URI resolution and persistence boundaries. It does not prove Media3 decoding, background behavior under every Android vendor policy, or physical-device playback. Keep the device checklist in [MVP-TEST-PLAN.md](MVP-TEST-PLAN.md) explicit and owner-run.
