@@ -49,6 +49,10 @@ internal object PlaybackAccessPolicy {
         return isTrustedController || isMediaNotificationController
     }
 
+    /** Only the app's own UI may change app-specific playback preferences. */
+    fun canSetSkipSilence(controllerPackageName: String, appPackageName: String): Boolean =
+        controllerPackageName == appPackageName
+
     /**
      * Controller-supplied playback URIs are limited to the schemes the app can own:
      * SAF/FileProvider content URIs, app-private files and remote HTTP(S) audio.
