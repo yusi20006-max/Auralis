@@ -219,8 +219,6 @@ fun NowPlayingScreen(
             fontSize = AuralisTypeScale.BodyLarge,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
-            maxLines = 5,
-            overflow = TextOverflow.Ellipsis,
             lineHeight = AuralisTypeScale.BodyLarge * 1.35f,
             modifier = Modifier
                 .fillMaxWidth()
