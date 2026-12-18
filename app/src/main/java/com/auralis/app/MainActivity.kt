@@ -783,7 +783,9 @@ NowPlayingScreen(
                                 onQueuePlay = ::playQueuedEpisode,
                                 artworkData = sessionArtworkData,
                                 chapters = currentEpisode?.chapters.orEmpty(),
-                            )\n
+                            )
+                            }
+
                         }
                         showDownloads -> {
                             FeatureTourHost(screenKey = FeatureTourCatalog.DOWNLOADS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.DOWNLOADS)) {
@@ -830,7 +832,9 @@ DownloadsScreen(
                                         libraryRepository.addDownloadedTaskToLibrary(identity)
                                     }
                                 },
-                            )\n
+                            )
+                            }
+
                         }
                         showOpenSourceLicenses -> {
                             OpenSourceLicensesScreen(
@@ -939,7 +943,9 @@ SettingsScreen(
                                         libraryRepository.setAutoDeleteExcluded(id, excluded)
                                     }
                                 },
-                            )\n
+                            )
+                            }
+
                         }
                         else -> {
                             Scaffold(
@@ -1027,7 +1033,9 @@ LibraryScreen(
                                                 onEpisodeDelete = { episode ->
                                                     libraryRepository.deleteEpisode(episode.id)
                                                 },
-                                            )\n
+                                            )
+                            }
+
                                         }
                                         AuralisDestination.Explore -> {
                                             FeatureTourHost(screenKey = FeatureTourCatalog.EXPLORE, steps = FeatureTourCatalog.steps(FeatureTourCatalog.EXPLORE)) {
@@ -1110,7 +1118,9 @@ ExploreScreen(
                                                         DownloadIdentity(catalogSourceId, catalogEpisode.id),
                                                     )
                                                 },
-                                            )\n
+                                            )
+                            }
+
                                         }
                                         AuralisDestination.Profile -> {
                                             FeatureTourHost(screenKey = FeatureTourCatalog.PROFILE, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PROFILE)) {
@@ -1120,7 +1130,9 @@ ProfileScreen(
                                                 versionCode = BuildConfig.VERSION_CODE,
                                                 onOpenSettings = { showSettings = true },
                                                 onOpenDownloads = { showDownloads = true },
-                                            )\n
+                                            )
+                            }
+
                                         }
                                         else -> { }
                                         }
