@@ -134,3 +134,12 @@ All playback controls must reflect the real Media3 player state; never display â
 - [ ] Existing screen migrated to theme tokens.
 - [ ] Reusable buttons, cards, labels, mini-player, and player controls implemented.
 - [ ] RTL/accessibility checks completed on a real device.
+
+
+## Accessibility and motion
+
+- Compose text uses scalable `sp` units. Avoid fixed-height text containers and line caps on essential content; scrollable screens should allow titles and labels to wrap at large system font scales.
+- Interactive controls must expose a meaningful TalkBack label and provide at least a 48dp touch target. Keep focus traversal in the same logical order as the visual reading order, including RTL layouts.
+- Progress controls expose a semantic range and a localized state description where the current value matters.
+- Decorative playback animation follows Android's system animator duration scale. When the system disables animations, the waveform becomes static while playback progress remains available through the slider.
+- Validate with large font settings, TalkBack, Switch Access focus traversal, and both RTL/LTR layouts on a physical device before release.

@@ -45,8 +45,8 @@ import com.auralis.app.ui.theme.AuralisTheme
  * never guesses: [state] and [showPauseAction] must come from real session values, and the bar is
  * simply not composed when there is no media ([MiniPlayerUiState.NONE]).
  *
- * Layout contract: height stays inside `AuralisSpacing.MiniPlayerMinHeight..MaxHeight` (64–72dp)
- * and artwork is `AuralisSpacing.Artwork` (48dp). Row order flips automatically in RTL.
+ * Layout contract: 64dp minimum height; the bar may grow for large system fonts. Artwork is
+ * `AuralisSpacing.Artwork` (48dp). Row order flips automatically in RTL.
  */
 @Composable
 fun AuralisMiniPlayer(
@@ -69,7 +69,7 @@ fun AuralisMiniPlayer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = AuralisSpacing.MiniPlayerMinHeight, max = AuralisSpacing.MiniPlayerMaxHeight),
+            .heightIn(min = AuralisSpacing.MiniPlayerMinHeight),
         shape = RoundedCornerShape(AuralisCorners.Card),
         color = AuralisColors.SurfaceElevated,
         contentColor = AuralisColors.TextPrimary,
@@ -111,8 +111,6 @@ fun AuralisMiniPlayer(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     color = AuralisColors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -129,7 +127,7 @@ fun AuralisMiniPlayer(
                         text = stateLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = labelColor,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
