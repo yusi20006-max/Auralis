@@ -26,6 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.auralis.app.ui.format.UiTextTranslator
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
@@ -58,6 +60,8 @@ fun AuralisPrimaryButton(
     loadingLabel: String = "Loading",
     content: @Composable () -> Unit,
 ) {
+    val context = LocalContext.current
+    val translatedLoadingLabel = UiTextTranslator.translate(context, loadingLabel)
     val shape = RoundedCornerShape(AuralisCorners.Button)
     val activeBrush = Brush.horizontalGradient(
         listOf(AuralisColors.PrimaryBlue, AuralisColors.PrimaryViolet),
@@ -71,14 +75,14 @@ fun AuralisPrimaryButton(
             .clickable(enabled = enabled && !loading, role = Role.Button, onClick = onClick)
             .semantics {
                 role = Role.Button
-                if (loading) stateDescription = loadingLabel
+                if (loading) stateDescription = translatedLoadingLabel
             },
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides AuralisColors.TextPrimary) {
             if (loading) {
                 CircularProgressIndicator(
-                    modifier = Modifier.size(22.dp).semantics { contentDescription = loadingLabel },
+                    modifier = Modifier.size(22.dp).semantics { contentDescription = translatedLoadingLabel },
                     color = AuralisColors.TextPrimary,
                     strokeWidth = 2.dp,
                 )
@@ -122,12 +126,14 @@ fun AuralisIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     content: @Composable () -> Unit,
-) {
+ ) {
+    val context = LocalContext.current
+    val translatedDescription = UiTextTranslator.translate(context, contentDescription)
     Surface(
         modifier = modifier
             .size(48.dp)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription; role = Role.Button },
+            .semantics { this.contentDescription = translatedDescription; role = Role.Button },
         shape = CircleShape,
         color = if (enabled) Color.Transparent else AuralisColors.Surface.copy(alpha = 0.55f),
         contentColor = if (enabled) AuralisColors.TextSecondary else AuralisColors.TextTertiary,
@@ -162,13 +168,15 @@ fun AuralisArtworkContainer(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     content: @Composable () -> Unit,
-) {
+ ) {
+    val context = LocalContext.current
+    val translatedDescription = contentDescription?.let { UiTextTranslator.translate(context, it) }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(AuralisCorners.Artwork))
             .background(AuralisColors.SurfaceElevated)
             .then(
-                if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription }
+                if (translatedDescription != null) Modifier.semantics { this.contentDescription = translatedDescription }
                 else Modifier
             ),
         contentAlignment = Alignment.Center,
@@ -236,6 +244,8 @@ fun AuralisProgressIndicator(
     bufferedFraction: Float = playedFraction,
     contentDescription: String = "Playback progress",
 ) {
+    val context = LocalContext.current
+    val translatedDescription = UiTextTranslator.translate(context, contentDescription)
     val played = playedFraction.coerceIn(0f, 1f)
     val buffered = bufferedFraction.coerceIn(played, 1f)
     Canvas(
@@ -243,7 +253,7 @@ fun AuralisProgressIndicator(
             .fillMaxWidth()
             .heightIn(min = 4.dp, max = 8.dp)
             .semantics {
-                this.contentDescription = contentDescription
+                this.contentDescription = translatedDescription
                 progressBarRangeInfo = ProgressBarRangeInfo(played, 0f..1f)
             },
     ) {
