@@ -39,6 +39,10 @@ class UiTextTranslatorTest {
             "کتابخانه صوتی من",
             UiTextTranslator.translate(english, "کتابخانه صوتی من"),
         )
+        assertEquals(
+            "Play offline: Episode ۱۲۳",
+            UiTextTranslator.translate(english, "پخش آفلاین Episode ۱۲۳"),
+        )
     }
 
     @Test
