@@ -43,6 +43,11 @@ import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.localizedEpisodeCount
+import com.auralis.app.ui.format.localizedChapterListCount
+import com.auralis.app.ui.format.localizedQueueTitleCount
+import com.auralis.app.ui.format.localizedQueuedEpisodeCount
+import com.auralis.app.ui.format.localizedAutoDeleteCandidateCount
 import com.auralis.app.ui.format.LocalizedDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
@@ -169,7 +174,7 @@ fun CatalogPodcastDetailScreen(
         )
         if (podcast.episodeCount > 0) {
             AuralisText(
-                text = PersianDateFormatter.run { "${podcast.episodeCount} اپیزود".toPersianDigits() },
+                text = localizedEpisodeCount(podcast.episodeCount),
                 color = AuralisColors.TextTertiary,
                 fontSize = AuralisTypeScale.Caption,
             )
