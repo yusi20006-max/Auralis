@@ -2,6 +2,7 @@ package com.auralis.app
 
 import com.auralis.app.ui.components.AuralisText
 
+import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -99,6 +100,10 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ExecutionException
 
 class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrap(newBase))
+    }
 
     private lateinit var libraryRepository: LibraryRepository
     private lateinit var playbackPreferences: PlaybackPreferences
