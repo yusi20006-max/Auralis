@@ -578,6 +578,7 @@ class MainActivity : ComponentActivity() {
             AuralisTheme(themeMode = themeMode, dynamicColorEnabled = dynamicColorEnabled) {
                 val episodes by libraryRepository.episodes.collectAsState()
                 val libraryEpisodes by libraryRepository.libraryEpisodes.collectAsState()
+                val continueListening by libraryRepository.continueListening.collectAsState()
                 val downloadTasks by libraryRepository.downloadTasks.collectAsState(initial = null as List<DownloadTaskEntity>?)
                 val downloadSpeeds by libraryRepository.downloadSpeeds.collectAsState()
                 var downloadStorageSnapshot by remember { mutableStateOf(DownloadStorageSnapshot()) }
@@ -938,6 +939,7 @@ class MainActivity : ComponentActivity() {
                                         AuralisDestination.Library -> {
                                             LibraryScreen(
                                                 episodes = libraryEpisodes,
+                                                continueListening = continueListening,
                                                 onImportClick = {
                                                     openAudio.launch(arrayOf("audio/*", "application/ogg"))
                                                 },
