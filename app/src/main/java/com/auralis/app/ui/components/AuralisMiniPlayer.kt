@@ -111,8 +111,6 @@ fun AuralisMiniPlayer(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     color = AuralisColors.TextPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
