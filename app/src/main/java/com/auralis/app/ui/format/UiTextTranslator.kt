@@ -16,12 +16,20 @@ object UiTextTranslator {
             val translatedTemplate = target[index]
             val tokens = Regex("""\$\{[^}]+}|\$[A-Za-z_][A-Za-z0-9_]*""")
             var captureIndex = 0
-            val translated = tokens.replace(translatedTemplate) {
-                captures.getOrNull(captureIndex++) ?: it.value
+            return tokens.replace(translatedTemplate) {
+                val captured = captures.getOrNull(captureIndex++) ?: it.value
+                if (captured.matches(Regex("""[0-9۰-۹٠-٩.,:%٪ ]+"""))) {
+                    toLatinDigits(captured)
+                } else {
+                    captured
+                }
             }
-            return toLatinDigits(translated)
         }
-        return sourceText
+        return if (sourceText.matches(Regex("""[0-9۰-۹٠-٩.,:%٪ ]+"""))) {
+            toLatinDigits(sourceText)
+        } else {
+            sourceText
+        }
     }
 
     private fun matchTemplate(template: String, value: String): List<String>? {
