@@ -2,6 +2,7 @@ package com.auralis.app.ui.screens
 
 import android.net.Uri
 import android.util.Log
+import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -19,7 +20,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
 import com.auralis.app.R
 
 private const val INTRO_VIDEO_TAG = "AuralisIntro"
@@ -37,16 +37,7 @@ fun IntroVideoScreen(
     val currentOnAbandoned by rememberUpdatedState(onAbandoned)
 
     val player = remember(context) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(
-                MediaItem.fromUri(
-                    Uri.parse("android.resource://${context.packageName}/${R.raw.auralis_intro}"),
-                ),
-            )
-            repeatMode = Player.REPEAT_MODE_OFF
-            playWhenReady = true
-            prepare()
-        }
+        ExoPlayer.Builder(context).build()
     }
 
     val reportPlaybackUnavailable = remember(player) {
@@ -86,8 +77,17 @@ fun IntroVideoScreen(
                 else -> Unit
             }
         }
+
         player.addListener(listener)
         lifecycleOwner.lifecycle.addObserver(observer)
+        player.setMediaItem(
+            MediaItem.fromUri(
+                Uri.parse("android.resource://${context.packageName}/${R.raw.auralis_intro}"),
+            ),
+        )
+        player.prepare()
+        player.playWhenReady = true
+
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             player.removeListener(listener)
@@ -98,16 +98,9 @@ fun IntroVideoScreen(
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { viewContext ->
-            PlayerView(viewContext).apply {
-                useController = false
-                setUseTextureView(true)
-                setShutterBackgroundColor(android.graphics.Color.BLACK)
-                keepScreenOn = true
-                setPlayer(player)
+            TextureView(viewContext).apply {
+                player.setVideoTextureView(this)
             }
-        },
-        update = { playerView ->
-            if (playerView.player !== player) playerView.player = player
         },
     )
 }
