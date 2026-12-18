@@ -128,7 +128,7 @@ fun NowPlayingScreen(
             onDismissRequest = { showSleepTimerDialog = false },
             title = { AuralisText("تایمر خواب", color = AuralisColors.TextPrimary) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     AuralisText(
                         "مدت‌دار حتی هنگام مکث ادامه دارد؛ پس از توقف تایمر، پخش خودکار از سر گرفته نمی‌شود.",
                         color = AuralisColors.TextSecondary,
@@ -565,7 +565,7 @@ fun NowPlayingScreen(
             shape = RoundedCornerShape(AuralisCorners.Card),
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = AuralisSpacing.X3, vertical = AuralisSpacing.X1),
+                modifier = Modifier.padding(horizontal = AuralisSpacing.X3, vertical = 4.dp),
             ) {
                 TextButton(
                     onClick = { showSleepTimerDialog = true },
@@ -586,7 +586,7 @@ fun NowPlayingScreen(
                         "با تغییر دستی قسمت، تایمر لغو می‌شود؛ با رفتن خودکار صف، پخش متوقف می‌شود.",
                         color = AuralisColors.TextTertiary,
                         fontSize = AuralisTypeScale.Caption,
-                        modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = AuralisSpacing.X1),
+                        modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = 4.dp),
                     )
                 }
             }
