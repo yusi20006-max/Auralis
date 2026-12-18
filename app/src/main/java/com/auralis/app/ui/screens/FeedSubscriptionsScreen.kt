@@ -19,6 +19,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,6 +60,9 @@ fun FeedSubscriptionsScreen(
     val autoPreferences = remember(context) { AutoDownloadPreferences(context) }
     var autoDownloadsEnabled by remember { mutableStateOf(autoPreferences.enabled) }
     var autoFeedIds by remember { mutableStateOf(autoPreferences.selectedFeedIds) }
+    var maxAutoEpisodes by remember { mutableStateOf(autoPreferences.maxEpisodesPerRun.toFloat()) }
+    var maxAutoQueue by remember { mutableStateOf(autoPreferences.maxQueuedEpisodes.toFloat()) }
+    var maxAutoStorageGb by remember { mutableStateOf(autoPreferences.maxStorageBytes.toFloat() / (1024f * 1024f * 1024f)) }
     var importPreview by remember { mutableStateOf<List<OpmlImportEntry>?>(null) }
     var selectedImportUrls by remember { mutableStateOf(emptySet<String>()) }
     var unsupportedOutlineCount by remember { mutableStateOf(0) }
@@ -140,6 +144,18 @@ fun FeedSubscriptionsScreen(
                             AutoDownloadScheduler.update(context)
                         })
                     }
+                    Text("حداکثر اپیزود در هر بررسی: ${maxAutoEpisodes.toInt()}")
+                    Slider(value = maxAutoEpisodes, onValueChange = { maxAutoEpisodes = it },
+                        onValueChangeFinished = { autoPreferences.setMaxEpisodesPerRun(maxAutoEpisodes.toInt()) },
+                        valueRange = 1f..20f, steps = 18)
+                    Text("حداکثر صف خودکار: ${maxAutoQueue.toInt()} اپیزود")
+                    Slider(value = maxAutoQueue, onValueChange = { maxAutoQueue = it },
+                        onValueChangeFinished = { autoPreferences.setMaxQueuedEpisodes(maxAutoQueue.toInt()) },
+                        valueRange = 1f..50f, steps = 48)
+                    Text("سقف فضای رزروشده: ${maxAutoStorageGb} گیگابایت")
+                    Slider(value = maxAutoStorageGb, onValueChange = { maxAutoStorageGb = it },
+                        onValueChangeFinished = { autoPreferences.setMaxStorageBytes((maxAutoStorageGb * 1024f * 1024f * 1024f).toLong()) },
+                        valueRange = 0.125f..10f)
                 }
             }
         }
