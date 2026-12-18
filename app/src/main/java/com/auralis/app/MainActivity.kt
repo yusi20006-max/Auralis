@@ -40,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -84,6 +86,7 @@ import com.auralis.app.ui.components.resolveMiniPlayerUiState
 import com.auralis.app.ui.navigation.AuralisDestination
 import com.auralis.app.ui.screens.DownloadsScreen
 import com.auralis.app.ui.screens.ExploreScreen
+import com.auralis.app.ui.screens.IntroVideoScreen
 import com.auralis.app.ui.screens.LibraryScreen
 import com.auralis.app.ui.screens.NowPlayingScreen
 import com.auralis.app.ui.screens.OpenSourceLicensesScreen
@@ -142,6 +145,7 @@ class MainActivity : ComponentActivity() {
     private var themeMode by mutableStateOf(AuralisThemeMode.SYSTEM)
     private var dynamicColorEnabled by mutableStateOf(false)
     private var skipSilenceEnabled by mutableStateOf(true)
+    private var showIntro by mutableStateOf(false)
 
     private fun displayNameFor(uri: Uri?): String? {
         val resolved = uri ?: return null
@@ -489,7 +493,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        requestNotificationPermissionIfNeeded()
+        showIntro = IntroLaunchPolicy.shouldShowIntro(
+            getSharedPreferences(IntroLaunchPolicy.PREFERENCES_NAME, Context.MODE_PRIVATE)
+                .getBoolean(IntroLaunchPolicy.COMPLETED_KEY, false),
+        )
+        if (showIntro) {
+            setIntroSystemUiVisible(visible = false)
+        } else {
+            requestNotificationPermissionIfNeeded()
+        }
         libraryRepository = LibraryRepository.get(applicationContext)
         playbackPreferences = PlaybackPreferences(applicationContext)
         backupRepository = LibraryBackupRepository(applicationContext)
@@ -727,6 +739,7 @@ class MainActivity : ComponentActivity() {
 
                 Surface(modifier = Modifier.fillMaxSize(), color = AuralisColors.BackgroundDeep) {
                     when {
+                        showIntro -> IntroVideoScreen(onFinished = ::finishIntro)
                         showNowPlaying -> {
                             NowPlayingScreen(
                                 episode = currentEpisode,
@@ -1100,13 +1113,40 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
                                         else -> { }
+                                        }
                                     }
                                 }
                             }
-                        }
                     }
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (showIntro) setIntroSystemUiVisible(visible = false)
+    }
+
+    private fun finishIntro() {
+        if (!showIntro) return
+        getSharedPreferences(IntroLaunchPolicy.PREFERENCES_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(IntroLaunchPolicy.COMPLETED_KEY, true)
+            .apply()
+        showIntro = false
+        setIntroSystemUiVisible(visible = true)
+        requestNotificationPermissionIfNeeded()
+    }
+
+    private fun setIntroSystemUiVisible(visible: Boolean) {
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        if (visible) {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
 
