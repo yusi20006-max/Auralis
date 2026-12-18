@@ -291,6 +291,7 @@
         <item>Playback speed</item>
         <item>Connecting</item>
         <item>Import: </item>
+        <item> of </item>
     </string-array>
 
     <plurals name="episode_count">
