@@ -745,7 +745,8 @@ class MainActivity : ComponentActivity() {
                             onAbandoned = { finishIntro(IntroPlaybackOutcome.ABORTED) },
                         )
                         showNowPlaying -> {
-                            FeatureTourHost(screenKey = FeatureTourCatalog.PLAYER, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PLAYER)) {\nNowPlayingScreen(
+                            FeatureTourHost(screenKey = FeatureTourCatalog.PLAYER, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PLAYER)) {
+NowPlayingScreen(
                                 episode = currentEpisode,
                                 isPlaying = isPlaying,
                                 positionMs = positionMs,
@@ -785,7 +786,8 @@ class MainActivity : ComponentActivity() {
                             )\n
                         }
                         showDownloads -> {
-                            FeatureTourHost(screenKey = FeatureTourCatalog.DOWNLOADS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.DOWNLOADS)) {\nDownloadsScreen(
+                            FeatureTourHost(screenKey = FeatureTourCatalog.DOWNLOADS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.DOWNLOADS)) {
+DownloadsScreen(
                                 tasks = downloadTasks.orEmpty(),
                                 episodes = episodes,
                                 speeds = downloadSpeeds,
@@ -839,7 +841,8 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         showSettings -> {
-                            FeatureTourHost(screenKey = FeatureTourCatalog.SETTINGS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.SETTINGS)) {\nSettingsScreen(
+                            FeatureTourHost(screenKey = FeatureTourCatalog.SETTINGS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.SETTINGS)) {
+SettingsScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = { mode ->
                                     themeMode = mode
@@ -1005,7 +1008,8 @@ class MainActivity : ComponentActivity() {
                                 Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                                     when (currentDestination) {
                                         AuralisDestination.Library -> {
-                                            FeatureTourHost(screenKey = FeatureTourCatalog.LIBRARY, steps = FeatureTourCatalog.steps(FeatureTourCatalog.LIBRARY)) {\nLibraryScreen(
+                                            FeatureTourHost(screenKey = FeatureTourCatalog.LIBRARY, steps = FeatureTourCatalog.steps(FeatureTourCatalog.LIBRARY)) {
+LibraryScreen(
                                                 episodes = libraryEpisodes,
                                                 continueListeningEpisodes = continueListeningEpisodes,
                                                 onImportClick = {
@@ -1026,7 +1030,8 @@ class MainActivity : ComponentActivity() {
                                             )\n
                                         }
                                         AuralisDestination.Explore -> {
-                                            FeatureTourHost(screenKey = FeatureTourCatalog.EXPLORE, steps = FeatureTourCatalog.steps(FeatureTourCatalog.EXPLORE)) {\nExploreScreen(
+                                            FeatureTourHost(screenKey = FeatureTourCatalog.EXPLORE, steps = FeatureTourCatalog.steps(FeatureTourCatalog.EXPLORE)) {
+ExploreScreen(
                                                 onImportClick = {
                                                     openAudio.launch(arrayOf("audio/*"))
                                                 },
@@ -1108,7 +1113,8 @@ class MainActivity : ComponentActivity() {
                                             )\n
                                         }
                                         AuralisDestination.Profile -> {
-                                            FeatureTourHost(screenKey = FeatureTourCatalog.PROFILE, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PROFILE)) {\nProfileScreen(
+                                            FeatureTourHost(screenKey = FeatureTourCatalog.PROFILE, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PROFILE)) {
+ProfileScreen(
                                                 episodeCount = libraryEpisodes.size,
                                                 versionName = BuildConfig.VERSION_NAME,
                                                 versionCode = BuildConfig.VERSION_CODE,
