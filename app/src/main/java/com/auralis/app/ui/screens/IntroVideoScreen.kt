@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -20,7 +21,6 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.auralis.app.R
-import androidx.compose.ui.platform.LocalContext
 
 private const val INTRO_VIDEO_TAG = "AuralisIntro"
 
@@ -49,18 +49,11 @@ fun IntroVideoScreen(
         }
     }
 
-    val completeIntro = remember(player) {
-        {
-            if (!player.isReleasedForIntro()) {
-                currentOnCompleted()
-            }
-        }
-    }
     val reportPlaybackUnavailable = remember(player) {
-        { error: PlaybackException? ->
+        { error: PlaybackException ->
             Log.e(
                 INTRO_VIDEO_TAG,
-                "Intro video playback failed${error?.let { " (${it.errorCodeName})" } ?: ""}",
+                "Intro video playback failed (${error.errorCodeName})",
                 error,
             )
             currentOnPlaybackFailed()
@@ -110,7 +103,7 @@ fun IntroVideoScreen(
                 setUseTextureView(true)
                 setShutterBackgroundColor(android.graphics.Color.BLACK)
                 keepScreenOn = true
-                player = this@IntroVideoScreen.run { this@run.player }
+                setPlayer(player)
             }
         },
         update = { playerView ->
