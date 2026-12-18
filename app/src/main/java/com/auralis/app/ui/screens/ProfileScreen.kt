@@ -142,7 +142,7 @@ fun ProfileScreen(
         Spacer(modifier = Modifier.height(AuralisSpacing.X3))
 
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().featureTourTarget("profile_about"),
             color = AuralisColors.Surface,
             shape = RoundedCornerShape(AuralisCorners.Card),
         ) {
@@ -165,6 +165,7 @@ fun ProfileScreen(
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.Caption,
                 )
+                FeatureTourReplayAction()
                 AuralisText(
                     text = "هویت منبع‌آگاه · دانلود خصوصی · پخش offline-first",
                     color = AuralisColors.TextTertiary,
