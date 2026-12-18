@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -78,6 +79,8 @@ fun NowPlayingScreen(
     durationMs: Long,
     playbackSpeed: Float,
     onSpeedChange: (Float) -> Unit,
+    skipSilenceEnabled: Boolean,
+    onSkipSilenceChange: (Boolean) -> Unit,
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onClose: () -> Unit,
@@ -447,6 +450,43 @@ fun NowPlayingScreen(
         }
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X4))
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = AuralisColors.SurfaceElevated,
+            shape = RoundedCornerShape(AuralisCorners.Card),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AuralisSpacing.X3, vertical = AuralisSpacing.X2),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    AuralisText(
+                        text = "عبور از سکوت",
+                        color = AuralisColors.TextPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    AuralisText(
+                        text = "Skip Silence",
+                        color = AuralisColors.TextTertiary,
+                        fontSize = AuralisTypeScale.Caption,
+                    )
+                }
+                Switch(
+                    checked = skipSilenceEnabled,
+                    onCheckedChange = onSkipSilenceChange,
+                    modifier = Modifier.semantics {
+                        contentDescription = "عبور از سکوت"
+                        stateDescription = if (skipSilenceEnabled) "روشن" else "خاموش"
+                    },
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(AuralisSpacing.X3))
 
         AuralisText(
             text = "سرعت پخش",

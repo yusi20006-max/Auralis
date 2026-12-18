@@ -16,6 +16,14 @@ class PlaybackPreferences(context: Context) {
     private val _speed = MutableStateFlow(prefs.getFloat(KEY_SPEED, 1.0f).coerceIn(0.5f, 2.0f))
     val speed: StateFlow<Float> = _speed.asStateFlow()
 
+    private val _skipSilenceEnabled = MutableStateFlow(prefs.getBoolean(KEY_SKIP_SILENCE, true))
+    val skipSilenceEnabled: StateFlow<Boolean> = _skipSilenceEnabled.asStateFlow()
+
+    fun setSkipSilenceEnabled(enabled: Boolean) {
+        _skipSilenceEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_SKIP_SILENCE, enabled).apply()
+    }
+
     fun setSpeed(value: Float) {
         val clamped = value.coerceIn(0.5f, 2.0f)
         _speed.value = clamped
@@ -25,5 +33,6 @@ class PlaybackPreferences(context: Context) {
     companion object {
         private const val PREFS_NAME = "auralis_playback"
         private const val KEY_SPEED = "playback_speed"
+        private const val KEY_SKIP_SILENCE = "skip_silence_enabled"
     }
 }

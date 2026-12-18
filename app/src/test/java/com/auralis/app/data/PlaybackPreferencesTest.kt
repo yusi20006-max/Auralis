@@ -23,6 +23,19 @@ class PlaybackPreferencesTest {
     }
 
     @Test
+    fun skipSilenceDefaultsToEnabledForExistingInstallations() {
+        assertEquals(true, PlaybackPreferences(context).skipSilenceEnabled.value)
+    }
+
+    @Test
+    fun skipSilencePreferenceSurvivesRecreation() {
+        PlaybackPreferences(context).setSkipSilenceEnabled(false)
+        assertEquals(false, PlaybackPreferences(context).skipSilenceEnabled.value)
+        PlaybackPreferences(context).setSkipSilenceEnabled(true)
+        assertEquals(true, PlaybackPreferences(context).skipSilenceEnabled.value)
+    }
+
+    @Test
     fun defaultSpeedIsOne() {
         assertEquals(1.0f, PlaybackPreferences(context).speed.value, 0.0001f)
     }
