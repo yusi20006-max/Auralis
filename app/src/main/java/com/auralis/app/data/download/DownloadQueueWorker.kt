@@ -20,7 +20,12 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.DownloadTaskEntity
@@ -62,6 +67,19 @@ class DownloadQueueWorker(
         val repository = LibraryRepository.get(context)
         val taskDao = AuralisDatabase.get(context).downloadTaskDao()
         val activeIdentities = ConcurrentHashMap.newKeySet<DownloadIdentity>()
+        val autoDownloadMonitor = CoroutineScope(Dispatchers.IO).launch {
+            while (isActive) {
+                if (!AutoDownloadPreferences(context).enabled) {
+                    activeIdentities.forEach { identity ->
+                        val task = runCatching {
+                            taskDao.getByIdentity(identity.sourceId.orEmpty(), identity.remoteId)
+                        }.getOrNull()
+                        if (task?.isAutomatic == true) repository.interruptDownload(identity)
+                    }
+                }
+                delay(1_000L)
+            }
+        }
         val foregroundGate = DownloadForegroundGate {
             setForeground(foregroundInfo(context, "در حال دریافت فایل‌ها"))
         }
@@ -239,6 +257,7 @@ class DownloadQueueWorker(
             if (retryDelay > 0L) delay(retryDelay)
             return Result.retry()
         } finally {
+            autoDownloadMonitor.cancel()
             runCatching { connectivityManager.unregisterNetworkCallback(networkCallback) }
         }
     }
