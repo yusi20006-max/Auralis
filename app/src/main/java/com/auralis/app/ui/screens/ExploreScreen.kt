@@ -2,6 +2,7 @@ package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
 import com.auralis.app.ui.components.FeatureTourCatalog
+import com.auralis.app.ui.components.FeatureTourIsHosted
 import com.auralis.app.ui.components.FeatureTourHost
 import com.auralis.app.ui.components.featureTourTarget
 
@@ -125,8 +126,10 @@ fun ExploreScreen(
         }
     }
 
+    val nestedToursEnabled = FeatureTourIsHosted()
+
     if (showingFeedSubscriptions && feedSubscriptionRepository != null) {
-        FeatureTourHost(screenKey = FeatureTourCatalog.SUBSCRIPTIONS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.SUBSCRIPTIONS)) {
+        FeatureTourHost(screenKey = FeatureTourCatalog.SUBSCRIPTIONS, steps = FeatureTourCatalog.steps(FeatureTourCatalog.SUBSCRIPTIONS), enabled = nestedToursEnabled) {
 FeedSubscriptionsScreen(
             repository = feedSubscriptionRepository,
             onBack = { showingFeedSubscriptions = false },
@@ -140,7 +143,7 @@ FeedSubscriptionsScreen(
 
     val podcast = selectedPodcast
     if (podcast != null) {
-        FeatureTourHost(screenKey = FeatureTourCatalog.PODCAST_DETAIL, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PODCAST_DETAIL)) {
+        FeatureTourHost(screenKey = FeatureTourCatalog.PODCAST_DETAIL, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PODCAST_DETAIL), enabled = nestedToursEnabled) {
         CatalogPodcastDetailScreen(
             podcast = podcast,
             catalogRepository = catalogRepository,
