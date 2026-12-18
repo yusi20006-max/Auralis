@@ -40,7 +40,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +58,7 @@ private class FeatureTourRegistry {
     var hostCoordinates: LayoutCoordinates? = null
     val targets = mutableStateMapOf<String, Rect>()
     var replayToken by mutableStateOf(0)
+    var activeTargetId by mutableStateOf<String?>(null)
 
     fun update(id: String, coordinates: LayoutCoordinates) {
         val host = hostCoordinates ?: return
@@ -74,23 +76,21 @@ private val LocalFeatureTourRegistry = compositionLocalOf<FeatureTourRegistry?> 
 
 fun Modifier.featureTourTarget(targetId: String): Modifier = composed {
     val registry = LocalFeatureTourRegistry.current
-    if (registry == null) this else onGloballyPositioned { coordinates ->
-        registry.update(targetId, coordinates)
+    val requester = remember(targetId) { BringIntoViewRequester() }
+    LaunchedEffect(registry?.activeTargetId == targetId) {
+        if (registry?.activeTargetId == targetId) runCatching { requester.bringIntoView() }
     }
+    if (registry == null) this else this
+        .bringIntoViewRequester(requester)
+        .onGloballyPositioned { coordinates -> registry.update(targetId, coordinates) }
 }
 
 object FeatureTourPreferences {
     private const val FILE = "auralis_feature_tours"
-    private const val REPLAY_REQUEST = "replay_request"
     private const val REQUEST_COUNTER = "replay_counter"
 
     fun replayRequest(context: Context): Int =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getInt(REQUEST_COUNTER, 0)
-
-    fun requestReplay(context: Context) {
-        val preferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        preferences.edit().putInt(REQUEST_COUNTER, preferences.getInt(REQUEST_COUNTER, 0) + 1).apply()
-    }
 
     internal fun completed(context: Context, screen: String): Boolean =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean("done_$screen", false)
@@ -139,6 +139,7 @@ fun FeatureTourHost(
         }
     }
     SideEffect {
+        registry.activeTargetId = steps.getOrNull(stepIndex)?.targetId.takeIf { active }
         if (active) FeatureTourPreferences.saveProgress(context, screenKey, stepIndex)
     }
 
