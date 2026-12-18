@@ -340,6 +340,78 @@
         <item>افزوده شد: $added | ناموفق: $failed</item>
         <item>قابل افزودن: $valid | تکراری: $duplicates | نامعتبر: $invalid</item>
         <item>دانلود $percent٪</item>
+        <item> از کتابخانه</item>
+        <item> به کتابخانه</item>
+        <item>${formatBytes(task.bytesDownloaded)} دریافت‌شده</item>
+        <item>${formatTime(positionMs)} از ${formatTime(durationMs)}</item>
+        <item>${storageSnapshot.missingCompletedCount} رکورد تکمیل‌شده فایل متناظر ندارد.</item>
+        <item>${storageSnapshot.untrackedFileCount} فایل ناشناخته (${formatBytes(storageSnapshot.untrackedBytes)}) شناسایی شد؛ برای جلوگیری از حذف اشتباه حفظ شده است.</item>
+        <item>. در حال دانلود</item>
+        <item>. عضو کتابخانه</item>
+        <item>. فایل آفلاین آماده است</item>
+        <item>. قابل پخش آنلاین یا دانلود خصوصی</item>
+        <item>. نگه داشتن برای حذف</item>
+        <item>Auralis فقط تم تیره پشتیبانی می‌کند</item>
+        <item>، ${result.failedCount} ناموفق</item>
+        <item>آخرین بررسی: $fetchedDate</item>
+        <item>آخرین پخش: $playedDate</item>
+        <item>از بخش کشف یک اپیزود را با «دانلود خصوصی» ذخیره کنید. فایل در مدیریت فایل گوشی دیده نمی‌شود.</item>
+        <item>اشتراک‌ها: ${backupPreview.incomingSubscriptions}</item>
+        <item>اشتراک‌های جدید: ${backupPreview.newSubscriptions}</item>
+        <item>اشتراک‌های متناظر: ${backupPreview.matchingSubscriptions}</item>
+        <item>افزودن ${episode.title} به انتهای صف پخش</item>
+        <item>افزودن اشتراک ناموفق بود.</item>
+        <item>افزودن فایل صوتی از حافظه</item>
+        <item>افزودن پوشه صوتی از حافظه</item>
+        <item>افزوده‌شده: $createdDate</item>
+        <item>انتشار: $publishedDate</item>
+        <item>اپیزودهای جدید: ${backupPreview.newEpisodes}</item>
+        <item>اپیزودهای فایل: ${backupPreview.incomingEpisodes}</item>
+        <item>اپیزودهای متناظر با دستگاه: ${backupPreview.matchingEpisodes}</item>
+        <item>با روشن‌کردن، این اپیزود همیشه حفظ می‌شود</item>
+        <item>برای نگهداری، از حذف خودکار مستثنا شده است</item>
+        <item>بستن صفحه پخش</item>
+        <item>بستن پیش‌نمایش</item>
+        <item>به‌روزرسانی ناموفق بود.</item>
+        <item>تغییر عضویت کتابخانه انجام نشد؛ دوباره تلاش کنید.</item>
+        <item>حداقل فضای آزاد: ${formatFreeSpace(minimumFreeSpaceMb)}</item>
+        <item>حداکثر اپیزود در هر بررسی: ${maxAutoEpisodes.toInt()}</item>
+        <item>حداکثر صف خودکار: ${maxAutoQueue.toInt()} اپیزود</item>
+        <item>حذف از صف دانلود؟</item>
+        <item>حذف از کتابخانه؟</item>
+        <item>حذف فایل دانلودشده؟</item>
+        <item>خواندن فایل OPML ناموفق بود.</item>
+        <item>دانلود شده (${downloaded.size})</item>
+        <item>در حالت خاموش، داده همراه مجاز است و ممکن است هزینه داشته باشد</item>
+        <item>ذخیره فایل OPML ناموفق بود.</item>
+        <item>ساخت فایل OPML ناموفق بود.</item>
+        <item>سرعت پخش ${formatSpeedLabel(speed)}</item>
+        <item>شروع پخش</item>
+        <item>عضویت «${target.title}» حذف می‌شود. فایل دانلود خصوصی در صورت وجود پاک نمی‌شود.</item>
+        <item>فایل آفلاین </item>
+        <item>فایل محلی اضافه کنید یا از کشف دانلود خصوصی بگیرید.</item>
+        <item>فیلتر کتابخانه</item>
+        <item>قالب پشتیبانی‌نشده: $unsupportedOutlineCount</item>
+        <item>قسمت ${episode.episodeNumber}</item>
+        <item>قسمتی برای نمایش وجود ندارد.</item>
+        <item>قسمتی در حال پخش نیست</item>
+        <item>محلی (${localOnly.size})</item>
+        <item>مدت نگهداری پس از پایان پخش: $autoDeleteRetentionDays روز</item>
+        <item>مقدار بیشتر از این حد برای شروع دانلود لازم است.</item>
+        <item>ناقص: ${formatBytes(storageSnapshot.partialBytes)}</item>
+        <item>نسخه $versionName  ·  build $versionCode</item>
+        <item>نگه داشتن برای حذف</item>
+        <item>همه (${episodes.size})</item>
+        <item>هویت منبع‌آگاه · دانلود خصوصی · پخش offline-first</item>
+        <item>پخش ${queued.title}</item>
+        <item>پخش بعدی ${episode.title}</item>
+        <item>پس از بازگشت شبکه، دانلودهای متوقف‌شده ادامه پیدا کنند</item>
+        <item>پیش‌نمایش آماده است؛ هیچ اشتراکی هنوز اضافه نشده.</item>
+        <item>کامل: ${formatBytes(storageSnapshot.completedBytes)}</item>
+        <item>↓ دانلود خصوصی</item>
+        <item>▶ پخش آفلاین</item>
+        <item>▶ پخش آنلاین</item>
+        <item>✓ فایل آفلاین آماده است</item>
     </string-array>
 
     <plurals name="episode_count">
