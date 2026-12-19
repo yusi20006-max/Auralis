@@ -160,7 +160,7 @@ object LibraryBackupCodec {
                         sourceId = item.nullableString("sourceId"),
                         isInLibrary = item.requiredBoolean("isInLibrary"),
                         chaptersJson = item.nullableString("chaptersJson"),
-                        podcastId = item.nullableString("podcastId"),
+                        podcastId = if (item.has("podcastId")) item.nullableString("podcastId") else null,
                     )
                 },
                 subscriptions = (0 until feedsJson.length()).map { index ->

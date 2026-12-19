@@ -27,6 +27,7 @@ class LibraryBackupCodecTest {
                 lastPlayedAt = 1_765_000_000_000L,
                 sourceId = "rss:feed-1",
                 isInLibrary = true,
+                podcastId = "show-1",
                 chaptersJson = null,
             ),
         ),
@@ -53,6 +54,13 @@ class LibraryBackupCodecTest {
     fun roundTripPreservesPortableMetadataAndPreferences() {
         val decoded = LibraryBackupCodec.decode(LibraryBackupCodec.encode(sample))
         assertEquals(sample, decoded)
+    }
+
+    @Test
+    fun readsLegacyBackupWithoutPodcastId() {
+        val legacyJson = LibraryBackupCodec.encode(sample).replace("\\"podcastId\\":\\"show-1\\",", "")
+        val decoded = LibraryBackupCodec.decode(legacyJson)
+        assertEquals(null, decoded.episodes.single().podcastId)
     }
 
     @Test
