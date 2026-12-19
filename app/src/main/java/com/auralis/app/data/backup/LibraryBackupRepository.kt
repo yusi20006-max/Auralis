@@ -55,6 +55,7 @@ class LibraryBackupRepository internal constructor(
                 sourceId = entity.sourceId,
                 isInLibrary = entity.isInLibrary,
                 chaptersJson = entity.chaptersJson,
+                podcastId = entity.podcastId,
             )
         }
         val subscriptions = database.feedSubscriptionDao().getAllForBackup().map { feed ->
@@ -227,6 +228,7 @@ class LibraryBackupRepository internal constructor(
             sourceId = sourceId,
             isInLibrary = isInLibrary,
             chaptersJson = chaptersJson,
+            podcastId = podcastId,
         )
 
     private fun isHttpsUrl(value: String): Boolean = runCatching {

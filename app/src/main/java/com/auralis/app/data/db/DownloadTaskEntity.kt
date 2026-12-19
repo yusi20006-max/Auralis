@@ -49,6 +49,8 @@ data class DownloadTaskEntity(
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
     val isAutomatic: Boolean = false,
+    /** Stable Catalog podcast ID; RSS uses its feed-scoped source ID. */
+    val podcastId: String? = null,
 ) {
     fun identity(): DownloadIdentity = DownloadIdentity(sourceId, remoteId)
 }

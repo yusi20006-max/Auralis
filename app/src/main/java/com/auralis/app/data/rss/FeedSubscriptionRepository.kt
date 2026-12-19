@@ -116,6 +116,7 @@ class FeedSubscriptionRepository(
                     lastPositionMs = existing?.lastPositionMs ?: 0L,
                     lastPlayedAt = existing?.lastPlayedAt,
                     sourceId = source,
+                    podcastId = source,
                     isInLibrary = existing?.isInLibrary ?: false,
                     chaptersJson = existing?.chaptersJson,
                 ),

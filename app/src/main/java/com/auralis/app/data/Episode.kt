@@ -25,6 +25,8 @@ data class Episode(
      * episodes and legacy rows whose source cannot be established safely.
      */
     val sourceId: String? = null,
+    /** Stable podcast/show identity; null uses the global playback speed. */
+    val podcastId: String? = null,
     /** Whether this episode has explicit, durable Library membership. */
     val isInLibrary: Boolean = true,
     val chapters: List<AudioChapter> = emptyList(),
