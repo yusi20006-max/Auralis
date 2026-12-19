@@ -94,6 +94,7 @@ fun NowPlayingScreen(
     onPlayPause: () -> Unit,
     onSeek: (Long) -> Unit,
     onClose: () -> Unit,
+    onSetPlayed: (Boolean) -> Unit = {},
     upcomingEpisodes: List<Episode> = emptyList(),
     onQueueRemove: (Int) -> Unit = {},
     onQueueMove: (Int, Int) -> Unit = { _, _ -> },
@@ -253,6 +254,25 @@ fun NowPlayingScreen(
         }
 
         Spacer(modifier = Modifier.height(AuralisSpacing.X2))
+        episode?.let { current ->
+            TextButton(
+                onClick = { onSetPlayed(!current.isPlayed) },
+                modifier = Modifier.semantics {
+                    contentDescription = if (current.isPlayed) "علامت‌گذاری ${current.title} به‌عنوان شنیده‌نشده" else "علامت‌گذاری ${current.title} به‌عنوان شنیده‌شده"
+                },
+            ) {
+                AuralisText(
+                    text = if (current.isPlayed) "وضعیت: شنیده‌شده ✓" else "وضعیت: شنیده‌نشده",
+                    color = if (current.isPlayed) AuralisColors.AccentCyan else AuralisColors.TextSecondary,
+                )
+            }
+            TextButton(onClick = { onSetPlayed(!current.isPlayed) }) {
+                AuralisText(
+                    text = if (current.isPlayed) "علامت‌گذاری به‌عنوان شنیده‌نشده" else "علامت‌گذاری به‌عنوان شنیده‌شده",
+                    color = AuralisColors.PrimaryBlue,
+                )
+            }
+        }
 
         val artworkUri = episode?.artworkUri
         val artworkModel = artworkData ?: artworkUri

@@ -1,0 +1,59 @@
+package com.auralis.app.ui.screens
+
+import android.net.Uri
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.auralis.app.data.Episode
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "fa")
+class LibraryScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun episodeCanBeMarkedPlayedAndUnplayedWithoutRemovingIt() {
+        val episodes = mutableStateOf(
+            listOf(Episode(id = "episode-1", title = "Test episode", localUri = Uri.parse("content://test/1"))),
+        )
+        composeRule.setContent {
+            LibraryScreen(
+                episodes = episodes.value,
+                onEpisodeClick = {},
+                onEpisodeDelete = {},
+                onImportClick = {},
+                onSetPlayed = { episode, played ->
+                    episodes.value = episodes.value.map {
+                        if (it.id == episode.id) it.copy(manualPlayedOverride = played) else it
+                    }
+                },
+            )
+        }
+
+        composeRule.onNodeWithContentDescription("علامت‌گذاری Test episode به‌عنوان شنیده‌شده")
+            .performScrollTo().assertExists().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("شنیده‌شده").assertExists()
+        composeRule.runOnIdle {
+            assertEquals(1, episodes.value.size)
+            assertEquals(true, episodes.value.single().isPlayed)
+        }
+
+        composeRule.onNodeWithContentDescription("علامت‌گذاری Test episode به‌عنوان شنیده‌نشده")
+            .performScrollTo().assertExists().performClick()
+        composeRule.runOnIdle {
+            assertEquals(1, episodes.value.size)
+            assertEquals(false, episodes.value.single().isPlayed)
+        }
+    }
+}

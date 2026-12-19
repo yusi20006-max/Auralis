@@ -174,14 +174,22 @@ interface EpisodeDao {
         return episode
     }
 
-    @Query("UPDATE episodes SET lastPositionMs = :positionMs, lastPlayedAt = :playedAt WHERE id = :id")
+    @Query(
+        "UPDATE episodes SET lastPositionMs = :positionMs, lastPlayedAt = :playedAt, " +
+            "lastCompletedAt = CASE WHEN manualPlayedOverride IS NULL AND durationMs > 0 " +
+            "AND :positionMs >= durationMs * 0.9 THEN COALESCE(lastCompletedAt, :playedAt) " +
+            "ELSE lastCompletedAt END WHERE id = :id",
+    )
     suspend fun updatePosition(id: String, positionMs: Long, playedAt: Long)
 
     @Query("UPDATE episodes SET localUri = :localUri WHERE id = :id")
     suspend fun updateLocalUri(id: String, localUri: String?)
 
-    @Query("UPDATE episodes SET lastCompletedAt = :completedAt WHERE id = :id")
+    @Query("UPDATE episodes SET lastCompletedAt = :completedAt WHERE id = :id AND manualPlayedOverride IS NULL")
     suspend fun updateLastCompletedAt(id: String, completedAt: Long?)
+
+    @Query("UPDATE episodes SET manualPlayedOverride = :played WHERE id = :id")
+    suspend fun setManualPlayedOverride(id: String, played: Boolean)
 
     @Query("UPDATE episodes SET autoDeleteExcluded = :excluded WHERE id = :id")
     suspend fun updateAutoDeleteExcluded(id: String, excluded: Boolean)
