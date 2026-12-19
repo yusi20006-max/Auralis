@@ -72,6 +72,7 @@ fun LibraryScreen(
     onQueueEpisode: (Episode) -> Unit = {},
     onPlayNextEpisode: (Episode) -> Unit = {},
     onEpisodeDelete: (Episode) -> Unit,
+    onSetPlayed: (Episode, Boolean) -> Unit = { _, _ -> },
     onImportClick: () -> Unit,
     onImportFolderClick: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -233,6 +234,7 @@ fun LibraryScreen(
                                 onClick = { onEpisodeClick(episode) },
                                 onQueueClick = { onQueueEpisode(episode) },
                                 onPlayNextClick = { onPlayNextEpisode(episode) },
+                                onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
                                 onLongClick = { pendingDelete = episode },
                             )
                         }
@@ -245,6 +247,7 @@ fun LibraryScreen(
                                 onClick = { onEpisodeClick(episode) },
                                 onQueueClick = { onQueueEpisode(episode) },
                                 onPlayNextClick = { onPlayNextEpisode(episode) },
+                                onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
                                 onLongClick = { pendingDelete = episode },
                             )
                         }
@@ -266,6 +269,7 @@ fun LibraryScreen(
                                     onClick = { onEpisodeClick(episode) },
                                 onQueueClick = { onQueueEpisode(episode) },
                                 onPlayNextClick = { onPlayNextEpisode(episode) },
+                                onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
                                     onLongClick = { pendingDelete = episode },
                                 )
                             }
@@ -286,6 +290,7 @@ fun LibraryScreen(
                                     onClick = { onEpisodeClick(episode) },
                                 onQueueClick = { onQueueEpisode(episode) },
                                 onPlayNextClick = { onPlayNextEpisode(episode) },
+                                onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
                                     onLongClick = { pendingDelete = episode },
                                 )
                             }
@@ -351,6 +356,7 @@ private fun EpisodeListItem(
     onLongClick: () -> Unit,
     onQueueClick: () -> Unit,
     onPlayNextClick: () -> Unit,
+    onSetPlayed: () -> Unit,
 ) {
     Surface(
         modifier = Modifier
@@ -465,6 +471,14 @@ private fun EpisodeListItem(
                     onClick = onPlayNextClick,
                     modifier = Modifier.semantics { contentDescription = "پخش بعدی ${episode.title}" },
                 ) { AuralisText("بعدی", color = AuralisColors.PrimaryBlue, fontSize = AuralisTypeScale.Caption) }
+                TextButton(
+                    onClick = onSetPlayed,
+                    modifier = Modifier.semantics {
+                        contentDescription = if (episode.isPlayed) "علامت‌گذاری ${episode.title} به‌عنوان شنیده‌نشده" else "علامت‌گذاری ${episode.title} به‌عنوان شنیده‌شده"
+                    },
+                ) {
+                    AuralisText(if (episode.isPlayed) "شنیده‌شده" else "شنیده‌نشده", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
+                }
             }
         }
     }
