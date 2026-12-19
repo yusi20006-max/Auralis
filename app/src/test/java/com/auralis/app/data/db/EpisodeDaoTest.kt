@@ -169,6 +169,54 @@ class EpisodeDaoTest {
     }
 
     @Test
+    fun automaticCompletionUsesNinetyPercentAndManualChoiceWins() = runBlocking {
+        dao.upsert(entity("auto", localUri = "content://local/auto").copy(durationMs = 100_000L))
+        dao.updatePosition("auto", positionMs = 89_999L, playedAt = 10L)
+        assertNull(dao.getById("auto")?.lastCompletedAt)
+        dao.updatePosition("auto", positionMs = 90_000L, playedAt = 20L)
+        assertEquals(20L, dao.getById("auto")?.lastCompletedAt)
+
+        dao.upsert(entity("manual", localUri = "content://local/manual").copy(durationMs = 100_000L))
+        dao.setManualPlayedOverride("manual", false)
+        dao.updatePosition("manual", positionMs = 100_000L, playedAt = 30L)
+        dao.updateLastCompletedAt("manual", 40L)
+        val manual = dao.getById("manual")!!
+        assertEquals(false, manual.manualPlayedOverride)
+        assertNull(manual.lastCompletedAt)
+        assertEquals("content://local/manual", manual.localUri)
+    }
+
+    @Test
+    fun manualPlayedStateSurvivesRestartAndDoesNotChangeLibraryOrDownloadData() = runBlocking {
+        val name = "played-state-restart.db"
+        context.deleteDatabase(name)
+        try {
+            val first = Room.databaseBuilder(context, AuralisDatabase::class.java, name)
+                .allowMainThreadQueries().build()
+            first.episodeDao().upsert(
+                entity("played", localUri = "content://local/played")
+                    .copy(isInLibrary = false, lastPositionMs = 12_000L),
+            )
+            first.episodeDao().setManualPlayedOverride("played", true)
+            first.close()
+
+            val second = Room.databaseBuilder(context, AuralisDatabase::class.java, name)
+                .allowMainThreadQueries().build()
+            try {
+                val restored = second.episodeDao().getById("played")!!
+                assertEquals(true, restored.manualPlayedOverride)
+                assertEquals(false, restored.isInLibrary)
+                assertEquals("content://local/played", restored.localUri)
+                assertEquals(12_000L, restored.lastPositionMs)
+            } finally {
+                second.close()
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
     fun updatePositionOnMissingRowDoesNotThrowOrCreateARow() = runBlocking {
         dao.updatePosition("ghost", positionMs = 1L, playedAt = 2L)
         assertNull(dao.getById("ghost"))
