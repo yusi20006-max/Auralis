@@ -29,8 +29,11 @@ data class Episode(
     val isInLibrary: Boolean = true,
     val chapters: List<AudioChapter> = emptyList(),
     val lastCompletedAt: Long? = null,
+    /** Explicit user choice overrides automatic completion detection. */
+    val manualPlayedOverride: Boolean? = null,
     val autoDeleteExcluded: Boolean = false,
 ) {
+    val isPlayed: Boolean get() = manualPlayedOverride ?: (lastCompletedAt != null)
     val hasLocalSource: Boolean get() = localUri != null
     val progressFraction: Float
         get() = if (durationMs > 0) (lastPositionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
