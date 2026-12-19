@@ -28,6 +28,7 @@ data class EpisodeEntity(
     val isInLibrary: Boolean = true,
     val chaptersJson: String? = null,
     val lastCompletedAt: Long? = null,
+    val manualPlayedOverride: Boolean? = null,
     val autoDeleteExcluded: Boolean = false,
 ) {
     fun toEpisode(): Episode = Episode(
@@ -47,6 +48,7 @@ data class EpisodeEntity(
         isInLibrary = isInLibrary,
         chapters = AudioChapterJson.decode(chaptersJson),
         lastCompletedAt = lastCompletedAt,
+        manualPlayedOverride = manualPlayedOverride,
         autoDeleteExcluded = autoDeleteExcluded,
     )
 
@@ -68,6 +70,7 @@ data class EpisodeEntity(
             isInLibrary = episode.isInLibrary,
             chaptersJson = AudioChapterJson.encode(episode.chapters),
             lastCompletedAt = episode.lastCompletedAt,
+            manualPlayedOverride = episode.manualPlayedOverride,
             autoDeleteExcluded = episode.autoDeleteExcluded,
         )
     }
