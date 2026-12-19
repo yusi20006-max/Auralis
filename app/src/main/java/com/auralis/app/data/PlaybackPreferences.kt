@@ -19,6 +19,14 @@ class PlaybackPreferences(context: Context) {
     private val _skipSilenceEnabled = MutableStateFlow(prefs.getBoolean(KEY_SKIP_SILENCE, true))
     val skipSilenceEnabled: StateFlow<Boolean> = _skipSilenceEnabled.asStateFlow()
 
+    private val _voiceBoostEnabled = MutableStateFlow(prefs.getBoolean(KEY_VOICE_BOOST, false))
+    val voiceBoostEnabled: StateFlow<Boolean> = _voiceBoostEnabled.asStateFlow()
+
+    fun setVoiceBoostEnabled(enabled: Boolean) {
+        _voiceBoostEnabled.value = enabled
+        prefs.edit().putBoolean(KEY_VOICE_BOOST, enabled).apply()
+    }
+
     fun setSkipSilenceEnabled(enabled: Boolean) {
         _skipSilenceEnabled.value = enabled
         prefs.edit().putBoolean(KEY_SKIP_SILENCE, enabled).apply()
@@ -34,5 +42,6 @@ class PlaybackPreferences(context: Context) {
         private const val PREFS_NAME = "auralis_playback"
         private const val KEY_SPEED = "playback_speed"
         private const val KEY_SKIP_SILENCE = "skip_silence_enabled"
+        private const val KEY_VOICE_BOOST = "voice_boost_enabled"
     }
 }

@@ -147,6 +147,7 @@ class MainActivity : ComponentActivity() {
     private var themeMode by mutableStateOf(AuralisThemeMode.SYSTEM)
     private var dynamicColorEnabled by mutableStateOf(false)
     private var skipSilenceEnabled by mutableStateOf(true)
+    private var voiceBoostEnabled by mutableStateOf(false)
     private var showIntro by mutableStateOf(false)
 
     private fun displayNameFor(uri: Uri?): String? {
@@ -280,6 +281,27 @@ class MainActivity : ComponentActivity() {
                     skipSilenceEnabled = enabled
                 } else {
                     Toast.makeText(this, "تغییر وضعیت عبور از سکوت انجام نشد.", Toast.LENGTH_SHORT).show()
+                }
+            }.onFailure {
+                Toast.makeText(this, "ارتباط با سرویس پخش برقرار نشد.", Toast.LENGTH_SHORT).show()
+            }
+        }, mainExecutor)
+    }
+
+    private fun applyVoiceBoost(enabled: Boolean) {
+        val connected = controller ?: return
+        val command = SessionCommand(PlaybackService.COMMAND_SET_VOICE_BOOST, android.os.Bundle.EMPTY)
+        val args = android.os.Bundle().apply {
+            putBoolean(PlaybackService.EXTRA_VOICE_BOOST_ENABLED, enabled)
+        }
+        val future = connected.sendCustomCommand(command, args)
+        future.addListener({
+            runCatching { future.get() }.onSuccess { result ->
+                if (result.resultCode == androidx.media3.session.SessionResult.RESULT_SUCCESS) {
+                    playbackPreferences.setVoiceBoostEnabled(enabled)
+                    voiceBoostEnabled = enabled
+                } else {
+                    Toast.makeText(this, "تقویت وضوح گفتار در این لحظه در دسترس نیست؛ ابتدا پخش را شروع کنید.", Toast.LENGTH_LONG).show()
                 }
             }.onFailure {
                 Toast.makeText(this, "ارتباط با سرویس پخش برقرار نشد.", Toast.LENGTH_SHORT).show()
@@ -508,6 +530,7 @@ class MainActivity : ComponentActivity() {
         playbackPreferences = PlaybackPreferences(applicationContext)
         backupRepository = LibraryBackupRepository(applicationContext)
         skipSilenceEnabled = playbackPreferences.skipSilenceEnabled.value
+        voiceBoostEnabled = playbackPreferences.voiceBoostEnabled.value
         getSharedPreferences("auralis_preferences", Context.MODE_PRIVATE).let { preferences ->
             themeMode = runCatching {
                 AuralisThemeMode.valueOf(preferences.getString("theme_mode", AuralisThemeMode.SYSTEM.name)!!)
@@ -561,6 +584,7 @@ class MainActivity : ComponentActivity() {
                             }
                             if (playbackState == Player.STATE_READY) {
                                 durationMs = connected.duration.coerceAtLeast(0L)
+                                if (voiceBoostEnabled) applyVoiceBoost(true)
                             }
                         }
 
@@ -866,6 +890,8 @@ SettingsScreen(
                                     playbackPreferences.setSpeed(speed)
                                     applyPlaybackSpeed(speed)
                                 },
+                                voiceBoostEnabled = voiceBoostEnabled,
+                                onVoiceBoostChange = ::applyVoiceBoost,
                                 onBack = { showSettings = false },
                                 versionName = BuildConfig.VERSION_NAME,
                                 versionCode = BuildConfig.VERSION_CODE,

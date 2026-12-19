@@ -38,6 +38,8 @@ import com.auralis.app.ui.theme.AuralisThemeMode
 fun SettingsScreen(
     playbackSpeed: Float,
     onSpeedChange: (Float) -> Unit,
+    voiceBoostEnabled: Boolean = false,
+    onVoiceBoostChange: (Boolean) -> Unit = {},
     onBack: () -> Unit,
     versionName: String,
     versionCode: Int,
@@ -129,6 +131,12 @@ fun SettingsScreen(
                     ),
                 )
             }
+            SettingsToggleRow(
+                title = "تقویت وضوح گفتار (آزمایشی)",
+                subtitle = "برای فعال‌سازی ابتدا پخش را شروع کنید. نتیجه ممکن است بسته به دستگاه و نوع صدا متفاوت باشد.",
+                checked = voiceBoostEnabled,
+                onCheckedChange = onVoiceBoostChange,
+            )
         }
 
         SectionTitle("دانلودها")
