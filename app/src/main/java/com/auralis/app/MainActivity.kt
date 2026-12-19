@@ -801,6 +801,11 @@ NowPlayingScreen(
                                 onPlayPause = { togglePlayback() },
                                 onSeek = { seekTo(it) },
                                 onClose = { showNowPlaying = false },
+                                onSetPlayed = { played ->
+                                    currentEpisode?.let { episode ->
+                                        lifecycleScope.launch { libraryRepository.setEpisodePlayed(episode.id, played) }
+                                    }
+                                },
                                 upcomingEpisodes = upcomingEpisodeIds.mapNotNull { id ->
                                     episodes.firstOrNull { it.id == id }
                                 },
@@ -1060,6 +1065,9 @@ LibraryScreen(
                                                 onPlayNextEpisode = { episode -> enqueueEpisode(episode, playNext = true) },
                                                 onEpisodeDelete = { episode ->
                                                     libraryRepository.deleteEpisode(episode.id)
+                                                },
+                                                onSetPlayed = { episode, played ->
+                                                    lifecycleScope.launch { libraryRepository.setEpisodePlayed(episode.id, played) }
                                                 },
                                             )
                             }
