@@ -12,7 +12,12 @@ import com.auralis.app.data.Episode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "fa")
 class LibraryScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
