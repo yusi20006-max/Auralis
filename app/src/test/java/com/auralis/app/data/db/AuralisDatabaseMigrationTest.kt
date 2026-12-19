@@ -45,6 +45,8 @@ class AuralisDatabaseMigrationTest {
                     AuralisDatabase.MIGRATION_4_5,
                     AuralisDatabase.MIGRATION_5_6,
                     AuralisDatabase.MIGRATION_6_7,
+                    AuralisDatabase.MIGRATION_7_8,
+                    AuralisDatabase.MIGRATION_8_9,
                 AuralisDatabase.MIGRATION_7_8,
                 )
                 .allowMainThreadQueries()
@@ -73,6 +75,7 @@ class AuralisDatabaseMigrationTest {
                 assertEquals("Downloaded episode", downloaded.title)
                 assertNull(downloaded.sourceId)
                 assertEquals(true, downloaded.isInLibrary)
+                assertNull(downloaded.manualPlayedOverride)
 
                 migrated.feedSubscriptionDao().insert(
                     FeedSubscriptionEntity(
@@ -105,6 +108,8 @@ class AuralisDatabaseMigrationTest {
                     AuralisDatabase.MIGRATION_4_5,
                     AuralisDatabase.MIGRATION_5_6,
                     AuralisDatabase.MIGRATION_6_7,
+                    AuralisDatabase.MIGRATION_7_8,
+                    AuralisDatabase.MIGRATION_8_9,
                 )
                 .allowMainThreadQueries()
                 .build()
