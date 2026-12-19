@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [EpisodeEntity::class, DownloadTaskEntity::class, FeedSubscriptionEntity::class],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class AuralisDatabase : RoomDatabase() {
@@ -146,6 +146,13 @@ abstract class AuralisDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // NULL means automatic completion is authoritative; 0/1 is an explicit user choice.
+                db.execSQL("ALTER TABLE episodes ADD COLUMN manualPlayedOverride INTEGER")
+            }
+        }
+
         fun get(context: Context): AuralisDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -153,7 +160,7 @@ abstract class AuralisDatabase : RoomDatabase() {
                     AuralisDatabase::class.java,
                     "auralis.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .build()
                     .also { instance = it }
             }
