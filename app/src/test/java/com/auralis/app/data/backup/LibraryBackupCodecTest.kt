@@ -58,7 +58,7 @@ class LibraryBackupCodecTest {
 
     @Test
     fun readsLegacyBackupWithoutPodcastId() {
-        val legacyJson = LibraryBackupCodec.encode(sample).replace("\\"podcastId\\":\\"show-1\\",", "")
+        val legacyJson = LibraryBackupCodec.encode(sample).replace("\"podcastId\":\"show-1\",", "")
         val decoded = LibraryBackupCodec.decode(legacyJson)
         assertEquals(null, decoded.episodes.single().podcastId)
     }
