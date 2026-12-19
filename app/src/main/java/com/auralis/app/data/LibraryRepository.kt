@@ -619,6 +619,7 @@ class LibraryRepository internal constructor(
                     remoteId = task.remoteId,
                     audioUrl = task.audioUrl,
                     sourceId = sourceId,
+                    podcastId = sourceId.takeIf { it.startsWith("rss:") },
                     isInLibrary = true,
                 ),
             )

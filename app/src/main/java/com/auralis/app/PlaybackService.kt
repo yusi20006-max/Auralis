@@ -78,7 +78,6 @@ class PlaybackService : MediaLibraryService() {
     private var exoPlayer: ExoPlayer? = null
     private var voiceBoostEffect: VoiceBoostEffect? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val playbackPreferences by lazy { PlaybackPreferences(this) }
     private val dao by lazy { AuralisDatabase.get(this).episodeDao() }
     private val artworkGrants = ConcurrentHashMap<String, MutableSet<Uri>>()
     private val connectedControllerCounts = ConcurrentHashMap<String, AtomicInteger>()
@@ -489,7 +488,7 @@ class PlaybackService : MediaLibraryService() {
                 )
                 previousEpisodeId = nextEpisodeId
                 val podcastId = mediaItem?.mediaMetadata?.extras?.getString(EXTRA_PODCAST_ID)
-                player.setPlaybackSpeed(playbackPreferences.speedForPodcast(podcastId))
+                player.setPlaybackSpeed(PlaybackPreferences(this@PlaybackService).speedForPodcast(podcastId))
                 persistPositions(
                     positionJournal.observe(
                         nextEpisodeId,
@@ -986,6 +985,7 @@ class PlaybackService : MediaLibraryService() {
             val metadata = MediaMetadata.Builder()
                 .setTitle(title)
                 .setArtist(podcastName)
+                .setExtras(Bundle().apply { podcastId?.let { putString(EXTRA_PODCAST_ID, it) } })
                 .setIsBrowsable(false)
                 .setIsPlayable(true)
                 .apply {
