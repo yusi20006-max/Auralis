@@ -1069,12 +1069,12 @@ class LibraryRepository internal constructor(
         val existing = findCatalogEpisodeSuspend(sourceId, remoteId)
         if (existing != null) {
             val updated = existing.copy(
-                localUri = fileUri.toString(),
+                localUri = fileUri,
                 audioUrl = url,
                 podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existing.podcastId,
             )
-            dao.upsert(updated)
-            return updated.toEpisode()
+            dao.upsert(EpisodeEntity.from(updated))
+            return updated
         }
 
         val episode = Episode(
