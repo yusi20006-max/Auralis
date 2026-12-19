@@ -164,6 +164,7 @@ class LibraryRepository internal constructor(
                     audioUrl = resolvedUrl,
                     localUri = privateUri?.toString() ?: existing.localUri,
                     isAiGenerated = catalogEpisode.isAiGenerated,
+                    podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existing.podcastId,
                 )
                 if (updated != existing) dao.upsert(updated)
                 return@withLock updated.toEpisode()
@@ -180,6 +181,7 @@ class LibraryRepository internal constructor(
                 localUri = privateUri,
                 isAiGenerated = catalogEpisode.isAiGenerated,
                 sourceId = sourceId,
+                podcastId = podcast?.id,
                 isInLibrary = false,
             )
             dao.upsert(EpisodeEntity.from(episode))
@@ -200,7 +202,11 @@ class LibraryRepository internal constructor(
             // a just-deleted row while its invalidation emission is still pending.
             dao.getBySourceAndRemoteId(identity.sourceId!!, identity.remoteId)
                 ?.let { existing ->
-                    val member = existing.copy(audioUrl = resolvedUrl, isInLibrary = true)
+                    val member = existing.copy(
+                        audioUrl = resolvedUrl,
+                        isInLibrary = true,
+                        podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existing.podcastId,
+                    )
                     if (member != existing) dao.upsert(member)
                     return@withLock member.toEpisode()
                 }
@@ -217,6 +223,7 @@ class LibraryRepository internal constructor(
                 localUri = privateUri,
                 isAiGenerated = catalogEpisode.isAiGenerated,
                 sourceId = identity.sourceId,
+                podcastId = podcast?.id,
                 isInLibrary = true,
             )
             dao.upsert(EpisodeEntity.from(episode))
@@ -1048,8 +1055,13 @@ class LibraryRepository internal constructor(
 
         val existing = findCatalogEpisodeSuspend(sourceId, remoteId)
         if (existing != null) {
-            dao.updateLocalUri(existing.id, fileUri.toString())
-            return existing.copy(localUri = fileUri, audioUrl = url)
+            val updated = existing.copy(
+                localUri = fileUri.toString(),
+                audioUrl = url,
+                podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existing.podcastId,
+            )
+            dao.upsert(updated)
+            return updated.toEpisode()
         }
 
         val episode = Episode(
@@ -1063,6 +1075,7 @@ class LibraryRepository internal constructor(
             localUri = fileUri,
             isAiGenerated = catalogEpisode.isAiGenerated,
             sourceId = sourceId,
+            podcastId = podcast?.id,
             isInLibrary = false,
         )
         dao.upsert(EpisodeEntity.from(episode))

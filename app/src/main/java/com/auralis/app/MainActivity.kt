@@ -360,6 +360,9 @@ class MainActivity : ComponentActivity() {
                     .setTitle(episode.title)
                     .setArtist(episode.podcastName)
                     .setArtworkUri(episode.artworkUri)
+                    .setExtras(android.os.Bundle().apply {
+                        episode.podcastId?.let { putString(PlaybackService.EXTRA_PODCAST_ID, it) }
+                    })
                     .build(),
             )
             .build()
@@ -469,7 +472,7 @@ class MainActivity : ComponentActivity() {
             if (episode.lastPositionMs > 0) {
                 player.seekTo(episode.lastPositionMs)
             }
-            applyPlaybackSpeed(playbackPreferences.speed.value)
+            applyPlaybackSpeed(playbackPreferences.speedForPodcast(episode.podcastId))
             player.playWhenReady = true
             player.play()
             libraryRepository.setCurrentEpisode(episode.id)
@@ -563,7 +566,9 @@ class MainActivity : ComponentActivity() {
                     refreshUpcomingQueue(connected)
                     durationMs = connected.duration.coerceAtLeast(0L)
                     positionMs = connected.currentPosition.coerceAtLeast(0L)
-                    applyPlaybackSpeed(playbackPreferences.speed.value)
+                    val activePodcastId = connected.currentMediaItem?.mediaMetadata?.extras
+                        ?.getString(PlaybackService.EXTRA_PODCAST_ID)
+                    applyPlaybackSpeed(playbackPreferences.speedForPodcast(activePodcastId))
                     connected.currentMediaItem?.localConfiguration?.uri?.let { uri ->
                         resolveDisplayNameOffMain(uri) { name -> attachedFileName = name }
                     }
@@ -610,7 +615,6 @@ class MainActivity : ComponentActivity() {
                             sessionTitle = mediaItem?.mediaMetadata?.title?.toString()?.takeIf { it.isNotBlank() }
                             sessionArtworkData = mediaItem?.mediaMetadata?.artworkData?.copyOf()
                                 ?: connected.mediaMetadata.artworkData?.copyOf()
-                            applyPlaybackSpeed(playbackPreferences.speed.value)
                         }
 
                         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
@@ -717,7 +721,9 @@ class MainActivity : ComponentActivity() {
                         autoDeleteProtectedIds,
                     )
                 }
-                val playbackSpeed by playbackPreferences.speed.collectAsState()
+                val globalPlaybackSpeed by playbackPreferences.speed.collectAsState()
+                val podcastPlaybackSpeeds by playbackPreferences.podcastSpeeds.collectAsState()
+                val playbackSpeed = currentEpisode?.podcastId?.let(podcastPlaybackSpeeds::get) ?: globalPlaybackSpeed
                 val downloadingIdentities by libraryRepository.downloadingIdentities.collectAsState()
                 val downloadProgress by libraryRepository.downloadProgress.collectAsState()
                 val downloadErrors by libraryRepository.downloadErrors.collectAsState()
@@ -779,7 +785,9 @@ NowPlayingScreen(
                                 durationMs = durationMs,
                                 playbackSpeed = playbackSpeed,
                                 onSpeedChange = { speed ->
-                                    playbackPreferences.setSpeed(speed)
+                                    val podcastId = currentEpisode?.podcastId
+                                    if (podcastId.isNullOrBlank()) playbackPreferences.setSpeed(speed)
+                                    else playbackPreferences.setSpeedForPodcast(podcastId, speed)
                                     applyPlaybackSpeed(speed)
                                 },
                                 skipSilenceEnabled = skipSilenceEnabled,
@@ -890,10 +898,10 @@ SettingsScreen(
                                     getSharedPreferences("auralis_preferences", Context.MODE_PRIVATE)
                                         .edit().putBoolean("dynamic_color_enabled", enabled).apply()
                                 },
-                                playbackSpeed = playbackSpeed,
+                                playbackSpeed = globalPlaybackSpeed,
                                 onSpeedChange = { speed ->
                                     playbackPreferences.setSpeed(speed)
-                                    applyPlaybackSpeed(speed)
+                                    if (currentEpisode?.podcastId.isNullOrBlank()) applyPlaybackSpeed(speed)
                                 },
                                 voiceBoostEnabled = voiceBoostEnabled,
                                 onVoiceBoostChange = ::applyVoiceBoost,

@@ -73,9 +73,36 @@ class PlaybackPreferencesTest {
     }
 
     @Test
-    fun outOfRangeStoredValueIsClampedOnRead() {
+    fun outOfRangeStoredValueFallsBackToNormalSpeed() {
         context.getSharedPreferences("auralis_playback", Context.MODE_PRIVATE)
             .edit().putFloat("playback_speed", 5f).commit()
-        assertEquals(2.0f, PlaybackPreferences(context).speed.value, 0.0001f)
+        assertEquals(1.0f, PlaybackPreferences(context).speed.value, 0.0001f)
+    }
+
+    @Test
+    fun podcastSpeedsAreIndependentAndFallBackToGlobalSpeed() {
+        val prefs = PlaybackPreferences(context)
+        prefs.setSpeed(1.25f)
+        prefs.setSpeedForPodcast("show-a", 1.5f)
+        assertEquals(1.5f, prefs.speedForPodcast("show-a"), 0.0001f)
+        assertEquals(1.25f, prefs.speedForPodcast("show-b"), 0.0001f)
+        prefs.setSpeedForPodcast("show-b", 0.75f)
+        assertEquals(1.5f, prefs.speedForPodcast("show-a"), 0.0001f)
+        assertEquals(0.75f, prefs.speedForPodcast("show-b"), 0.0001f)
+    }
+
+    @Test
+    fun podcastSpeedSurvivesPreferencesRecreation() {
+        PlaybackPreferences(context).setSpeedForPodcast("show-a", 1.75f)
+        val reopened = PlaybackPreferences(context)
+        assertEquals(1.75f, reopened.speedForPodcast("show-a"), 0.0001f)
+        assertEquals(1.0f, reopened.speedForPodcast("show-b"), 0.0001f)
+    }
+
+    @Test
+    fun invalidPodcastSpeedFallsBackToOneX() {
+        context.getSharedPreferences("auralis_playback", Context.MODE_PRIVATE)
+            .edit().putFloat("podcast_speed_show-a", Float.NaN).commit()
+        assertEquals(1.0f, PlaybackPreferences(context).speedForPodcast("show-a"), 0.0001f)
     }
 }

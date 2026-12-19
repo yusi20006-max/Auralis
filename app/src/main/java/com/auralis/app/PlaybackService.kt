@@ -37,6 +37,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import com.auralis.app.data.PlaybackPreferences
 import com.auralis.app.data.db.AuralisDatabase
 import com.auralis.app.data.db.EpisodeEntity
 import com.google.common.collect.ImmutableList
@@ -77,6 +78,7 @@ class PlaybackService : MediaLibraryService() {
     private var exoPlayer: ExoPlayer? = null
     private var voiceBoostEffect: VoiceBoostEffect? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val playbackPreferences by lazy { PlaybackPreferences(this) }
     private val dao by lazy { AuralisDatabase.get(this).episodeDao() }
     private val artworkGrants = ConcurrentHashMap<String, MutableSet<Uri>>()
     private val connectedControllerCounts = ConcurrentHashMap<String, AtomicInteger>()
@@ -486,6 +488,8 @@ class PlaybackService : MediaLibraryService() {
                     isAutomatic = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO,
                 )
                 previousEpisodeId = nextEpisodeId
+                val podcastId = mediaItem?.mediaMetadata?.extras?.getString(EXTRA_PODCAST_ID)
+                player.setPlaybackSpeed(playbackPreferences.speedForPodcast(podcastId))
                 persistPositions(
                     positionJournal.observe(
                         nextEpisodeId,
@@ -880,6 +884,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
+        const val EXTRA_PODCAST_ID = "com.auralis.app.extra.PODCAST_ID"
         const val COMMAND_SET_SKIP_SILENCE = "com.auralis.app.command.SET_SKIP_SILENCE"
         const val EXTRA_SKIP_SILENCE_ENABLED = "skip_silence_enabled"
         const val COMMAND_SET_VOICE_BOOST = "com.auralis.app.command.SET_VOICE_BOOST"
@@ -961,6 +966,7 @@ class PlaybackService : MediaLibraryService() {
             val metadata = MediaMetadata.Builder()
                 .setTitle(title)
                 .setArtist(podcastName)
+                .setExtras(Bundle().apply { podcastId?.let { putString(EXTRA_PODCAST_ID, it) } })
                 .setIsBrowsable(false)
                 .setIsPlayable(true)
                 .apply {

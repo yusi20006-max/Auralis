@@ -6,15 +6,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Lightweight in-memory + SharedPreferences store for playback settings.
- * Keeps the MVP free of DataStore boilerplate while surviving process death.
+ * SharedPreferences-backed playback settings.
+ * A podcast-specific speed overrides the global speed; unidentified local files
+ * continue to use the global fallback.
  */
 class PlaybackPreferences(context: Context) {
-
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val _speed = MutableStateFlow(prefs.getFloat(KEY_SPEED, 1.0f).coerceIn(0.5f, 2.0f))
+    private val _speed = MutableStateFlow(readStoredSpeed(KEY_SPEED))
     val speed: StateFlow<Float> = _speed.asStateFlow()
+
+    private val _podcastSpeeds = MutableStateFlow(readPodcastSpeeds())
+    val podcastSpeeds: StateFlow<Map<String, Float>> = _podcastSpeeds.asStateFlow()
 
     private val _skipSilenceEnabled = MutableStateFlow(prefs.getBoolean(KEY_SKIP_SILENCE, true))
     val skipSilenceEnabled: StateFlow<Boolean> = _skipSilenceEnabled.asStateFlow()
@@ -33,15 +36,48 @@ class PlaybackPreferences(context: Context) {
     }
 
     fun setSpeed(value: Float) {
-        val clamped = value.coerceIn(0.5f, 2.0f)
-        _speed.value = clamped
-        prefs.edit().putFloat(KEY_SPEED, clamped).apply()
+        val safe = normalizeForWrite(value)
+        _speed.value = safe
+        prefs.edit().putFloat(KEY_SPEED, safe).apply()
     }
+
+    fun speedForPodcast(podcastId: String?): Float =
+        podcastId?.takeIf { it.isNotBlank() }?.let(_podcastSpeeds.value::get) ?: _speed.value
+
+    fun setSpeedForPodcast(podcastId: String, value: Float) {
+        val id = podcastId.takeIf { it.isNotBlank() } ?: return
+        val safe = normalizeForWrite(value)
+        prefs.edit().putFloat(podcastSpeedKey(id), safe).apply()
+        _podcastSpeeds.value = _podcastSpeeds.value + (id to safe)
+    }
+
+    private fun readPodcastSpeeds(): Map<String, Float> =
+        prefs.all.entries.mapNotNull { (key, value) ->
+            if (!key.startsWith(KEY_PODCAST_SPEED_PREFIX) || value !is Float) return@mapNotNull null
+            val id = key.removePrefix(KEY_PODCAST_SPEED_PREFIX).takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            id to normalizeStored(value)
+        }.toMap()
+
+    private fun readStoredSpeed(key: String): Float =
+        normalizeStored(prefs.getFloat(key, DEFAULT_SPEED))
+
+    private fun normalizeStored(value: Float): Float =
+        value.takeIf { it.isFinite() && it in MIN_SPEED..MAX_SPEED } ?: DEFAULT_SPEED
+
+    private fun normalizeForWrite(value: Float): Float =
+        if (value.isFinite()) value.coerceIn(MIN_SPEED, MAX_SPEED) else DEFAULT_SPEED
+
+    private fun podcastSpeedKey(podcastId: String) = KEY_PODCAST_SPEED_PREFIX + podcastId
 
     companion object {
         private const val PREFS_NAME = "auralis_playback"
         private const val KEY_SPEED = "playback_speed"
         private const val KEY_SKIP_SILENCE = "skip_silence_enabled"
         private const val KEY_VOICE_BOOST = "voice_boost_enabled"
+        private const val KEY_PODCAST_SPEED_PREFIX = "podcast_speed_"
+        private const val DEFAULT_SPEED = 1.0f
+        private const val MIN_SPEED = 0.5f
+        private const val MAX_SPEED = 2.0f
     }
 }

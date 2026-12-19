@@ -26,6 +26,7 @@ data class BackupEpisode(
     val sourceId: String?,
     val isInLibrary: Boolean,
     val chaptersJson: String?,
+    val podcastId: String? = null,
 )
 
 data class BackupFeedSubscription(
@@ -92,6 +93,7 @@ object LibraryBackupCodec {
                         .putNullable("lastPlayedAt", episode.lastPlayedAt)
                         .putNullable("sourceId", episode.sourceId)
                         .put("isInLibrary", episode.isInLibrary)
+                        .putNullable("podcastId", episode.podcastId)
                         .putNullable("chaptersJson", episode.chaptersJson))
                 }
             })
@@ -158,6 +160,7 @@ object LibraryBackupCodec {
                         sourceId = item.nullableString("sourceId"),
                         isInLibrary = item.requiredBoolean("isInLibrary"),
                         chaptersJson = item.nullableString("chaptersJson"),
+                        podcastId = item.nullableString("podcastId"),
                     )
                 },
                 subscriptions = (0 until feedsJson.length()).map { index ->
@@ -218,6 +221,7 @@ object LibraryBackupCodec {
             }
             require(item.lastPlayedAt == null || item.lastPlayedAt >= 0L) { "Invalid playback timestamp." }
             require(item.sourceId == null || item.sourceId.length <= 512) { "Invalid source ID." }
+            require(item.podcastId == null || item.podcastId.length <= 512) { "Invalid podcast ID." }
             require(item.remoteId == null || item.remoteId.length <= 2_000) { "Invalid remote ID." }
             if (item.sourceId != null && item.remoteId != null) {
                 require(remoteIds.add(item.sourceId to item.remoteId)) { "Duplicate source episode identity." }

@@ -47,6 +47,7 @@ class AuralisDatabaseMigrationTest {
                     AuralisDatabase.MIGRATION_6_7,
                     AuralisDatabase.MIGRATION_7_8,
                     AuralisDatabase.MIGRATION_8_9,
+                    AuralisDatabase.MIGRATION_9_10,
                 )
                 .allowMainThreadQueries()
                 .build()
@@ -60,11 +61,13 @@ class AuralisDatabaseMigrationTest {
                 assertEquals("content://media/local-1", local.localUri)
                 assertNull(local.remoteId)
                 assertNull(local.sourceId)
+                assertNull(local.podcastId)
                 assertEquals(true, local.isInLibrary)
 
                 assertEquals("legacy-remote-1", legacy.remoteId)
                 assertEquals("https://example.com/legacy.mp3", legacy.audioUrl)
                 assertNull(legacy.sourceId)
+                assertNull(legacy.podcastId)
                 assertEquals(true, legacy.isInLibrary)
 
                 assertEquals("download-remote-1", downloaded.remoteId)
@@ -73,6 +76,7 @@ class AuralisDatabaseMigrationTest {
                 assertEquals(1_700_000_000_123L, downloaded.lastPlayedAt)
                 assertEquals("Downloaded episode", downloaded.title)
                 assertNull(downloaded.sourceId)
+                assertNull(downloaded.podcastId)
                 assertEquals(true, downloaded.isInLibrary)
                 assertNull(downloaded.manualPlayedOverride)
 
