@@ -174,6 +174,7 @@ class LibraryRepository internal constructor(
                 id = UUID.randomUUID().toString(),
                 title = catalogEpisode.title,
                 podcastName = podcast?.title ?: "Auralis",
+                podcastId = podcast?.id,
                 description = catalogEpisode.description,
                 durationMs = catalogEpisode.durationMs,
                 remoteId = remoteId,
@@ -396,6 +397,7 @@ class LibraryRepository internal constructor(
                 description = catalogEpisode.description,
                 durationMs = catalogEpisode.durationMs,
                 artworkUri = podcast?.coverUrl ?: existing.artworkUri,
+                podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existing.podcastId,
                 audioUrl = url,
                 expectedSizeBytes = catalogEpisode.sizeBytes,
                 expectedSha256 = catalogEpisode.sha256,
@@ -463,6 +465,7 @@ class LibraryRepository internal constructor(
                     remoteId = remoteId,
                     title = episode.title,
                     podcastName = episode.podcastName,
+                    podcastId = episode.podcastId ?: sourceId,
                     description = episode.description,
                     durationMs = episode.durationMs,
                     artworkUri = episode.artworkUri?.toString(),
@@ -491,6 +494,7 @@ class LibraryRepository internal constructor(
             val queued = existing?.copy(
                 title = episode.title,
                 podcastName = episode.podcastName,
+                podcastId = episode.podcastId ?: sourceId,
                 description = episode.description,
                 durationMs = episode.durationMs,
                 artworkUri = episode.artworkUri?.toString() ?: existing.artworkUri,
@@ -564,15 +568,17 @@ class LibraryRepository internal constructor(
         ) {
             return null
         }
-        val podcast = CatalogPodcast(
-            id = task.sourceId,
-            title = task.podcastName,
-            description = "",
-            coverUrl = task.artworkUri,
-        )
+        val podcast = (task.podcastId ?: task.sourceId.takeIf { it.startsWith("rss:") })?.let { podcastId ->
+            CatalogPodcast(
+                id = podcastId,
+                title = task.podcastName,
+                description = "",
+                coverUrl = task.artworkUri,
+            )
+        }
         val episode = CatalogEpisode(
             id = task.remoteId,
-            podcastId = task.sourceId,
+            podcastId = task.podcastId ?: task.sourceId,
             title = task.title,
             description = task.description,
             audioUrl = task.audioUrl,
@@ -619,7 +625,7 @@ class LibraryRepository internal constructor(
                     remoteId = task.remoteId,
                     audioUrl = task.audioUrl,
                     sourceId = sourceId,
-                    podcastId = sourceId.takeIf { it.startsWith("rss:") },
+                    podcastId = task.podcastId ?: sourceId.takeIf { it.startsWith("rss:") },
                     isInLibrary = true,
                 ),
             )
@@ -647,12 +653,14 @@ class LibraryRepository internal constructor(
                 if (downloadStore.hasLocalCopy(identity)) {
                     val uri = downloadStore.uriForIdentity(identity)
                     if (uri != null) {
-                        val podcast = CatalogPodcast(
-                            id = task.sourceId,
-                            title = task.podcastName,
-                            description = "",
-                            coverUrl = task.artworkUri,
-                        )
+                        val podcast = (task.podcastId ?: task.sourceId.takeIf { it.startsWith("rss:") })?.let { podcastId ->
+                            CatalogPodcast(
+                                id = podcastId,
+                                title = task.podcastName,
+                                description = "",
+                                coverUrl = task.artworkUri,
+                            )
+                        }
                         val episode = CatalogEpisode(
                             id = task.remoteId,
                             podcastId = task.sourceId,

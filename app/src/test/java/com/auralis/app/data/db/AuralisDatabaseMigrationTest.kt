@@ -48,6 +48,7 @@ class AuralisDatabaseMigrationTest {
                     AuralisDatabase.MIGRATION_7_8,
                     AuralisDatabase.MIGRATION_8_9,
                     AuralisDatabase.MIGRATION_9_10,
+                    AuralisDatabase.MIGRATION_10_11,
                 )
                 .allowMainThreadQueries()
                 .build()
@@ -113,6 +114,8 @@ class AuralisDatabaseMigrationTest {
                     AuralisDatabase.MIGRATION_6_7,
                     AuralisDatabase.MIGRATION_7_8,
                     AuralisDatabase.MIGRATION_8_9,
+                    AuralisDatabase.MIGRATION_9_10,
+                    AuralisDatabase.MIGRATION_10_11,
                 )
                 .allowMainThreadQueries()
                 .build()
