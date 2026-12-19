@@ -36,6 +36,20 @@ class PlaybackPreferencesTest {
     }
 
     @Test
+    fun voiceBoostDefaultsToDisabledForSafePlayback() {
+        assertEquals(false, PlaybackPreferences(context).voiceBoostEnabled.value)
+    }
+
+    @Test
+    fun voiceBoostPreferenceSurvivesRecreation() {
+        PlaybackPreferences(context).setVoiceBoostEnabled(true)
+        assertEquals(true, PlaybackPreferences(context).voiceBoostEnabled.value)
+        assertEquals(true, PlaybackPreferences(context).voiceBoostEnabled.value)
+        PlaybackPreferences(context).setVoiceBoostEnabled(false)
+        assertEquals(false, PlaybackPreferences(context).voiceBoostEnabled.value)
+    }
+
+    @Test
     fun defaultSpeedIsOne() {
         assertEquals(1.0f, PlaybackPreferences(context).speed.value, 0.0001f)
     }
