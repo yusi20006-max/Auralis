@@ -405,7 +405,7 @@ class PlaybackService : MediaLibraryService() {
                     .getBoolean(KEY_VOICE_BOOST_ENABLED, false)
                 if (enabled) {
                     voiceBoostEffect?.close()
-                    voiceBoostEffect = VoiceBoostEffect.create(audioSessionId)?.also { effect ->
+                    voiceBoostEffect = VoiceBoostEffect.create(audioSessionId)?.let { effect ->
                         if (!effect.enable()) {
                             effect.close()
                             null
