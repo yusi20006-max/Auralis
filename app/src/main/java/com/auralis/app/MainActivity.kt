@@ -584,6 +584,7 @@ class MainActivity : ComponentActivity() {
                             }
                             if (playbackState == Player.STATE_READY) {
                                 durationMs = connected.duration.coerceAtLeast(0L)
+                                if (voiceBoostEnabled) applyVoiceBoost(true)
                             }
                         }
 
