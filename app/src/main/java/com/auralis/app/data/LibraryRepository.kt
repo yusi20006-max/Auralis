@@ -217,6 +217,7 @@ class LibraryRepository internal constructor(
                 id = UUID.randomUUID().toString(),
                 title = catalogEpisode.title,
                 podcastName = podcast?.title ?: "Auralis",
+                podcastId = podcast?.id,
                 description = catalogEpisode.description,
                 durationMs = catalogEpisode.durationMs,
                 remoteId = identity.remoteId,
@@ -663,7 +664,7 @@ class LibraryRepository internal constructor(
                         }
                         val episode = CatalogEpisode(
                             id = task.remoteId,
-                            podcastId = task.sourceId,
+                            podcastId = task.podcastId ?: task.sourceId,
                             title = task.title,
                             description = task.description,
                             audioUrl = task.audioUrl,
@@ -812,6 +813,7 @@ class LibraryRepository internal constructor(
                 downloadTaskDao?.upsert(
                     existingTask?.copy(
                         audioUrl = url,
+                        podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existingTask.podcastId,
                         expectedSizeBytes = catalogEpisode.sizeBytes,
                         expectedSha256 = catalogEpisode.sha256,
                         status = DownloadTaskStatus.COMPLETED,
@@ -825,6 +827,7 @@ class LibraryRepository internal constructor(
                         remoteId = identity.remoteId,
                         title = catalogEpisode.title,
                         podcastName = podcast?.title ?: "Auralis",
+                        podcastId = podcast?.id,
                         description = catalogEpisode.description,
                         durationMs = catalogEpisode.durationMs,
                         artworkUri = podcast?.coverUrl,
@@ -858,6 +861,7 @@ class LibraryRepository internal constructor(
             taskDao?.upsert(
                 existingTask?.copy(
                     audioUrl = url,
+                    podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existingTask.podcastId,
                     expectedSizeBytes = catalogEpisode.sizeBytes,
                     expectedSha256 = catalogEpisode.sha256,
                     status = DownloadTaskStatus.DOWNLOADING,
@@ -871,6 +875,7 @@ class LibraryRepository internal constructor(
                     remoteId = identity.remoteId,
                     title = catalogEpisode.title,
                     podcastName = podcast?.title ?: "Auralis",
+                    podcastId = podcast?.id,
                     description = catalogEpisode.description,
                     durationMs = catalogEpisode.durationMs,
                     artworkUri = podcast?.coverUrl,
