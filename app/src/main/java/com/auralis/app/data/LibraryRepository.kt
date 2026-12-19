@@ -1146,6 +1146,10 @@ class LibraryRepository internal constructor(
         _currentEpisodeId.value = id
     }
 
+    suspend fun setEpisodePlayed(id: String, played: Boolean) = withContext(Dispatchers.IO) {
+        dao.setManualPlayedOverride(id, played)
+    }
+
     fun getEpisode(id: String): Episode? = episodes.value.find { it.id == id }
 
     fun getCurrentEpisode(): Episode? =
