@@ -1,5 +1,6 @@
 package com.auralis.app.data.backup
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -27,6 +28,7 @@ class LibraryBackupCodecTest {
                 lastPlayedAt = 1_765_000_000_000L,
                 sourceId = "rss:feed-1",
                 isInLibrary = true,
+                podcastId = "show-1",
                 chaptersJson = null,
             ),
         ),
@@ -53,6 +55,14 @@ class LibraryBackupCodecTest {
     fun roundTripPreservesPortableMetadataAndPreferences() {
         val decoded = LibraryBackupCodec.decode(LibraryBackupCodec.encode(sample))
         assertEquals(sample, decoded)
+    }
+
+    @Test
+    fun readsLegacyBackupWithoutPodcastId() {
+        val legacyRoot = JSONObject(LibraryBackupCodec.encode(sample))
+        legacyRoot.getJSONArray("episodes").getJSONObject(0).remove("podcastId")
+        val decoded = LibraryBackupCodec.decode(legacyRoot.toString())
+        assertEquals(null, decoded.episodes.single().podcastId)
     }
 
     @Test

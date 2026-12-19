@@ -164,6 +164,7 @@ class LibraryRepository internal constructor(
                     audioUrl = resolvedUrl,
                     localUri = privateUri?.toString() ?: existing.localUri,
                     isAiGenerated = catalogEpisode.isAiGenerated,
+                    podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existing.podcastId,
                 )
                 if (updated != existing) dao.upsert(updated)
                 return@withLock updated.toEpisode()
@@ -180,6 +181,7 @@ class LibraryRepository internal constructor(
                 localUri = privateUri,
                 isAiGenerated = catalogEpisode.isAiGenerated,
                 sourceId = sourceId,
+                podcastId = podcast?.id,
                 isInLibrary = false,
             )
             dao.upsert(EpisodeEntity.from(episode))
@@ -200,7 +202,11 @@ class LibraryRepository internal constructor(
             // a just-deleted row while its invalidation emission is still pending.
             dao.getBySourceAndRemoteId(identity.sourceId!!, identity.remoteId)
                 ?.let { existing ->
-                    val member = existing.copy(audioUrl = resolvedUrl, isInLibrary = true)
+                    val member = existing.copy(
+                        audioUrl = resolvedUrl,
+                        isInLibrary = true,
+                        podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existing.podcastId,
+                    )
                     if (member != existing) dao.upsert(member)
                     return@withLock member.toEpisode()
                 }
@@ -217,6 +223,7 @@ class LibraryRepository internal constructor(
                 localUri = privateUri,
                 isAiGenerated = catalogEpisode.isAiGenerated,
                 sourceId = identity.sourceId,
+                podcastId = podcast?.id,
                 isInLibrary = true,
             )
             dao.upsert(EpisodeEntity.from(episode))
@@ -389,6 +396,7 @@ class LibraryRepository internal constructor(
                 description = catalogEpisode.description,
                 durationMs = catalogEpisode.durationMs,
                 artworkUri = podcast?.coverUrl ?: existing.artworkUri,
+                podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existing.podcastId,
                 audioUrl = url,
                 expectedSizeBytes = catalogEpisode.sizeBytes,
                 expectedSha256 = catalogEpisode.sha256,
@@ -403,6 +411,7 @@ class LibraryRepository internal constructor(
                 remoteId = identity.remoteId,
                 title = catalogEpisode.title,
                 podcastName = podcast?.title ?: "Auralis",
+                podcastId = podcast?.id,
                 description = catalogEpisode.description,
                 durationMs = catalogEpisode.durationMs,
                 artworkUri = podcast?.coverUrl,
@@ -456,6 +465,7 @@ class LibraryRepository internal constructor(
                     remoteId = remoteId,
                     title = episode.title,
                     podcastName = episode.podcastName,
+                    podcastId = episode.podcastId ?: sourceId,
                     description = episode.description,
                     durationMs = episode.durationMs,
                     artworkUri = episode.artworkUri?.toString(),
@@ -484,6 +494,7 @@ class LibraryRepository internal constructor(
             val queued = existing?.copy(
                 title = episode.title,
                 podcastName = episode.podcastName,
+                podcastId = episode.podcastId ?: sourceId,
                 description = episode.description,
                 durationMs = episode.durationMs,
                 artworkUri = episode.artworkUri?.toString() ?: existing.artworkUri,
@@ -557,15 +568,17 @@ class LibraryRepository internal constructor(
         ) {
             return null
         }
-        val podcast = CatalogPodcast(
-            id = task.sourceId,
-            title = task.podcastName,
-            description = "",
-            coverUrl = task.artworkUri,
-        )
+        val podcast = (task.podcastId ?: task.sourceId.takeIf { it.startsWith("rss:") })?.let { podcastId ->
+            CatalogPodcast(
+                id = podcastId,
+                title = task.podcastName,
+                description = "",
+                coverUrl = task.artworkUri,
+            )
+        }
         val episode = CatalogEpisode(
             id = task.remoteId,
-            podcastId = task.sourceId,
+            podcastId = task.podcastId ?: task.sourceId,
             title = task.title,
             description = task.description,
             audioUrl = task.audioUrl,
@@ -612,6 +625,7 @@ class LibraryRepository internal constructor(
                     remoteId = task.remoteId,
                     audioUrl = task.audioUrl,
                     sourceId = sourceId,
+                    podcastId = task.podcastId ?: sourceId.takeIf { it.startsWith("rss:") },
                     isInLibrary = true,
                 ),
             )
@@ -639,15 +653,17 @@ class LibraryRepository internal constructor(
                 if (downloadStore.hasLocalCopy(identity)) {
                     val uri = downloadStore.uriForIdentity(identity)
                     if (uri != null) {
-                        val podcast = CatalogPodcast(
-                            id = task.sourceId,
-                            title = task.podcastName,
-                            description = "",
-                            coverUrl = task.artworkUri,
-                        )
+                        val podcast = (task.podcastId ?: task.sourceId.takeIf { it.startsWith("rss:") })?.let { podcastId ->
+                            CatalogPodcast(
+                                id = podcastId,
+                                title = task.podcastName,
+                                description = "",
+                                coverUrl = task.artworkUri,
+                            )
+                        }
                         val episode = CatalogEpisode(
                             id = task.remoteId,
-                            podcastId = task.sourceId,
+                            podcastId = task.podcastId ?: task.sourceId,
                             title = task.title,
                             description = task.description,
                             audioUrl = task.audioUrl,
@@ -796,6 +812,7 @@ class LibraryRepository internal constructor(
                 downloadTaskDao?.upsert(
                     existingTask?.copy(
                         audioUrl = url,
+                        podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existingTask.podcastId,
                         expectedSizeBytes = catalogEpisode.sizeBytes,
                         expectedSha256 = catalogEpisode.sha256,
                         status = DownloadTaskStatus.COMPLETED,
@@ -809,6 +826,7 @@ class LibraryRepository internal constructor(
                         remoteId = identity.remoteId,
                         title = catalogEpisode.title,
                         podcastName = podcast?.title ?: "Auralis",
+                        podcastId = podcast?.id,
                         description = catalogEpisode.description,
                         durationMs = catalogEpisode.durationMs,
                         artworkUri = podcast?.coverUrl,
@@ -842,6 +860,7 @@ class LibraryRepository internal constructor(
             taskDao?.upsert(
                 existingTask?.copy(
                     audioUrl = url,
+                    podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existingTask.podcastId,
                     expectedSizeBytes = catalogEpisode.sizeBytes,
                     expectedSha256 = catalogEpisode.sha256,
                     status = DownloadTaskStatus.DOWNLOADING,
@@ -855,6 +874,7 @@ class LibraryRepository internal constructor(
                     remoteId = identity.remoteId,
                     title = catalogEpisode.title,
                     podcastName = podcast?.title ?: "Auralis",
+                    podcastId = podcast?.id,
                     description = catalogEpisode.description,
                     durationMs = catalogEpisode.durationMs,
                     artworkUri = podcast?.coverUrl,
@@ -1048,8 +1068,13 @@ class LibraryRepository internal constructor(
 
         val existing = findCatalogEpisodeSuspend(sourceId, remoteId)
         if (existing != null) {
-            dao.updateLocalUri(existing.id, fileUri.toString())
-            return existing.copy(localUri = fileUri, audioUrl = url)
+            val updated = existing.copy(
+                localUri = fileUri,
+                audioUrl = url,
+                podcastId = podcast?.id?.takeIf { it.isNotBlank() } ?: existing.podcastId,
+            )
+            dao.upsert(EpisodeEntity.from(updated))
+            return updated
         }
 
         val episode = Episode(
@@ -1063,6 +1088,7 @@ class LibraryRepository internal constructor(
             localUri = fileUri,
             isAiGenerated = catalogEpisode.isAiGenerated,
             sourceId = sourceId,
+            podcastId = podcast?.id,
             isInLibrary = false,
         )
         dao.upsert(EpisodeEntity.from(episode))

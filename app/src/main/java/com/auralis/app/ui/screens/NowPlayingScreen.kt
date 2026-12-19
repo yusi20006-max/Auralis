@@ -625,6 +625,12 @@ fun NowPlayingScreen(
             fontSize = AuralisTypeScale.Caption,
             modifier = Modifier.padding(bottom = AuralisSpacing.X2),
         )
+        AuralisText(
+            text = if (episode?.podcastId.isNullOrBlank()) "سرعت عمومی برای فایل‌های بدون پادکست" else "این سرعت برای همین پادکست ذخیره می‌شود",
+            color = AuralisColors.TextTertiary,
+            fontSize = AuralisTypeScale.Overline,
+            modifier = Modifier.padding(bottom = AuralisSpacing.X2),
+        )
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
