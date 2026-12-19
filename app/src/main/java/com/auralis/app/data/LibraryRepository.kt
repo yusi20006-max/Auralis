@@ -413,6 +413,7 @@ class LibraryRepository internal constructor(
                 remoteId = identity.remoteId,
                 title = catalogEpisode.title,
                 podcastName = podcast?.title ?: "Auralis",
+                podcastId = podcast?.id,
                 description = catalogEpisode.description,
                 durationMs = catalogEpisode.durationMs,
                 artworkUri = podcast?.coverUrl,
