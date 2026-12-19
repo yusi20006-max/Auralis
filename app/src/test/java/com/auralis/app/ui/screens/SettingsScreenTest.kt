@@ -26,6 +26,35 @@ class SettingsScreenTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun voiceBoostIsVisibleAsAnExperimentalSetting() {
+        composeRule.setContent {
+            SettingsScreen(
+                playbackSpeed = 1f,
+                onSpeedChange = {},
+                onBack = {},
+                versionName = "test",
+                versionCode = 1,
+                downloadSettings = DownloadSettings(),
+                onConcurrencyChange = {},
+                onWifiOnlyChange = {},
+                onAutoResumeChange = {},
+                onMinimumFreeSpaceChange = {},
+                onOpenLicenses = {},
+                onExportBackup = {},
+                onImportBackup = {},
+                backupPreview = null,
+                onRestoreBackup = {},
+                onDismissBackupPreview = {},
+                backupBusy = false,
+            )
+        }
+
+        composeRule.onNodeWithText("تقویت وضوح گفتار (آزمایشی)").performScrollTo().assertExists()
+        composeRule.onNodeWithText("برای فعال‌سازی ابتدا پخش را شروع کنید. نتیجه ممکن است بسته به دستگاه و نوع صدا متفاوت باشد.")
+            .performScrollTo().assertExists()
+    }
+
+    @Test
     fun downloadSettingsExposeConcurrencyNetworkResumeAndStorageControls() {
         val concurrency = AtomicInteger(1)
         var wifiOnly = false
