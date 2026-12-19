@@ -8,6 +8,7 @@ import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
 import com.auralis.app.playback.PlaybackAccessPolicy
 import com.auralis.app.playback.PlaybackPositionJournal
 import com.auralis.app.playback.PlaybackQueueSnapshot
+import com.auralis.app.playback.VoiceBoostEffect
 import com.auralis.app.playback.SleepTimerController
 import com.auralis.app.playback.SleepTimerScheduler
 import com.auralis.app.playback.SleepTimerStateStore
@@ -74,6 +75,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var mediaLibrarySession: MediaLibrarySession? = null
     private var exoPlayer: ExoPlayer? = null
+    private var voiceBoostEffect: VoiceBoostEffect? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val dao by lazy { AuralisDatabase.get(this).episodeDao() }
     private val artworkGrants = ConcurrentHashMap<String, MutableSet<Uri>>()
@@ -153,6 +155,7 @@ class PlaybackService : MediaLibraryService() {
                     val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                         .buildUpon()
                         .add(SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle.EMPTY))
+                        .add(SessionCommand(COMMAND_SET_VOICE_BOOST, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_START_SLEEP_TIMER, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_END_SLEEP_TIMER_AT_EPISODE, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_CANCEL_SLEEP_TIMER, Bundle.EMPTY))
@@ -189,6 +192,36 @@ class PlaybackService : MediaLibraryService() {
                     getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
                         .edit().putBoolean(KEY_SKIP_SILENCE_ENABLED, enabled).apply()
                     SessionResult.RESULT_SUCCESS
+                }
+                COMMAND_SET_VOICE_BOOST -> {
+                    val enabled = args.getBoolean(EXTRA_VOICE_BOOST_ENABLED, false)
+                    val applied = if (enabled) {
+                        val current = voiceBoostEffect
+                        if (current != null) {
+                            current.enable()
+                        } else {
+                            VoiceBoostEffect.create(player.audioSessionId)?.let { effect ->
+                                if (effect.enable()) {
+                                    voiceBoostEffect = effect
+                                    true
+                                } else {
+                                    effect.close()
+                                    false
+                                }
+                            } ?: false
+                        }
+                    } else {
+                        voiceBoostEffect?.close()
+                        voiceBoostEffect = null
+                        true
+                    }
+                    if (applied) {
+                        getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
+                            .edit().putBoolean(KEY_VOICE_BOOST_ENABLED, enabled).apply()
+                        SessionResult.RESULT_SUCCESS
+                    } else {
+                        SessionResult.RESULT_ERROR_NOT_SUPPORTED
+                    }
                 }
                 COMMAND_START_SLEEP_TIMER -> {
                     val durationMs = args.getLong(EXTRA_SLEEP_TIMER_DURATION_MS, 0L)
@@ -706,6 +739,8 @@ class PlaybackService : MediaLibraryService() {
         mainHandler.removeCallbacksAndMessages(null)
         sleepTimerRunnable = null
         artworkGrants.keys.toList().forEach(::revokeArtworkAccess)
+        voiceBoostEffect?.close()
+        voiceBoostEffect = null
         connectedControllerCounts.clear()
         mediaLibrarySession?.run {
             persistPlaybackQueue(player)
@@ -851,6 +886,8 @@ class PlaybackService : MediaLibraryService() {
     companion object {
         const val COMMAND_SET_SKIP_SILENCE = "com.auralis.app.command.SET_SKIP_SILENCE"
         const val EXTRA_SKIP_SILENCE_ENABLED = "skip_silence_enabled"
+        const val COMMAND_SET_VOICE_BOOST = "com.auralis.app.command.SET_VOICE_BOOST"
+        const val EXTRA_VOICE_BOOST_ENABLED = "voice_boost_enabled"
         const val COMMAND_START_SLEEP_TIMER = "com.auralis.app.command.START_SLEEP_TIMER"
         const val EXTRA_SLEEP_TIMER_DURATION_MS = "sleep_timer_duration_ms"
         const val COMMAND_END_SLEEP_TIMER_AT_EPISODE = "com.auralis.app.command.END_SLEEP_TIMER_AT_EPISODE"
@@ -858,6 +895,7 @@ class PlaybackService : MediaLibraryService() {
         const val COMMAND_EXTEND_SLEEP_TIMER = "com.auralis.app.command.EXTEND_SLEEP_TIMER"
         private const val PLAYBACK_PREFERENCES = "auralis_playback"
         private const val KEY_SKIP_SILENCE_ENABLED = "skip_silence_enabled"
+        private const val KEY_VOICE_BOOST_ENABLED = "voice_boost_enabled"
 
         const val LIBRARY_ROOT_ID = "auralis_root"
         const val LIBRARY_FOLDER_ID = "auralis_library"
