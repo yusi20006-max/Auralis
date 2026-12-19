@@ -1,5 +1,6 @@
 package com.auralis.app.data.backup
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -58,8 +59,9 @@ class LibraryBackupCodecTest {
 
     @Test
     fun readsLegacyBackupWithoutPodcastId() {
-        val legacyJson = LibraryBackupCodec.encode(sample).replace("\"podcastId\":\"show-1\",", "")
-        val decoded = LibraryBackupCodec.decode(legacyJson)
+        val legacyRoot = JSONObject(LibraryBackupCodec.encode(sample))
+        legacyRoot.getJSONArray("episodes").getJSONObject(0).remove("podcastId")
+        val decoded = LibraryBackupCodec.decode(legacyRoot.toString())
         assertEquals(null, decoded.episodes.single().podcastId)
     }
 
