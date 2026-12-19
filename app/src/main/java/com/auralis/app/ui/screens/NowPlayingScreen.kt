@@ -262,8 +262,14 @@ fun NowPlayingScreen(
                 },
             ) {
                 AuralisText(
-                    text = if (current.isPlayed) "شنیده‌شده ✓" else "علامت‌گذاری به‌عنوان شنیده‌شده",
+                    text = if (current.isPlayed) "وضعیت: شنیده‌شده ✓" else "وضعیت: شنیده‌نشده",
                     color = if (current.isPlayed) AuralisColors.AccentCyan else AuralisColors.TextSecondary,
+                )
+            }
+            TextButton(onClick = { onSetPlayed(!current.isPlayed) }) {
+                AuralisText(
+                    text = if (current.isPlayed) "علامت‌گذاری به‌عنوان شنیده‌نشده" else "علامت‌گذاری به‌عنوان شنیده‌شده",
+                    color = AuralisColors.PrimaryBlue,
                 )
             }
         }
