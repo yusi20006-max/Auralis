@@ -35,6 +35,13 @@ class PlaylistRepository internal constructor(
         playlistDao.deletePlaylist(playlistId)
     }
 
+    suspend fun renamePlaylist(playlistId: String, name: String) {
+        val normalized = name.trim()
+        require(normalized.isNotEmpty()) { "Playlist name cannot be blank." }
+        require(normalized.length <= 80) { "Playlist name is too long." }
+        playlistDao.renamePlaylist(playlistId, normalized, System.currentTimeMillis())
+    }
+
     suspend fun addEpisode(playlistId: String, episodeId: String): Boolean {
         val episode = episodeDao.getById(episodeId) ?: return false
         return playlistDao.addEpisode(playlistId, episode, System.currentTimeMillis())
@@ -49,8 +56,9 @@ class PlaylistRepository internal constructor(
         if (offset == 0) return
         val items = playlistDao.getItems(playlistId).toMutableList()
         val from = items.indexOfFirst { it.episodeId == episodeId }
+        if (from < 0 || items.isEmpty()) return
         val to = (from + offset).coerceIn(0, items.lastIndex)
-        if (from < 0 || to == from) return
+        if (to == from) return
         val moved = items.removeAt(from)
         items.add(to, moved)
         items.forEachIndexed { index, item ->
