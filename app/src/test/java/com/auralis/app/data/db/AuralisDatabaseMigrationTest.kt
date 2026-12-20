@@ -28,7 +28,7 @@ class AuralisDatabaseMigrationTest {
 
     @Test
     fun migrationFromVersionOnePreservesLocalLegacyAndDownloadedEpisodes() = runBlocking {
-        val databaseName = "migration-v1-to-v12.db"
+        val databaseName = "migration-v1-to-v13.db"
         context.deleteDatabase(databaseName)
         try {
             createVersionOneDatabase(databaseName)
@@ -50,6 +50,7 @@ class AuralisDatabaseMigrationTest {
                     AuralisDatabase.MIGRATION_9_10,
                     AuralisDatabase.MIGRATION_10_11,
                     AuralisDatabase.MIGRATION_11_12,
+                    AuralisDatabase.MIGRATION_12_13,
                 )
                 .allowMainThreadQueries()
                 .build()
@@ -98,6 +99,19 @@ class AuralisDatabaseMigrationTest {
                     ),
                 )
                 assertEquals(1, migrated.feedSubscriptionDao().observeAll().first().size)
+
+                migrated.episodeBookmarkDao().insert(
+                    EpisodeBookmarkEntity(
+                        id = "bookmark-1",
+                        episodeId = "downloaded-1",
+                        positionMs = 42_000L,
+                        title = "نکته مهم",
+                        episodeTitleSnapshot = "Downloaded episode",
+                        podcastNameSnapshot = "Auralis",
+                        createdAtEpochMs = 1_700_000_000_456L,
+                    ),
+                )
+                assertEquals("نکته مهم", migrated.episodeBookmarkDao().getById("bookmark-1")?.title)
             } finally {
                 migrated.close()
             }
@@ -119,6 +133,7 @@ class AuralisDatabaseMigrationTest {
                     AuralisDatabase.MIGRATION_9_10,
                     AuralisDatabase.MIGRATION_10_11,
                     AuralisDatabase.MIGRATION_11_12,
+                    AuralisDatabase.MIGRATION_12_13,
                 )
                 .allowMainThreadQueries()
                 .build()
@@ -130,6 +145,10 @@ class AuralisDatabaseMigrationTest {
                 assertNull(restored.sourceId)
                 assertEquals(true, restored.isInLibrary)
                 assertNull(restored.manualPlayedOverride)
+                val bookmark = reopened.episodeBookmarkDao().getById("bookmark-1")!!
+                assertEquals("downloaded-1", bookmark.episodeId)
+                assertEquals(42_000L, bookmark.positionMs)
+                assertEquals("نکته مهم", bookmark.title)
             } finally {
                 reopened.close()
             }
