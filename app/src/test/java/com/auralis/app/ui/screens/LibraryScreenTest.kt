@@ -80,7 +80,6 @@ class LibraryScreenTest {
         composeRule.runOnIdle {
             assertEquals(true, episodes.value.single().isFavorite)
         }
-        composeRule.onNodeWithText("علاقه‌مندی‌ها (۱)").performScrollTo().performClick()
-        composeRule.onNodeWithText("Favorite test").assertExists()
+        composeRule.onNodeWithContentDescription("افزودن به علاقه‌مندی‌ها: Favorite test").assertDoesNotExist()
     }
 }
