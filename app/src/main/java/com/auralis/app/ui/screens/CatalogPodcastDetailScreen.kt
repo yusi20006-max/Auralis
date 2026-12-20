@@ -66,11 +66,13 @@ fun CatalogPodcastDetailScreen(
     downloadProgress: Map<DownloadIdentity, Float> = emptyMap(),
     downloadErrors: Map<DownloadIdentity, String> = emptyMap(),
     libraryIdentities: Set<DownloadIdentity> = emptySet(),
+    favoriteIdentities: Set<DownloadIdentity> = emptySet(),
     isDownloaded: (DownloadIdentity) -> Boolean = { downloadedIdentities.contains(it) },
     loadState: CatalogLoadState = catalogRepository.loadState.collectAsState().value,
     onRetryCatalog: () -> Unit = {},
     onAddToLibrary: suspend (CatalogEpisode) -> Unit = {},
     onRemoveFromLibrary: suspend (CatalogEpisode) -> Unit = {},
+    onSetFavorite: suspend (CatalogEpisode, Boolean) -> Unit = { _, _ -> },
     onBack: () -> Unit,
     onPlayEpisode: (CatalogEpisode) -> Unit = {},
     onQueueEpisode: (CatalogEpisode) -> Unit = {},
@@ -232,6 +234,7 @@ fun CatalogPodcastDetailScreen(
                         progress = downloadProgress[identity],
                         downloadError = downloadErrors[identity],
                         isInLibrary = member,
+                        isFavorite = identity in favoriteIdentities,
                         isLibraryActionPending = identity in pendingLibraryActions,
                         libraryActionError = libraryActionErrors[identity],
                         onPlay = { onPlayEpisode(episode) },
@@ -245,6 +248,7 @@ fun CatalogPodcastDetailScreen(
                         onRemoveFromLibrary = {
                             runLibraryAction(identity) { onRemoveFromLibrary(episode) }
                         },
+                        onToggleFavorite = { scope.launch { onSetFavorite(episode, identity !in favoriteIdentities) } },
                     )
                 }
             }
@@ -260,6 +264,7 @@ private fun EpisodeRow(
     progress: Float?,
     downloadError: String?,
     isInLibrary: Boolean,
+    isFavorite: Boolean,
     isLibraryActionPending: Boolean,
     libraryActionError: String?,
     onPlay: () -> Unit,
@@ -269,6 +274,7 @@ private fun EpisodeRow(
     onCancel: () -> Unit,
     onAddToLibrary: () -> Unit,
     onRemoveFromLibrary: () -> Unit,
+    onToggleFavorite: () -> Unit,
 ) {
     val canStream = episode.audioUrl.isNotBlank()
     val canPlay = canStream || isDownloaded
@@ -433,6 +439,26 @@ private fun EpisodeRow(
                 }
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.semantics {
+                        contentDescription = if (isFavorite) {
+                            "حذف " + episode.title + " از علاقه‌مندی‌ها"
+                        } else {
+                            "افزودن " + episode.title + " به علاقه‌مندی‌ها"
+                        }
+                    },
+                ) {
+                    AuralisText(
+                        text = if (isFavorite) "★ علاقه‌مند" else "☆ علاقه‌مندی",
+                        color = AuralisColors.AccentCyan,
+                    )
+                }
+            }
             if (libraryActionError != null) {
                 AuralisText(
                     text = libraryActionError,
