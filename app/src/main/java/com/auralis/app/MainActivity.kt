@@ -690,7 +690,13 @@ class MainActivity : ComponentActivity() {
                 val catalogRepository = remember { CatalogRepository() }
                 val catalogPodcasts by catalogRepository.observePodcasts().collectAsState(initial = emptyList())
                 val catalogEpisodes by catalogRepository.observeEpisodes().collectAsState(initial = emptyList())
-                LaunchedEffect(catalogRepository) { catalogRepository.refresh() }
+                LaunchedEffect(currentDestination, catalogRepository) {
+                    if (currentDestination == AuralisDestination.Explore ||
+                        currentDestination == AuralisDestination.Search
+                    ) {
+                        catalogRepository.refresh()
+                    }
+                }
                 val episodes by libraryRepository.episodes.collectAsState()
                 val libraryEpisodes by libraryRepository.libraryEpisodes.collectAsState()
                 val continueListeningEpisodes by libraryRepository.continueListeningEpisodes.collectAsState()
