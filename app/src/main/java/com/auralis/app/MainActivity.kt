@@ -1122,6 +1122,7 @@ SettingsScreen(
 LibraryScreen(
                                                 episodes = libraryEpisodes,
                                                 continueListeningEpisodes = continueListeningEpisodes,
+                                                favoriteEpisodes = episodes.filter { it.isFavorite },
                                                 playlists = playlists,
                                                 selectedPlaylistId = selectedPlaylistId,
                                                 selectedPlaylistItems = selectedPlaylistItems,
@@ -1228,7 +1229,16 @@ ExploreScreen(
                                                 downloadProgress = downloadProgress,
                                                 downloadErrors = downloadErrors,
                                                 libraryIdentities = libraryIdentities,
+                                                favoriteIdentities = episodes.mapNotNull { episode ->
+                                                    val sourceId = episode.sourceId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                                                    val remoteId = episode.remoteId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                                                    DownloadIdentity(sourceId, remoteId).takeIf { episode.isFavorite }
+                                                }.toSet(),
                                                 isDownloaded = libraryRepository::isDownloaded,
+                                                onSetCatalogFavorite = { podcast, catalogEpisode, favorite ->
+                                                    val stored = libraryRepository.addOrGetStreamEpisode(catalogEpisode, podcast)
+                                                    playlistRepository.setFavorite(stored.id, favorite)
+                                                },
                                                 onAddToLibrary = { podcast, catalogEpisode ->
                                                     libraryRepository.addToLibrary(catalogEpisode, podcast)
                                                 },
