@@ -100,6 +100,8 @@ fun NowPlayingScreen(
     onClose: () -> Unit,
     onSetPlayed: (Boolean) -> Unit = {},
     bookmarks: List<EpisodeBookmarkEntity> = emptyList(),
+    availableBookmarkEpisodeIds: Set<String> = emptySet(),
+    onJumpBookmark: (EpisodeBookmarkEntity) -> Unit = {},
     onAddBookmark: (String?) -> Unit = {},
     onRenameBookmark: (String, String?) -> Unit = { _, _ -> },
     onDeleteBookmark: (String) -> Unit = {},
@@ -205,11 +207,11 @@ fun NowPlayingScreen(
     if (showBookmarksDialog) {
         AlertDialog(
             onDismissRequest = { showBookmarksDialog = false },
-            title = { AuralisText("نشانک‌های این قسمت", color = AuralisColors.TextPrimary) },
+            title = { AuralisText("نشانک‌های ذخیره‌شده", color = AuralisColors.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
                     if (bookmarks.isEmpty()) {
-                        AuralisText("هنوز نشانکی برای این قسمت ذخیره نشده است.", color = AuralisColors.TextSecondary)
+                        AuralisText("هنوز نشانکی ذخیره نشده است.", color = AuralisColors.TextSecondary)
                     }
                     bookmarks.forEach { bookmark ->
                         Surface(
@@ -229,15 +231,30 @@ fun NowPlayingScreen(
                                         maxLines = 2,
                                     )
                                     AuralisText(
-                                        formatTime(bookmark.positionMs),
+                                        bookmark.episodeTitleSnapshot,
+                                        color = AuralisColors.TextSecondary,
+                                        fontSize = AuralisTypeScale.Caption,
+                                        maxLines = 1,
+                                    )
+                                    AuralisText(
+                                        "${bookmark.podcastNameSnapshot} • ${formatTime(bookmark.positionMs)}",
                                         color = AuralisColors.TextTertiary,
                                         fontSize = AuralisTypeScale.Caption,
+                                        maxLines = 1,
                                     )
                                 }
-                                TextButton(onClick = {
-                                    showBookmarksDialog = false
-                                    onSeek(bookmark.positionMs)
-                                }) { AuralisText("رفتن", color = AuralisColors.AccentCyan) }
+                                TextButton(
+                                    onClick = {
+                                        showBookmarksDialog = false
+                                        onJumpBookmark(bookmark)
+                                    },
+                                    enabled = bookmark.episodeId in availableBookmarkEpisodeIds,
+                                ) {
+                                    AuralisText(
+                                        if (bookmark.episodeId in availableBookmarkEpisodeIds) "رفتن" else "در دسترس نیست",
+                                        color = if (bookmark.episodeId in availableBookmarkEpisodeIds) AuralisColors.AccentCyan else AuralisColors.TextTertiary,
+                                    )
+                                }
                                 TextButton(onClick = {
                                     bookmarkTitle = bookmark.title.orEmpty()
                                     editingBookmark = bookmark
@@ -417,7 +434,7 @@ fun NowPlayingScreen(
             enabled = episode != null,
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { contentDescription = "نمایش نشانک‌های این قسمت" },
+                .semantics { contentDescription = "نمایش نشانک‌های ذخیره‌شده" },
         ) {
             AuralisText(
                 "نشانک‌ها (${PersianDateFormatter.run { bookmarks.size.toString().toPersianDigits() }})",
