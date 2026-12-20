@@ -27,6 +27,7 @@ data class BackupEpisode(
     val isInLibrary: Boolean,
     val chaptersJson: String?,
     val podcastId: String? = null,
+    val isFavorite: Boolean = false,
 )
 
 data class BackupFeedSubscription(
@@ -94,7 +95,8 @@ object LibraryBackupCodec {
                         .putNullable("sourceId", episode.sourceId)
                         .put("isInLibrary", episode.isInLibrary)
                         .putNullable("podcastId", episode.podcastId)
-                        .putNullable("chaptersJson", episode.chaptersJson))
+                        .putNullable("chaptersJson", episode.chaptersJson)
+                        .put("isFavorite", episode.isFavorite))
                 }
             })
             .put("subscriptions", JSONArray().apply {
@@ -161,6 +163,7 @@ object LibraryBackupCodec {
                         isInLibrary = item.requiredBoolean("isInLibrary"),
                         chaptersJson = item.nullableString("chaptersJson"),
                         podcastId = if (item.has("podcastId")) item.nullableString("podcastId") else null,
+                        isFavorite = if (item.has("isFavorite")) item.getBoolean("isFavorite") else false,
                     )
                 },
                 subscriptions = (0 until feedsJson.length()).map { index ->
