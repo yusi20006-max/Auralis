@@ -668,7 +668,7 @@ class MainActivity : ComponentActivity() {
                     lifecycleScope.launch {
                         while (isActive) {
                             val c = controller
-                            if (c != null && c.isPlaying) {
+                            if (c != null && c.currentMediaItem != null) {
                                 positionMs = c.currentPosition.coerceAtLeast(0L)
                                 durationMs = c.duration.coerceAtLeast(0L)
                             }
