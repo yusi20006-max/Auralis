@@ -45,12 +45,12 @@ fun PlaylistPanel(
     onRemoveItem: (String, String) -> Unit,
     onMoveItem: (String, String, Int) -> Unit,
 ) {
+    val selected = playlists.firstOrNull { it.id == selectedPlaylistId }
     var showCreate by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var showDelete by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
     var renameValue by remember(selected?.id) { mutableStateOf(selected?.name.orEmpty()) }
-    val selected = playlists.firstOrNull { it.id == selectedPlaylistId }
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = AuralisSpacing.X3),
