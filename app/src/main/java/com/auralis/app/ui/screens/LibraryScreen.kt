@@ -81,6 +81,7 @@ fun LibraryScreen(
     onImportFolderClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     continueListeningEpisodes: List<Episode> = emptyList(),
+    favoriteEpisodes: List<Episode> = emptyList(),
     playlists: List<PlaylistEntity> = emptyList(),
     selectedPlaylistId: String? = null,
     selectedPlaylistItems: List<PlaylistItemEntity> = emptyList(),
@@ -108,7 +109,9 @@ fun LibraryScreen(
         episodes.filter { it.id !in dlIds }
     }
 
-    val favorites = remember(episodes) { episodes.filter { it.isFavorite } }
+    val favorites = remember(episodes, favoriteEpisodes) {
+        (favoriteEpisodes + episodes.filter { it.isFavorite }).distinctBy { it.id }.filter { it.isFavorite }
+    }
     val isEmpty = when (filter) {
         LibraryFilter.All -> episodes.isEmpty()
         LibraryFilter.Downloaded -> downloaded.isEmpty()
