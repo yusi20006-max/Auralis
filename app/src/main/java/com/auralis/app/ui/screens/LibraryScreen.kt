@@ -377,7 +377,7 @@ fun LibraryScreen(
             onDismissRequest = { pendingPlaylistEpisode = null },
             title = { AuralisText("افزودن به فهرست پخش") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
                     if (playlists.isEmpty()) {
                         AuralisText("ابتدا از بخش فهرست‌های پخش، یک فهرست بسازید.")
                     } else {
