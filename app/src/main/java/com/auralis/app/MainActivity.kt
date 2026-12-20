@@ -743,10 +743,11 @@ class MainActivity : ComponentActivity() {
                 }
                 val currentEpisodeId by libraryRepository.currentEpisodeId.collectAsState()
                 val currentEpisode = episodes.find { it.id == currentEpisodeId }
-                val episodeBookmarksFlow = remember(currentEpisode?.id, episodeBookmarkRepository) {
-                    currentEpisode?.id?.let(episodeBookmarkRepository::observeForEpisode) ?: flowOf(emptyList())
+                val episodeBookmarks by episodeBookmarkRepository.observeAll().collectAsState(initial = emptyList())
+                val availableBookmarkEpisodeIds = remember(episodes) {
+                    episodes.filter { it.localUri != null || !it.audioUrl.isNullOrBlank() }
+                        .mapTo(mutableSetOf()) { it.id }
                 }
-                val episodeBookmarks by episodeBookmarksFlow.collectAsState(initial = emptyList())
                 val autoDeleteProtectedIds = buildSet {
                     if (isPlaying) currentEpisodeId?.let(::add)
                     upcomingEpisodeIds.forEach(::add)
@@ -874,6 +875,18 @@ NowPlayingScreen(
                                     }
                                 },
                                 bookmarks = episodeBookmarks,
+                                availableBookmarkEpisodeIds = availableBookmarkEpisodeIds,
+                                onJumpBookmark = { bookmark ->
+                                    episodes.firstOrNull { it.id == bookmark.episodeId }?.let { targetEpisode ->
+                                        if (targetEpisode.id == currentEpisodeId) {
+                                            seekTo(bookmark.positionMs)
+                                        } else {
+                                            playEpisode(targetEpisode)
+                                            seekTo(bookmark.positionMs)
+                                        }
+                                        showNowPlaying = true
+                                    }
+                                },
                                 onAddBookmark = { title ->
                                     currentEpisode?.let { episode ->
                                         lifecycleScope.launch {
