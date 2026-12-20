@@ -58,7 +58,6 @@ import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.rss.FeedSubscriptionRepository
 import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.catalog.CatalogRepository
-import com.auralis.app.data.search.GlobalSearchResult
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadStorageSnapshot
 import com.auralis.app.data.download.DownloadPreferences
@@ -1236,6 +1235,10 @@ ExploreScreen(
                                                 onSearchLocal = { query -> libraryRepository.searchForPlayback(query) },
                                                 onResultClick = { result ->
                                                     when {
+                                                        result.episode != null -> {
+                                                            playEpisode(result.episode)
+                                                            showNowPlaying = true
+                                                        }
                                                         result.catalogEpisode != null -> {
                                                             val podcast = result.podcast
                                                                 ?: catalogPodcasts.firstOrNull { it.id == result.catalogEpisode.podcastId }
@@ -1251,10 +1254,6 @@ ExploreScreen(
                                                         result.podcast != null -> {
                                                             pendingCatalogPodcastId = result.podcast.id
                                                             currentDestination = AuralisDestination.Explore
-                                                        }
-                                                        result.episode != null -> {
-                                                            playEpisode(result.episode)
-                                                            showNowPlaying = true
                                                         }
                                                     }
                                                 },
