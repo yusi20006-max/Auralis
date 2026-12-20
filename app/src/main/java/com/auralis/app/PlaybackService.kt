@@ -444,11 +444,13 @@ class PlaybackService : MediaLibraryService() {
             )
             .setSeekBackIncrementMs(
                 getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
-                    .getInt(KEY_SEEK_BACK_SECONDS, DEFAULT_SEEK_SECONDS) * 1_000L,
+                    .getInt(KEY_SEEK_BACK_SECONDS, DEFAULT_SEEK_SECONDS)
+                    .let(PlaybackPreferences::normalizeSeekInterval) * 1_000L,
             )
             .setSeekForwardIncrementMs(
                 getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
-                    .getInt(KEY_SEEK_FORWARD_SECONDS, DEFAULT_SEEK_SECONDS) * 1_000L,
+                    .getInt(KEY_SEEK_FORWARD_SECONDS, DEFAULT_SEEK_SECONDS)
+                    .let(PlaybackPreferences::normalizeSeekInterval) * 1_000L,
             )
             .build()
         exoPlayer = player

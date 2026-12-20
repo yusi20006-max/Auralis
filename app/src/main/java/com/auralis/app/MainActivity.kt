@@ -536,8 +536,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun seekTo(position: Long) {
-        controller?.seekTo(position)
-        positionMs = position
+        val player = controller ?: return
+        val safePosition = position.coerceAtLeast(0L).let { target ->
+            player.duration.takeIf { it > 0L }?.let(target::coerceAtMost) ?: target
+        }
+        player.seekTo(safePosition)
+        positionMs = safePosition
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
