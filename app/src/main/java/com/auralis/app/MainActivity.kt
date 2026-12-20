@@ -1123,6 +1123,7 @@ LibraryScreen(
                                                 episodes = libraryEpisodes,
                                                 continueListeningEpisodes = continueListeningEpisodes,
                                                 favoriteEpisodes = episodes.filter { it.isFavorite },
+                                                allEpisodes = episodes,
                                                 playlists = playlists,
                                                 selectedPlaylistId = selectedPlaylistId,
                                                 selectedPlaylistItems = selectedPlaylistItems,
