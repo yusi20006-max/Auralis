@@ -56,4 +56,31 @@ class LibraryScreenTest {
             assertEquals(false, episodes.value.single().isPlayed)
         }
     }
+    @Test
+    fun favoriteTogglePersistsInTheRenderedLibraryState() {
+        val episodes = mutableStateOf(
+            listOf(Episode(id = "favorite-1", title = "Favorite test", localUri = Uri.parse("content://test/favorite"))),
+        )
+        composeRule.setContent {
+            LibraryScreen(
+                episodes = episodes.value,
+                onEpisodeClick = {},
+                onEpisodeDelete = {},
+                onImportClick = {},
+                onToggleFavorite = { episode, favorite ->
+                    episodes.value = episodes.value.map {
+                        if (it.id == episode.id) it.copy(isFavorite = favorite) else it
+                    }
+                },
+            )
+        }
+        composeRule.onNodeWithContentDescription("افزودن به علاقه‌مندی‌ها: Favorite test")
+            .performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertEquals(true, episodes.value.single().isFavorite)
+        }
+        composeRule.onNodeWithText("علاقه‌مندی‌ها (1)").performScrollTo().performClick()
+        composeRule.onNodeWithText("Favorite test").assertExists()
+    }
 }
