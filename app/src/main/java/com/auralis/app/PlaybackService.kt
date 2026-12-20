@@ -445,7 +445,7 @@ class PlaybackService : MediaLibraryService() {
                 getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
                     .getBoolean(KEY_SKIP_SILENCE_ENABLED, true),
             )
-initial builder increments            .build()
+            .build()
         exoPlayer = player
         val seekPreferences = getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
         seekBackIncrementMs = PlaybackPreferences.normalizeSeekInterval(
