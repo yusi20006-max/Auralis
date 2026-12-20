@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Slider
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.auralis.app.data.AudioChapter
 import com.auralis.app.data.Episode
+import com.auralis.app.data.db.EpisodeBookmarkEntity
 import com.auralis.app.playback.SleepTimerState
 import com.auralis.app.ui.components.AuralisWaveform
 import com.auralis.app.ui.format.PersianDateFormatter
@@ -97,6 +99,10 @@ fun NowPlayingScreen(
     onSeek: (Long) -> Unit,
     onClose: () -> Unit,
     onSetPlayed: (Boolean) -> Unit = {},
+    bookmarks: List<EpisodeBookmarkEntity> = emptyList(),
+    onAddBookmark: (String?) -> Unit = {},
+    onRenameBookmark: (String, String?) -> Unit = { _, _ -> },
+    onDeleteBookmark: (String) -> Unit = {},
     upcomingEpisodes: List<Episode> = emptyList(),
     onQueueRemove: (Int) -> Unit = {},
     onQueueMove: (Int, Int) -> Unit = { _, _ -> },
@@ -108,6 +114,11 @@ fun NowPlayingScreen(
     var showQueueDialog by remember { mutableStateOf(false) }
     var showChapters by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
+    var showBookmarksDialog by remember { mutableStateOf(false) }
+    var showAddBookmarkDialog by remember { mutableStateOf(false) }
+    var editingBookmark by remember { mutableStateOf<EpisodeBookmarkEntity?>(null) }
+    var bookmarkTitle by remember { mutableStateOf("") }
+    val canAddBookmark = durationMs > 0L && positionMs >= 0L && positionMs < durationMs
     val title = episode?.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان"
     val progress = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f
     val currentChapterIndex = chapters.indexOfLast { it.startMs <= positionMs }
@@ -187,6 +198,131 @@ fun NowPlayingScreen(
                 TextButton(onClick = { showSleepTimerDialog = false }) {
                     AuralisText("بستن", color = AuralisColors.TextSecondary)
                 }
+            },
+        )
+    }
+
+    if (showBookmarksDialog) {
+        AlertDialog(
+            onDismissRequest = { showBookmarksDialog = false },
+            title = { AuralisText("نشانک‌های این قسمت", color = AuralisColors.TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
+                    if (bookmarks.isEmpty()) {
+                        AuralisText("هنوز نشانکی برای این قسمت ذخیره نشده است.", color = AuralisColors.TextSecondary)
+                    }
+                    bookmarks.forEach { bookmark ->
+                        Surface(
+                            color = AuralisColors.SurfaceElevated,
+                            shape = RoundedCornerShape(AuralisCorners.Small),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(AuralisSpacing.X2),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    AuralisText(
+                                        bookmark.title ?: "نشانک بدون عنوان",
+                                        color = AuralisColors.TextPrimary,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 2,
+                                    )
+                                    AuralisText(
+                                        formatTime(bookmark.positionMs),
+                                        color = AuralisColors.TextTertiary,
+                                        fontSize = AuralisTypeScale.Caption,
+                                    )
+                                }
+                                TextButton(onClick = {
+                                    showBookmarksDialog = false
+                                    onSeek(bookmark.positionMs)
+                                }) { AuralisText("رفتن", color = AuralisColors.AccentCyan) }
+                                TextButton(onClick = {
+                                    bookmarkTitle = bookmark.title.orEmpty()
+                                    editingBookmark = bookmark
+                                    showBookmarksDialog = false
+                                }) { AuralisText("ویرایش") }
+                                TextButton(onClick = { onDeleteBookmark(bookmark.id) }) {
+                                    AuralisText("حذف", color = AuralisColors.Error)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        bookmarkTitle = ""
+                        showBookmarksDialog = false
+                        showAddBookmarkDialog = true
+                    },
+                    enabled = canAddBookmark && episode != null,
+                ) { AuralisText("ثبت لحظه فعلی", color = AuralisColors.AccentCyan) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBookmarksDialog = false }) {
+                    AuralisText("بستن", color = AuralisColors.TextSecondary)
+                }
+            },
+        )
+    }
+
+    if (showAddBookmarkDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddBookmarkDialog = false },
+            title = { AuralisText("ذخیره نشانک", color = AuralisColors.TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
+                    AuralisText("زمان ${formatTime(positionMs)}", color = AuralisColors.TextSecondary)
+                    OutlinedTextField(
+                        value = bookmarkTitle,
+                        onValueChange = { bookmarkTitle = it },
+                        label = { Text("عنوان اختیاری") },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onAddBookmark(bookmarkTitle)
+                    showAddBookmarkDialog = false
+                    showBookmarksDialog = true
+                }, enabled = canAddBookmark && episode != null) {
+                    AuralisText("ذخیره", color = AuralisColors.AccentCyan)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddBookmarkDialog = false }) { AuralisText("انصراف") }
+            },
+        )
+    }
+
+    editingBookmark?.let { bookmark ->
+        AlertDialog(
+            onDismissRequest = { editingBookmark = null },
+            title = { AuralisText("ویرایش نشانک", color = AuralisColors.TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
+                    AuralisText(formatTime(bookmark.positionMs), color = AuralisColors.TextSecondary)
+                    OutlinedTextField(
+                        value = bookmarkTitle,
+                        onValueChange = { bookmarkTitle = it },
+                        label = { Text("عنوان اختیاری") },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onRenameBookmark(bookmark.id, bookmarkTitle)
+                    editingBookmark = null
+                    showBookmarksDialog = true
+                }) { AuralisText("ذخیره", color = AuralisColors.AccentCyan) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingBookmark = null }) { AuralisText("انصراف") }
             },
         )
     }
@@ -274,6 +410,19 @@ fun NowPlayingScreen(
                     color = AuralisColors.PrimaryBlue,
                 )
             }
+        }
+
+        TextButton(
+            onClick = { showBookmarksDialog = true },
+            enabled = episode != null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = "نمایش نشانک‌های این قسمت" },
+        ) {
+            AuralisText(
+                "نشانک‌ها (${PersianDateFormatter.run { bookmarks.size.toString().toPersianDigits() }})",
+                color = AuralisColors.AccentCyan,
+            )
         }
 
         val artworkUri = episode?.artworkUri
