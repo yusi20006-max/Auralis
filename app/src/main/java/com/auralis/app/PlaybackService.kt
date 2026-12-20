@@ -157,6 +157,7 @@ class PlaybackService : MediaLibraryService() {
                         .buildUpon()
                         .add(SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_SET_VOICE_BOOST, Bundle.EMPTY))
+                        .add(SessionCommand(COMMAND_SET_SEEK_INTERVALS, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_START_SLEEP_TIMER, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_END_SLEEP_TIMER_AT_EPISODE, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_CANCEL_SLEEP_TIMER, Bundle.EMPTY))
@@ -192,6 +193,21 @@ class PlaybackService : MediaLibraryService() {
                     player.setSkipSilenceEnabled(enabled)
                     getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
                         .edit().putBoolean(KEY_SKIP_SILENCE_ENABLED, enabled).apply()
+                    SessionResult.RESULT_SUCCESS
+                }
+                COMMAND_SET_SEEK_INTERVALS -> {
+                    val backSeconds = PlaybackPreferences.normalizeSeekInterval(
+                        args.getInt(EXTRA_SEEK_BACK_SECONDS, DEFAULT_SEEK_SECONDS),
+                    )
+                    val forwardSeconds = PlaybackPreferences.normalizeSeekInterval(
+                        args.getInt(EXTRA_SEEK_FORWARD_SECONDS, DEFAULT_SEEK_SECONDS),
+                    )
+                    player.setSeekBackIncrementMs(backSeconds * 1_000L)
+                    player.setSeekForwardIncrementMs(forwardSeconds * 1_000L)
+                    getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE).edit()
+                        .putInt(KEY_SEEK_BACK_SECONDS, backSeconds)
+                        .putInt(KEY_SEEK_FORWARD_SECONDS, forwardSeconds)
+                        .apply()
                     SessionResult.RESULT_SUCCESS
                 }
                 COMMAND_SET_VOICE_BOOST -> {
@@ -425,6 +441,14 @@ class PlaybackService : MediaLibraryService() {
             .setSkipSilenceEnabled(
                 getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
                     .getBoolean(KEY_SKIP_SILENCE_ENABLED, true),
+            )
+            .setSeekBackIncrementMs(
+                getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
+                    .getInt(KEY_SEEK_BACK_SECONDS, DEFAULT_SEEK_SECONDS) * 1_000L,
+            )
+            .setSeekForwardIncrementMs(
+                getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
+                    .getInt(KEY_SEEK_FORWARD_SECONDS, DEFAULT_SEEK_SECONDS) * 1_000L,
             )
             .build()
         exoPlayer = player
@@ -888,6 +912,12 @@ class PlaybackService : MediaLibraryService() {
         const val EXTRA_SKIP_SILENCE_ENABLED = "skip_silence_enabled"
         const val COMMAND_SET_VOICE_BOOST = "com.auralis.app.command.SET_VOICE_BOOST"
         const val EXTRA_VOICE_BOOST_ENABLED = "voice_boost_enabled"
+        const val COMMAND_SET_SEEK_INTERVALS = "com.auralis.app.command.SET_SEEK_INTERVALS"
+        const val EXTRA_SEEK_BACK_SECONDS = "seek_back_seconds"
+        const val EXTRA_SEEK_FORWARD_SECONDS = "seek_forward_seconds"
+        private const val KEY_SEEK_BACK_SECONDS = "seek_back_seconds"
+        private const val KEY_SEEK_FORWARD_SECONDS = "seek_forward_seconds"
+        private const val DEFAULT_SEEK_SECONDS = 15
         const val COMMAND_START_SLEEP_TIMER = "com.auralis.app.command.START_SLEEP_TIMER"
         const val EXTRA_SLEEP_TIMER_DURATION_MS = "sleep_timer_duration_ms"
         const val COMMAND_END_SLEEP_TIMER_AT_EPISODE = "com.auralis.app.command.END_SLEEP_TIMER_AT_EPISODE"

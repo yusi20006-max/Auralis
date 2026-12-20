@@ -100,6 +100,28 @@ class PlaybackPreferencesTest {
     }
 
     @Test
+    fun seekIntervalsDefaultToFifteenSecondsAndSurviveRecreation() {
+        val prefs = PlaybackPreferences(context)
+        assertEquals(15, prefs.seekBackSeconds.value)
+        assertEquals(15, prefs.seekForwardSeconds.value)
+        prefs.setSeekIntervals(5, 30)
+        val reopened = PlaybackPreferences(context)
+        assertEquals(5, reopened.seekBackSeconds.value)
+        assertEquals(30, reopened.seekForwardSeconds.value)
+    }
+
+    @Test
+    fun invalidSeekIntervalsFallBackToFifteenSeconds() {
+        context.getSharedPreferences("auralis_playback", Context.MODE_PRIVATE).edit()
+            .putInt("seek_back_seconds", 0)
+            .putInt("seek_forward_seconds", 999)
+            .commit()
+        val prefs = PlaybackPreferences(context)
+        assertEquals(15, prefs.seekBackSeconds.value)
+        assertEquals(15, prefs.seekForwardSeconds.value)
+    }
+
+    @Test
     fun invalidPodcastSpeedFallsBackToOneX() {
         context.getSharedPreferences("auralis_playback", Context.MODE_PRIVATE)
             .edit().putFloat("podcast_speed_show-a", Float.NaN).commit()

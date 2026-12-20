@@ -267,6 +267,29 @@ class MainActivity : ComponentActivity() {
         controller?.setPlaybackSpeed(speed.coerceIn(0.5f, 2.0f))
     }
 
+    private fun applySeekIntervals(backSeconds: Int, forwardSeconds: Int) {
+        val connected = controller ?: return
+        val args = android.os.Bundle().apply {
+            putInt(PlaybackService.EXTRA_SEEK_BACK_SECONDS, backSeconds)
+            putInt(PlaybackService.EXTRA_SEEK_FORWARD_SECONDS, forwardSeconds)
+        }
+        val future = connected.sendCustomCommand(
+            SessionCommand(PlaybackService.COMMAND_SET_SEEK_INTERVALS, android.os.Bundle.EMPTY),
+            args,
+        )
+        future.addListener({
+            runCatching { future.get() }.onSuccess { result ->
+                if (result.resultCode == androidx.media3.session.SessionResult.RESULT_SUCCESS) {
+                    playbackPreferences.setSeekIntervals(backSeconds, forwardSeconds)
+                } else {
+                    Toast.makeText(this, "تغییر فاصله پرش انجام نشد.", Toast.LENGTH_SHORT).show()
+                }
+            }.onFailure {
+                Toast.makeText(this, "ارتباط با سرویس پخش برقرار نشد.", Toast.LENGTH_SHORT).show()
+            }
+        }, mainExecutor)
+    }
+
     private fun applySkipSilence(enabled: Boolean) {
         val connected = controller ?: return
         val command = SessionCommand(PlaybackService.COMMAND_SET_SKIP_SILENCE, android.os.Bundle.EMPTY)
@@ -724,6 +747,8 @@ class MainActivity : ComponentActivity() {
                 val globalPlaybackSpeed by playbackPreferences.speed.collectAsState()
                 val podcastPlaybackSpeeds by playbackPreferences.podcastSpeeds.collectAsState()
                 val playbackSpeed = currentEpisode?.podcastId?.let(podcastPlaybackSpeeds::get) ?: globalPlaybackSpeed
+                val seekBackSeconds by playbackPreferences.seekBackSeconds.collectAsState()
+                val seekForwardSeconds by playbackPreferences.seekForwardSeconds.collectAsState()
                 val downloadingIdentities by libraryRepository.downloadingIdentities.collectAsState()
                 val downloadProgress by libraryRepository.downloadProgress.collectAsState()
                 val downloadErrors by libraryRepository.downloadErrors.collectAsState()
@@ -784,12 +809,15 @@ NowPlayingScreen(
                                 positionMs = positionMs,
                                 durationMs = durationMs,
                                 playbackSpeed = playbackSpeed,
+                                seekBackSeconds = seekBackSeconds,
+                                seekForwardSeconds = seekForwardSeconds,
                                 onSpeedChange = { speed ->
                                     val podcastId = currentEpisode?.podcastId
                                     if (podcastId.isNullOrBlank()) playbackPreferences.setSpeed(speed)
                                     else playbackPreferences.setSpeedForPodcast(podcastId, speed)
                                     applyPlaybackSpeed(speed)
                                 },
+                                onSeekIntervalsChange = ::applySeekIntervals,
                                 skipSilenceEnabled = skipSilenceEnabled,
                                 onSkipSilenceChange = { enabled -> applySkipSilence(enabled) },
                                 sleepTimerState = sleepTimerState,
@@ -899,6 +927,9 @@ SettingsScreen(
                                         .edit().putBoolean("dynamic_color_enabled", enabled).apply()
                                 },
                                 playbackSpeed = globalPlaybackSpeed,
+                                seekBackSeconds = seekBackSeconds,
+                                seekForwardSeconds = seekForwardSeconds,
+                                onSeekIntervalsChange = ::applySeekIntervals,
                                 onSpeedChange = { speed ->
                                     playbackPreferences.setSpeed(speed)
                                     if (currentEpisode?.podcastId.isNullOrBlank()) applyPlaybackSpeed(speed)

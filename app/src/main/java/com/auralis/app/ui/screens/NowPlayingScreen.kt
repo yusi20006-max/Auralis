@@ -83,6 +83,8 @@ fun NowPlayingScreen(
     durationMs: Long,
     playbackSpeed: Float,
     onSpeedChange: (Float) -> Unit,
+    seekBackSeconds: Int = 15,
+    seekForwardSeconds: Int = 15,
     skipSilenceEnabled: Boolean,
     onSkipSilenceChange: (Boolean) -> Unit,
     sleepTimerState: SleepTimerState = SleepTimerState.OFF,
@@ -505,13 +507,13 @@ fun NowPlayingScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(
-                onClick = { onSeek((positionMs - 15_000).coerceAtLeast(0)) },
+                onClick = { onSeek((positionMs - seekBackSeconds * 1_000L).coerceAtLeast(0L)) },
                 modifier = Modifier
                     .height(48.dp)
                     .featureTourTarget("player_skip")
-                    .semantics { contentDescription = "۱۵ ثانیه به عقب" },
+                    .semantics { contentDescription = "${seekBackSeconds} ثانیه به عقب" },
             ) {
-                AuralisText("-۱۵", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.BodyMedium)
+                AuralisText("-${seekBackSeconds}", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.BodyMedium)
             }
 
             FilledIconButton(
@@ -536,12 +538,15 @@ fun NowPlayingScreen(
             }
 
             TextButton(
-                onClick = { onSeek((positionMs + 15_000).coerceAtMost(durationMs.coerceAtLeast(0))) },
+                onClick = {
+                    val target = positionMs + seekForwardSeconds * 1_000L
+                    onSeek(if (durationMs > 0L) target.coerceAtMost(durationMs) else target.coerceAtLeast(0L))
+                },
                 modifier = Modifier
                     .height(48.dp)
-                    .semantics { contentDescription = "۱۵ ثانیه به جلو" },
+                    .semantics { contentDescription = "${seekForwardSeconds} ثانیه به جلو" },
             ) {
-                AuralisText("+۱۵", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.BodyMedium)
+                AuralisText("+${seekForwardSeconds}", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.BodyMedium)
             }
         }
 

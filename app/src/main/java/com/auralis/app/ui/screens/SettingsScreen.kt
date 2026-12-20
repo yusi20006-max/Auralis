@@ -38,6 +38,9 @@ import com.auralis.app.ui.theme.AuralisThemeMode
 fun SettingsScreen(
     playbackSpeed: Float,
     onSpeedChange: (Float) -> Unit,
+    seekBackSeconds: Int = 15,
+    seekForwardSeconds: Int = 15,
+    onSeekIntervalsChange: (Int, Int) -> Unit = { _, _ -> },
     voiceBoostEnabled: Boolean = false,
     onVoiceBoostChange: (Boolean) -> Unit = {},
     onBack: () -> Unit,
@@ -130,6 +133,31 @@ fun SettingsScreen(
                         inactiveTrackColor = AuralisColors.SurfaceElevated,
                     ),
                 )
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = AuralisSpacing.X4, vertical = AuralisSpacing.X2),
+                verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+            ) {
+                AuralisText("فاصله پرش به عقب", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                    listOf(5, 10, 15, 30, 60).forEach { seconds ->
+                        FilterChip(
+                            selected = seekBackSeconds == seconds,
+                            onClick = { onSeekIntervalsChange(seconds, seekForwardSeconds) },
+                            label = { AuralisText(PersianDateFormatter.run { seconds.toPersianDigits() }) },
+                        )
+                    }
+                }
+                AuralisText("فاصله پرش به جلو", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                    listOf(5, 10, 15, 30, 60).forEach { seconds ->
+                        FilterChip(
+                            selected = seekForwardSeconds == seconds,
+                            onClick = { onSeekIntervalsChange(seekBackSeconds, seconds) },
+                            label = { AuralisText(PersianDateFormatter.run { seconds.toPersianDigits() }) },
+                        )
+                    }
+                }
             }
             SettingsToggleRow(
                 title = "تقویت وضوح گفتار (آزمایشی)",
