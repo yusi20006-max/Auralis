@@ -102,6 +102,7 @@ class DownloadTaskMigrationTest {
                 AuralisDatabase.MIGRATION_8_9,
                 AuralisDatabase.MIGRATION_9_10,
                 AuralisDatabase.MIGRATION_10_11,
+                AuralisDatabase.MIGRATION_11_12,
             )
             .allowMainThreadQueries()
             .build()
