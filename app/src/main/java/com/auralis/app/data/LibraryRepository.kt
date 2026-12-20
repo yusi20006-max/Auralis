@@ -10,6 +10,7 @@ import com.auralis.app.data.db.EpisodeDao
 import com.auralis.app.data.db.EpisodeEntity
 import com.auralis.app.data.db.DownloadTaskDao
 import com.auralis.app.data.db.DownloadTaskEntity
+import com.auralis.app.data.search.GlobalSearchIndex
 import com.auralis.app.data.db.DownloadTaskStatus
 import com.auralis.app.data.download.DownloadCancelledException
 import com.auralis.app.data.download.DownloadPausedException
@@ -114,6 +115,15 @@ class LibraryRepository internal constructor(
     private val downloadMutexes = ConcurrentHashMap<DownloadIdentity, Mutex>()
     private val workerInterrupts = ConcurrentHashMap.newKeySet<DownloadIdentity>()
     private val pauseRequests = ConcurrentHashMap.newKeySet<DownloadIdentity>()
+
+    /** Search playable Library members and local/downloaded copies, excluding RSS via the DAO contract. */
+    suspend fun searchForPlayback(query: String, limit: Int = 100): List<Episode> {
+        val normalized = GlobalSearchIndex.normalize(query)
+        if (normalized.isBlank()) return emptyList()
+        return withContext(Dispatchers.IO) {
+            dao.searchForGlobalSearch(normalized, limit).map { it.toEpisode() }
+        }
+    }
 
     suspend fun addLocalEpisode(
         uri: Uri,

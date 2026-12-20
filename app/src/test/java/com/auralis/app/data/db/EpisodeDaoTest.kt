@@ -473,4 +473,48 @@ class EpisodeDaoTest {
             context.deleteDatabase(name)
         }
     }
+    @Test
+    fun globalSearchNormalizesPersianAndExcludesRssAndDeletedRemoteRows() = runBlocking {
+        dao.upsert(
+            entity(
+                "catalog-halfspace",
+                title = "می‌خواهم کتاب",
+                remoteId = "catalog-1",
+                sourceId = "catalog:auralis",
+                audioUrl = "https://example.test/catalog.mp3",
+            ),
+        )
+        dao.upsert(
+            entity(
+                "rss-item",
+                title = "می‌خواهم کتاب",
+                remoteId = "rss-1",
+                sourceId = "rss:feed-1",
+                audioUrl = "https://example.test/rss.mp3",
+            ),
+        )
+        dao.upsert(
+            entity(
+                "removed-item",
+                title = "می‌خواهم کتاب",
+                remoteId = "removed-1",
+                sourceId = "catalog:auralis",
+                audioUrl = "https://example.test/removed.mp3",
+            ).copy(isInLibrary = false),
+        )
+        dao.upsert(
+            entity(
+                "downloaded-item",
+                title = "می‌خواهم کتاب",
+                remoteId = "downloaded-1",
+                sourceId = "catalog:auralis",
+                localUri = "content://downloads/kept.mp3",
+            ).copy(isInLibrary = false),
+        )
+
+        val results = dao.searchForGlobalSearch("می خواهم")
+
+        assertEquals(setOf("catalog-halfspace", "downloaded-item"), results.map { it.id }.toSet())
+    }
+
 }

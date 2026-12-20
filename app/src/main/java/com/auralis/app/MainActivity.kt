@@ -57,6 +57,7 @@ import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.rss.FeedSubscriptionRepository
 import com.auralis.app.data.catalog.CatalogConfig
+import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.data.download.DownloadStorageSnapshot
 import com.auralis.app.data.download.DownloadPreferences
@@ -82,6 +83,7 @@ import com.auralis.app.ui.components.ExploreNavIcon
 import com.auralis.app.ui.components.LibraryNavIcon
 import com.auralis.app.ui.components.MiniPlayerUiState
 import com.auralis.app.ui.components.ProfileNavIcon
+import com.auralis.app.ui.components.SearchNavIcon
 import com.auralis.app.ui.components.fileNameFromDocumentPath
 import com.auralis.app.ui.components.resolveMiniPlayerTitle
 import com.auralis.app.ui.components.resolveMiniPlayerUiState
@@ -94,6 +96,7 @@ import com.auralis.app.ui.screens.NowPlayingScreen
 import com.auralis.app.ui.screens.OpenSourceLicensesScreen
 import com.auralis.app.ui.screens.ProfileScreen
 import com.auralis.app.ui.screens.SettingsScreen
+import com.auralis.app.ui.screens.SearchScreen
 import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.format.UiTextTranslator
 import com.auralis.app.ui.theme.AuralisColors
@@ -144,6 +147,7 @@ class MainActivity : ComponentActivity() {
     private var showDownloads by mutableStateOf(false)
     private var showSettings by mutableStateOf(false)
     private var showOpenSourceLicenses by mutableStateOf(false)
+    private var pendingCatalogPodcastId by mutableStateOf<String?>(null)
     private var themeMode by mutableStateOf(AuralisThemeMode.SYSTEM)
     private var dynamicColorEnabled by mutableStateOf(false)
     private var skipSilenceEnabled by mutableStateOf(true)
@@ -682,6 +686,14 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             AuralisTheme(themeMode = themeMode, dynamicColorEnabled = dynamicColorEnabled) {
+                val catalogRepository = remember { CatalogRepository() }
+                val catalogPodcasts by catalogRepository.observePodcasts().collectAsState(initial = emptyList())
+                val catalogEpisodes by catalogRepository.observeEpisodes().collectAsState(initial = emptyList())
+                LaunchedEffect(currentDestination, catalogRepository) {
+                    if (currentDestination == AuralisDestination.Search) {
+                        catalogRepository.refresh()
+                    }
+                }
                 val episodes by libraryRepository.episodes.collectAsState()
                 val libraryEpisodes by libraryRepository.libraryEpisodes.collectAsState()
                 val continueListeningEpisodes by libraryRepository.continueListeningEpisodes.collectAsState()
@@ -1082,6 +1094,13 @@ SettingsScreen(
                                                 label = { AuralisText("پروفایل") },
                                                 colors = navColors(),
                                             )
+                                            NavigationBarItem(
+                                                selected = currentDestination == AuralisDestination.Search,
+                                                onClick = { currentDestination = AuralisDestination.Search },
+                                                icon = { SearchNavIcon(color = navIconColor(currentDestination == AuralisDestination.Search)) },
+                                                label = { AuralisText("جست‌وجو") },
+                                                colors = navColors(),
+                                            )
                                         }
                                     }
                                 },
@@ -1121,6 +1140,9 @@ ExploreScreen(
                                                 onImportClick = {
                                                     openAudio.launch(arrayOf("audio/*"))
                                                 },
+                                                catalogRepository = catalogRepository,
+                                                initialPodcastId = pendingCatalogPodcastId,
+                                                onInitialPodcastOpened = { pendingCatalogPodcastId = null },
                                                 feedSubscriptionRepository = feedSubscriptionRepository,
                                                 onPlayFeedEpisode = { episode ->
                                                     playEpisode(episode)
@@ -1199,6 +1221,41 @@ ExploreScreen(
                                             )
                             }
 
+                                        }
+                                        AuralisDestination.Search -> {
+                                            SearchScreen(
+                                                catalogPodcasts = catalogPodcasts,
+                                                catalogEpisodes = catalogEpisodes,
+                                                downloadTasks = downloadTasks.orEmpty().filter { task ->
+                                                    task.status != com.auralis.app.data.db.DownloadTaskStatus.COMPLETED ||
+                                                        libraryRepository.isDownloaded(task.identity())
+                                                },
+                                                onSearchLocal = { query -> libraryRepository.searchForPlayback(query) },
+                                                onResultClick = { result ->
+                                                    when {
+                                                        result.episode != null -> {
+                                                            playEpisode(result.episode)
+                                                            showNowPlaying = true
+                                                        }
+                                                        result.catalogEpisode != null -> {
+                                                            val podcast = result.podcast
+                                                                ?: catalogPodcasts.firstOrNull { it.id == result.catalogEpisode.podcastId }
+                                                            if (podcast != null) {
+                                                                lifecycleScope.launch {
+                                                                    val episode = libraryRepository.addOrGetStreamEpisode(result.catalogEpisode, podcast)
+                                                                    libraryRepository.setCurrentEpisode(episode.id)
+                                                                    playEpisode(episode)
+                                                                    showNowPlaying = true
+                                                                }
+                                                            }
+                                                        }
+                                                        result.podcast != null -> {
+                                                            pendingCatalogPodcastId = result.podcast.id
+                                                            currentDestination = AuralisDestination.Explore
+                                                        }
+                                                    }
+                                                },
+                                            )
                                         }
                                         AuralisDestination.Profile -> {
                                             FeatureTourHost(screenKey = FeatureTourCatalog.PROFILE, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PROFILE)) {
