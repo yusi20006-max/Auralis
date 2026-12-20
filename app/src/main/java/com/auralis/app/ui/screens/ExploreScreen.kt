@@ -109,6 +109,9 @@ fun ExploreScreen(
         Unit
     }
 
+    LaunchedEffect(catalogRepository) {
+        catalogRepository.refresh()
+    }
     LaunchedEffect(initialPodcastId, collections) {
         val requestedId = initialPodcastId ?: return@LaunchedEffect
         val match = collections.firstOrNull { it.id == requestedId }
