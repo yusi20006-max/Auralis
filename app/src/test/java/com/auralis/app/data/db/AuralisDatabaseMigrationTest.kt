@@ -28,7 +28,7 @@ class AuralisDatabaseMigrationTest {
 
     @Test
     fun migrationFromVersionOnePreservesLocalLegacyAndDownloadedEpisodes() = runBlocking {
-        val databaseName = "migration-v1-to-v9.db"
+        val databaseName = "migration-v1-to-v12.db"
         context.deleteDatabase(databaseName)
         try {
             createVersionOneDatabase(databaseName)
@@ -49,6 +49,7 @@ class AuralisDatabaseMigrationTest {
                     AuralisDatabase.MIGRATION_8_9,
                     AuralisDatabase.MIGRATION_9_10,
                     AuralisDatabase.MIGRATION_10_11,
+                    AuralisDatabase.MIGRATION_11_12,
                 )
                 .allowMainThreadQueries()
                 .build()
@@ -80,6 +81,7 @@ class AuralisDatabaseMigrationTest {
                 assertNull(downloaded.podcastId)
                 assertEquals(true, downloaded.isInLibrary)
                 assertNull(downloaded.manualPlayedOverride)
+                assertEquals(false, downloaded.isFavorite)
 
                 migrated.feedSubscriptionDao().insert(
                     FeedSubscriptionEntity(
