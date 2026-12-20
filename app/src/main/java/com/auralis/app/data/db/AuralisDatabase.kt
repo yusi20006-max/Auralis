@@ -8,14 +8,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [EpisodeEntity::class, DownloadTaskEntity::class, FeedSubscriptionEntity::class],
-    version = 11,
+    entities = [EpisodeEntity::class, DownloadTaskEntity::class, FeedSubscriptionEntity::class, PlaylistEntity::class, PlaylistItemEntity::class],
+    version = 12,
     exportSchema = true,
 )
 abstract class AuralisDatabase : RoomDatabase() {
     abstract fun episodeDao(): EpisodeDao
     abstract fun downloadTaskDao(): DownloadTaskDao
     abstract fun feedSubscriptionDao(): FeedSubscriptionDao
+    abstract fun playlistDao(): PlaylistDao
 
     companion object {
         @Volatile
@@ -165,6 +166,40 @@ abstract class AuralisDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_11_12: Migration = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE episodes ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS playlists (
+                        id TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        createdAtEpochMs INTEGER NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS playlist_items (
+                        playlistId TEXT NOT NULL,
+                        episodeId TEXT NOT NULL,
+                        sourceId TEXT,
+                        remoteId TEXT,
+                        titleSnapshot TEXT NOT NULL,
+                        podcastNameSnapshot TEXT NOT NULL,
+                        position INTEGER NOT NULL,
+                        PRIMARY KEY(playlistId, episodeId),
+                        FOREIGN KEY(playlistId) REFERENCES playlists(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_playlist_items_playlistId_position ON playlist_items (playlistId, position)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_playlist_items_sourceId_remoteId ON playlist_items (sourceId, remoteId)")
+            }
+        }
+
         fun get(context: Context): AuralisDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -172,7 +207,7 @@ abstract class AuralisDatabase : RoomDatabase() {
                     AuralisDatabase::class.java,
                     "auralis.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                     .build()
                     .also { instance = it }
             }

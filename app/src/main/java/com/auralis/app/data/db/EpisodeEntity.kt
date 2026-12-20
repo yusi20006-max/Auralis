@@ -31,6 +31,7 @@ data class EpisodeEntity(
     val lastCompletedAt: Long? = null,
     val manualPlayedOverride: Boolean? = null,
     val autoDeleteExcluded: Boolean = false,
+    val isFavorite: Boolean = false,
 ) {
     fun toEpisode(): Episode = Episode(
         id = id,
@@ -52,6 +53,7 @@ data class EpisodeEntity(
         lastCompletedAt = lastCompletedAt,
         manualPlayedOverride = manualPlayedOverride,
         autoDeleteExcluded = autoDeleteExcluded,
+        isFavorite = isFavorite,
     )
 
     companion object {
@@ -75,6 +77,7 @@ data class EpisodeEntity(
             lastCompletedAt = episode.lastCompletedAt,
             manualPlayedOverride = episode.manualPlayedOverride,
             autoDeleteExcluded = episode.autoDeleteExcluded,
+            isFavorite = episode.isFavorite,
         )
     }
 }

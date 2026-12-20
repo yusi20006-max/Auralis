@@ -219,6 +219,9 @@ interface EpisodeDao {
     @Query("UPDATE episodes SET autoDeleteExcluded = :excluded WHERE id = :id")
     suspend fun updateAutoDeleteExcluded(id: String, excluded: Boolean)
 
+    @Query("UPDATE episodes SET isFavorite = :favorite WHERE id = :id")
+    suspend fun setFavorite(id: String, favorite: Boolean)
+
     @Query("DELETE FROM episodes WHERE id = :id")
     suspend fun delete(id: String)
 }

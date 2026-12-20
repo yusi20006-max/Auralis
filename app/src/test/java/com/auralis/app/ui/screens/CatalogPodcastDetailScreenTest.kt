@@ -86,6 +86,7 @@ class CatalogPodcastDetailScreenTest {
         }
 
         composeRule.onNodeWithContentDescription("افزودن " + episode.title + " به کتابخانه")
+            .performScrollTo()
             .assertExists()
             .performClick()
         composeRule.waitUntil(5_000) { libraryMembership.value.contains(identity) }

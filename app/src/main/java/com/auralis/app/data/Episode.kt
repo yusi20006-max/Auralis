@@ -34,6 +34,8 @@ data class Episode(
     /** Explicit user choice overrides automatic completion detection. */
     val manualPlayedOverride: Boolean? = null,
     val autoDeleteExcluded: Boolean = false,
+    /** Favorite state is independent of explicit Library membership. */
+    val isFavorite: Boolean = false,
 ) {
     val isPlayed: Boolean get() = manualPlayedOverride ?: (lastCompletedAt != null)
     val hasLocalSource: Boolean get() = localUri != null

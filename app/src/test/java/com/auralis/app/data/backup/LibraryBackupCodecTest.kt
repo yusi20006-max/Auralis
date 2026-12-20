@@ -30,6 +30,7 @@ class LibraryBackupCodecTest {
                 isInLibrary = true,
                 podcastId = "show-1",
                 chaptersJson = null,
+                isFavorite = true,
             ),
         ),
         subscriptions = listOf(
@@ -61,8 +62,10 @@ class LibraryBackupCodecTest {
     fun readsLegacyBackupWithoutPodcastId() {
         val legacyRoot = JSONObject(LibraryBackupCodec.encode(sample))
         legacyRoot.getJSONArray("episodes").getJSONObject(0).remove("podcastId")
+        legacyRoot.getJSONArray("episodes").getJSONObject(0).remove("isFavorite")
         val decoded = LibraryBackupCodec.decode(legacyRoot.toString())
         assertEquals(null, decoded.episodes.single().podcastId)
+        assertEquals(false, decoded.episodes.single().isFavorite)
     }
 
     @Test

@@ -54,7 +54,9 @@ import androidx.media3.session.SessionToken
 import com.auralis.app.BuildConfig
 import com.auralis.app.data.Episode
 import com.auralis.app.data.LibraryRepository
+import com.auralis.app.data.PlaylistRepository
 import com.auralis.app.data.db.DownloadTaskEntity
+import com.auralis.app.data.db.PlaylistItemEntity
 import com.auralis.app.data.rss.FeedSubscriptionRepository
 import com.auralis.app.data.catalog.CatalogConfig
 import com.auralis.app.data.catalog.CatalogRepository
@@ -108,6 +110,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ExecutionException
 
@@ -118,6 +121,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private lateinit var libraryRepository: LibraryRepository
+    private var selectedPlaylistId by mutableStateOf<String?>(null)
     private lateinit var playbackPreferences: PlaybackPreferences
     private lateinit var backupRepository: LibraryBackupRepository
     private var backupPreview by mutableStateOf<BackupRestorePreview?>(null)
@@ -687,6 +691,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             AuralisTheme(themeMode = themeMode, dynamicColorEnabled = dynamicColorEnabled) {
                 val catalogRepository = remember { CatalogRepository() }
+                val playlistRepository = remember { PlaylistRepository(applicationContext) }
+                val playlists by playlistRepository.playlists.collectAsState(initial = emptyList())
+                val playlistItemsFlow = remember(selectedPlaylistId) {
+                    selectedPlaylistId?.let { playlistRepository.observeItems(it) } ?: flowOf(emptyList())
+                }
+                val selectedPlaylistItems by playlistItemsFlow.collectAsState(initial = emptyList())
                 val catalogPodcasts by catalogRepository.observePodcasts().collectAsState(initial = emptyList())
                 val catalogEpisodes by catalogRepository.observeEpisodes().collectAsState(initial = emptyList())
                 LaunchedEffect(currentDestination, catalogRepository) {
@@ -1112,6 +1122,70 @@ SettingsScreen(
 LibraryScreen(
                                                 episodes = libraryEpisodes,
                                                 continueListeningEpisodes = continueListeningEpisodes,
+                                                favoriteEpisodes = episodes.filter { it.isFavorite },
+                                                allEpisodes = episodes,
+                                                playlists = playlists,
+                                                selectedPlaylistId = selectedPlaylistId,
+                                                selectedPlaylistItems = selectedPlaylistItems,
+                                                onSelectPlaylist = { selectedPlaylistId = it },
+                                                onCreatePlaylist = { name ->
+                                                    lifecycleScope.launch {
+                                                        runCatching { playlistRepository.createPlaylist(name) }
+                                                            .onSuccess { selectedPlaylistId = it }
+                                                            .onFailure { Toast.makeText(this@MainActivity, "ساخت فهرست انجام نشد.", Toast.LENGTH_SHORT).show() }
+                                                    }
+                                                },
+                                                onDeletePlaylist = { id ->
+                                                    lifecycleScope.launch { playlistRepository.deletePlaylist(id) }
+                                                },
+                                                onRenamePlaylist = { id, name ->
+                                                    lifecycleScope.launch {
+                                                        runCatching { playlistRepository.renamePlaylist(id, name) }
+                                                            .onFailure { Toast.makeText(this@MainActivity, "تغییر نام فهرست انجام نشد.", Toast.LENGTH_SHORT).show() }
+                                                    }
+                                                },
+                                                onAddEpisodeToPlaylist = { playlistId, episode ->
+                                                    lifecycleScope.launch {
+                                                        val added = playlistRepository.addEpisode(playlistId, episode.id)
+                                                        Toast.makeText(
+                                                            this@MainActivity,
+                                                            if (added) "به فهرست پخش اضافه شد." else "این قسمت از قبل در فهرست است.",
+                                                            Toast.LENGTH_SHORT,
+                                                        ).show()
+                                                    }
+                                                },
+                                                onRemovePlaylistItem = { playlistId, episodeId ->
+                                                    lifecycleScope.launch { playlistRepository.removeEpisode(playlistId, episodeId) }
+                                                },
+                                                onMovePlaylistItem = { playlistId, episodeId, offset ->
+                                                    lifecycleScope.launch { playlistRepository.moveEpisode(playlistId, episodeId, offset) }
+                                                },
+                                                onPlayPlaylist = { items ->
+                                                    val resolved = items.mapNotNull { item ->
+                                                        episodes.firstOrNull { it.id == item.episodeId }
+                                                            ?: episodes.firstOrNull {
+                                                                !item.sourceId.isNullOrBlank() &&
+                                                                    !item.remoteId.isNullOrBlank() &&
+                                                                    it.sourceId == item.sourceId && it.remoteId == item.remoteId
+                                                            }
+                                                    }
+                                                    val playable = resolved.filter { it.localUri != null || !it.audioUrl.isNullOrBlank() }
+                                                    if (playable.isNotEmpty()) {
+                                                        playEpisode(playable.first())
+                                                        playable.drop(1).forEach { enqueueEpisode(it) }
+                                                        showNowPlaying = true
+                                                    }
+                                                    if (playable.size != items.size) {
+                                                        Toast.makeText(
+                                                            this@MainActivity,
+                                                            (items.size - playable.size).toString() + " قسمت به‌دلیل در دسترس نبودن منبع رد شد.",
+                                                            Toast.LENGTH_LONG,
+                                                        ).show()
+                                                    }
+                                                },
+                                                onToggleFavorite = { episode, favorite ->
+                                                    lifecycleScope.launch { playlistRepository.setFavorite(episode.id, favorite) }
+                                                },
                                                 onImportClick = {
                                                     openAudio.launch(arrayOf("audio/*", "application/ogg"))
                                                 },
@@ -1162,7 +1236,16 @@ ExploreScreen(
                                                 downloadProgress = downloadProgress,
                                                 downloadErrors = downloadErrors,
                                                 libraryIdentities = libraryIdentities,
+                                                favoriteIdentities = episodes.mapNotNull { episode ->
+                                                    val sourceId = episode.sourceId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                                                    val remoteId = episode.remoteId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                                                    DownloadIdentity(sourceId, remoteId).takeIf { episode.isFavorite }
+                                                }.toSet(),
                                                 isDownloaded = libraryRepository::isDownloaded,
+                                                onSetCatalogFavorite = { podcast, catalogEpisode, favorite ->
+                                                    val stored = libraryRepository.addOrGetStreamEpisode(catalogEpisode, podcast)
+                                                    playlistRepository.setFavorite(stored.id, favorite)
+                                                },
                                                 onAddToLibrary = { podcast, catalogEpisode ->
                                                     libraryRepository.addToLibrary(catalogEpisode, podcast)
                                                 },
