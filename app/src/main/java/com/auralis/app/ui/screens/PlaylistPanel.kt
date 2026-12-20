@@ -127,7 +127,7 @@ fun PlaylistPanel(
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(top = AuralisSpacing.X2),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1),
+                                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     AuralisText(
