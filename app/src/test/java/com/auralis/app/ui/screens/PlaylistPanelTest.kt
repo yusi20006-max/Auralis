@@ -2,6 +2,7 @@ package com.auralis.app.ui.screens
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import com.auralis.app.data.Episode
 import com.auralis.app.data.db.PlaylistEntity
@@ -50,7 +51,7 @@ class PlaylistPanelTest {
         composeRule.onNodeWithText("پخش فهرست").performClick()
         composeRule.runOnIdle { assertEquals(items, played) }
 
-        composeRule.onNodeWithText("پایین").performClick()
+        composeRule.onAllNodesWithText("پایین")[0].performClick()
         composeRule.runOnIdle {
             assertEquals(Triple("playlist-1", "episode-1", 1), moved)
         }
