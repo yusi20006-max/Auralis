@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -51,6 +52,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.auralis.app.data.Episode
+import com.auralis.app.data.db.PlaylistEntity
+import com.auralis.app.data.db.PlaylistItemEntity
 import com.auralis.app.ui.components.AuralisEmptyState
 import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.format.LocalizedDateFormatter
@@ -63,6 +66,7 @@ private enum class LibraryFilter {
     All,
     Downloaded,
     LocalFiles,
+    Favorites,
 }
 
 @Composable
@@ -77,9 +81,24 @@ fun LibraryScreen(
     onImportFolderClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     continueListeningEpisodes: List<Episode> = emptyList(),
+    playlists: List<PlaylistEntity> = emptyList(),
+    selectedPlaylistId: String? = null,
+    selectedPlaylistItems: List<PlaylistItemEntity> = emptyList(),
+    onSelectPlaylist: (String?) -> Unit = {},
+    onCreatePlaylist: (String) -> Unit = {},
+    onDeletePlaylist: (String) -> Unit = {},
+    onAddEpisodeToPlaylist: (String, Episode) -> Unit = { _, _ -> },
+    onRemovePlaylistItem: (String, String) -> Unit = { _, _ -> },
+    onMovePlaylistItem: (String, String, Int) -> Unit = { _, _, _ -> },
+    onPlayPlaylist: (List<PlaylistItemEntity>) -> Unit = {},
+    onToggleFavorite: (Episode, Boolean) -> Unit = { _, _ -> },
 ) {
     var pendingDelete by remember { mutableStateOf<Episode?>(null) }
     var filter by remember { mutableStateOf(LibraryFilter.All) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var newPlaylistName by remember { mutableStateOf("") }
+    var pendingPlaylistEpisode by remember { mutableStateOf<Episode?>(null) }
+    var showDeletePlaylist by remember { mutableStateOf(false) }
 
     val downloaded = remember(episodes) {
         episodes.filter { it.remoteId != null && it.localUri != null }
@@ -92,10 +111,12 @@ fun LibraryScreen(
         episodes.filter { it.id !in dlIds }
     }
 
+    val favorites = remember(episodes) { episodes.filter { it.isFavorite } }
     val isEmpty = when (filter) {
         LibraryFilter.All -> episodes.isEmpty()
         LibraryFilter.Downloaded -> downloaded.isEmpty()
         LibraryFilter.LocalFiles -> localOnly.isEmpty()
+        LibraryFilter.Favorites -> favorites.isEmpty()
     }
 
     Column(
