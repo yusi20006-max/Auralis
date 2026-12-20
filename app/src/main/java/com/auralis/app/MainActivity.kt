@@ -1137,6 +1137,12 @@ LibraryScreen(
                                                 onDeletePlaylist = { id ->
                                                     lifecycleScope.launch { playlistRepository.deletePlaylist(id) }
                                                 },
+                                                onRenamePlaylist = { id, name ->
+                                                    lifecycleScope.launch {
+                                                        runCatching { playlistRepository.renamePlaylist(id, name) }
+                                                            .onFailure { Toast.makeText(this@MainActivity, "تغییر نام فهرست انجام نشد.", Toast.LENGTH_SHORT).show() }
+                                                    }
+                                                },
                                                 onAddEpisodeToPlaylist = { playlistId, episode ->
                                                     lifecycleScope.launch {
                                                         val added = playlistRepository.addEpisode(playlistId, episode.id)
