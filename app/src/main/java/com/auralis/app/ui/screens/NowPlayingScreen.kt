@@ -221,7 +221,7 @@ fun NowPlayingScreen(
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(AuralisSpacing.X2),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1),
+                                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.Base),
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     AuralisText(
