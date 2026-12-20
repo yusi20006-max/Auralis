@@ -139,7 +139,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {
                 AuralisText("فاصله پرش به عقب", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
                     listOf(5, 10, 15, 30, 60).forEach { seconds ->
                         FilterChip(
                             selected = seekBackSeconds == seconds,

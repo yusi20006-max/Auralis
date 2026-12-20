@@ -821,7 +821,6 @@ NowPlayingScreen(
                                     else playbackPreferences.setSpeedForPodcast(podcastId, speed)
                                     applyPlaybackSpeed(speed)
                                 },
-                                onSeekIntervalsChange = ::applySeekIntervals,
                                 skipSilenceEnabled = skipSilenceEnabled,
                                 onSkipSilenceChange = { enabled -> applySkipSilence(enabled) },
                                 sleepTimerState = sleepTimerState,

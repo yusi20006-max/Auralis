@@ -23,6 +23,7 @@ import android.os.Handler
 import android.os.Looper
 import android.net.Uri
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -76,6 +77,8 @@ class PlaybackService : MediaLibraryService() {
 
     private var mediaLibrarySession: MediaLibrarySession? = null
     private var exoPlayer: ExoPlayer? = null
+    private var seekBackIncrementMs = DEFAULT_SEEK_SECONDS * 1_000L
+    private var seekForwardIncrementMs = DEFAULT_SEEK_SECONDS * 1_000L
     private var voiceBoostEffect: VoiceBoostEffect? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val dao by lazy { AuralisDatabase.get(this).episodeDao() }
@@ -202,8 +205,8 @@ class PlaybackService : MediaLibraryService() {
                     val forwardSeconds = PlaybackPreferences.normalizeSeekInterval(
                         args.getInt(EXTRA_SEEK_FORWARD_SECONDS, DEFAULT_SEEK_SECONDS),
                     )
-                    player.setSeekBackIncrementMs(backSeconds * 1_000L)
-                    player.setSeekForwardIncrementMs(forwardSeconds * 1_000L)
+                    seekBackIncrementMs = backSeconds * 1_000L
+                    seekForwardIncrementMs = forwardSeconds * 1_000L
                     getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE).edit()
                         .putInt(KEY_SEEK_BACK_SECONDS, backSeconds)
                         .putInt(KEY_SEEK_FORWARD_SECONDS, forwardSeconds)
@@ -442,18 +445,15 @@ class PlaybackService : MediaLibraryService() {
                 getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
                     .getBoolean(KEY_SKIP_SILENCE_ENABLED, true),
             )
-            .setSeekBackIncrementMs(
-                getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
-                    .getInt(KEY_SEEK_BACK_SECONDS, DEFAULT_SEEK_SECONDS)
-                    .let(PlaybackPreferences::normalizeSeekInterval) * 1_000L,
-            )
-            .setSeekForwardIncrementMs(
-                getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
-                    .getInt(KEY_SEEK_FORWARD_SECONDS, DEFAULT_SEEK_SECONDS)
-                    .let(PlaybackPreferences::normalizeSeekInterval) * 1_000L,
-            )
-            .build()
+initial builder increments            .build()
         exoPlayer = player
+        val seekPreferences = getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
+        seekBackIncrementMs = PlaybackPreferences.normalizeSeekInterval(
+            seekPreferences.getInt(KEY_SEEK_BACK_SECONDS, DEFAULT_SEEK_SECONDS),
+        ) * 1_000L
+        seekForwardIncrementMs = PlaybackPreferences.normalizeSeekInterval(
+            seekPreferences.getInt(KEY_SEEK_FORWARD_SECONDS, DEFAULT_SEEK_SECONDS),
+        ) * 1_000L
         player.repeatMode = Player.REPEAT_MODE_OFF
         var previousEpisodeId: String? = currentEpisodeId(player)
         player.addListener(object : Player.Listener {
@@ -561,7 +561,20 @@ class PlaybackService : MediaLibraryService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        mediaLibrarySession = MediaLibrarySession.Builder(this, player, libraryCallback)
+        val sessionPlayer = object : ForwardingPlayer(player) {
+            override fun getSeekBackIncrement(): Long = seekBackIncrementMs
+            override fun getSeekForwardIncrement(): Long = seekForwardIncrementMs
+
+            override fun seekBack() {
+                seekTo((currentPosition - seekBackIncrementMs).coerceAtLeast(0L))
+            }
+
+            override fun seekForward() {
+                val target = currentPosition + seekForwardIncrementMs
+                seekTo(if (duration > 0L) target.coerceAtMost(duration) else target.coerceAtLeast(0L))
+            }
+        }
+        mediaLibrarySession = MediaLibrarySession.Builder(this, sessionPlayer, libraryCallback)
             .setSessionActivity(sessionActivity)
             .build()
         sleepTimerController.restore(SleepTimerStateStore.read(this))
