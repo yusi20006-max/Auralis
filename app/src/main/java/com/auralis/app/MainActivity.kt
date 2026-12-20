@@ -1223,7 +1223,10 @@ ExploreScreen(
                                             SearchScreen(
                                                 catalogPodcasts = catalogPodcasts,
                                                 catalogEpisodes = catalogEpisodes,
-                                                downloadTasks = downloadTasks.orEmpty(),
+                                                downloadTasks = downloadTasks.orEmpty().filter { task ->
+                                                    task.status != com.auralis.app.data.db.DownloadTaskStatus.COMPLETED ||
+                                                        libraryRepository.isDownloaded(task.identity())
+                                                },
                                                 onSearchLocal = { query -> libraryRepository.searchForPlayback(query) },
                                                 onResultClick = { result ->
                                                     when {
