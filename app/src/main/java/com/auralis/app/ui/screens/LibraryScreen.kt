@@ -358,6 +358,8 @@ fun LibraryScreen(
                                 onQueueClick = { onQueueEpisode(episode) },
                                 onPlayNextClick = { onPlayNextEpisode(episode) },
                                 onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
+                                    onToggleFavorite = { onToggleFavorite(episode, !episode.isFavorite) },
+                                    onAddToPlaylist = { pendingPlaylistEpisode = episode },
                                     onLongClick = { pendingDelete = episode },
                                 )
                             }
