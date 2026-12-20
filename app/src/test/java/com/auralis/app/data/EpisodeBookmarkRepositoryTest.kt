@@ -66,6 +66,14 @@ class EpisodeBookmarkRepositoryTest {
 
     @Test
     fun titleCanBeEditedAndBookmarkCanBeDeletedWithoutDeletingEpisode() = runBlocking {
+        db.episodeDao().upsert(
+            com.auralis.app.data.db.EpisodeEntity(
+                id = episode.id,
+                title = episode.title,
+                podcastName = episode.podcastName,
+                localUri = "content://media/episode-1",
+            ),
+        )
         assertTrue(repository.addBookmark(episode, 45_000L, 180_000L, ""))
         val bookmark = repository.observeForEpisode(episode.id).first().single()
         assertEquals(null, bookmark.title)
@@ -75,7 +83,7 @@ class EpisodeBookmarkRepositoryTest {
 
         repository.delete(bookmark.id)
         assertTrue(repository.observeForEpisode(episode.id).first().isEmpty())
-        assertNotNull(episode)
+        assertNotNull(db.episodeDao().getById(episode.id))
     }
 
     @Test
