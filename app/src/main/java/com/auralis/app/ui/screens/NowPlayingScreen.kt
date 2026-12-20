@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -209,7 +210,10 @@ fun NowPlayingScreen(
             onDismissRequest = { showBookmarksDialog = false },
             title = { AuralisText("نشانک‌های ذخیره‌شده", color = AuralisColors.TextPrimary) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
+                Column(
+                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+                ) {
                     if (bookmarks.isEmpty()) {
                         AuralisText("هنوز نشانکی ذخیره نشده است.", color = AuralisColors.TextSecondary)
                     }
