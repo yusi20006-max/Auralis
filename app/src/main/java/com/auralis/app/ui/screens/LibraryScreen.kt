@@ -95,10 +95,6 @@ fun LibraryScreen(
 ) {
     var pendingDelete by remember { mutableStateOf<Episode?>(null) }
     var filter by remember { mutableStateOf(LibraryFilter.All) }
-    var showCreatePlaylist by remember { mutableStateOf(false) }
-    var newPlaylistName by remember { mutableStateOf("") }
-    var pendingPlaylistEpisode by remember { mutableStateOf<Episode?>(null) }
-    var showDeletePlaylist by remember { mutableStateOf(false) }
     var pendingPlaylistEpisode by remember { mutableStateOf<Episode?>(null) }
 
     val downloaded = remember(episodes) {
@@ -112,7 +108,6 @@ fun LibraryScreen(
         episodes.filter { it.id !in dlIds }
     }
 
-    val favorites = remember(episodes) { episodes.filter { it.isFavorite } }
     val favorites = remember(episodes) { episodes.filter { it.isFavorite } }
     val isEmpty = when (filter) {
         LibraryFilter.All -> episodes.isEmpty()
@@ -281,6 +276,8 @@ fun LibraryScreen(
                                 onQueueClick = { onQueueEpisode(episode) },
                                 onPlayNextClick = { onPlayNextEpisode(episode) },
                                 onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
+                                onToggleFavorite = { onToggleFavorite(episode, !episode.isFavorite) },
+                                onAddToPlaylist = { pendingPlaylistEpisode = episode },
                                 onLongClick = { pendingDelete = episode },
                             )
                         }
@@ -331,6 +328,8 @@ fun LibraryScreen(
                                 onQueueClick = { onQueueEpisode(episode) },
                                 onPlayNextClick = { onPlayNextEpisode(episode) },
                                 onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
+                                    onToggleFavorite = { onToggleFavorite(episode, !episode.isFavorite) },
+                                    onAddToPlaylist = { pendingPlaylistEpisode = episode },
                                     onLongClick = { pendingDelete = episode },
                                 )
                             }
@@ -360,6 +359,31 @@ fun LibraryScreen(
                 }
             }
         }
+    }
+
+    val playlistEpisode = pendingPlaylistEpisode
+    if (playlistEpisode != null) {
+        AlertDialog(
+            onDismissRequest = { pendingPlaylistEpisode = null },
+            title = { AuralisText("افزودن به فهرست پخش") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                    if (playlists.isEmpty()) {
+                        AuralisText("ابتدا از بخش فهرست‌های پخش، یک فهرست بسازید.")
+                    } else {
+                        playlists.forEach { playlist ->
+                            TextButton(onClick = {
+                                onAddEpisodeToPlaylist(playlist.id, playlistEpisode)
+                                pendingPlaylistEpisode = null
+                            }) { AuralisText(playlist.name) }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pendingPlaylistEpisode = null }) { AuralisText("بستن") }
+            },
+        )
     }
 
     val target = pendingDelete
