@@ -84,3 +84,21 @@ fun ProfileNavIcon(color: Color, modifier: Modifier = Modifier) {
         drawPath(path = path, color = color, style = stroke)
     }
 }
+
+@Composable
+fun SearchNavIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(24.dp)) {
+        val stroke = Stroke(width = size.minDimension * 0.08f, cap = StrokeCap.Round)
+        val cx = size.width * 0.43f
+        val cy = size.height * 0.43f
+        val radius = size.minDimension * 0.25f
+        drawCircle(color = color, radius = radius, center = Offset(cx, cy), style = stroke)
+        drawLine(
+            color = color,
+            start = Offset(cx + radius * 0.72f, cy + radius * 0.72f),
+            end = Offset(size.width * 0.86f, size.height * 0.86f),
+            strokeWidth = stroke.width,
+            cap = StrokeCap.Round,
+        )
+    }
+}

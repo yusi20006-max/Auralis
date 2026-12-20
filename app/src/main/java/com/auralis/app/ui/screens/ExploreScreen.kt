@@ -90,6 +90,8 @@ fun ExploreScreen(
     onPlayFeedEpisode: (Episode) -> Unit = {},
     onDownloadFeedEpisode: (Episode) -> Unit = {},
     modifier: Modifier = Modifier,
+    initialPodcastId: String? = null,
+    onInitialPodcastOpened: () -> Unit = {},
 ) {
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var selectedPodcast by remember { mutableStateOf<CatalogPodcast?>(null) }
@@ -107,8 +109,14 @@ fun ExploreScreen(
         Unit
     }
 
-    LaunchedEffect(catalogRepository) {
-        catalogRepository.refresh()
+    LaunchedEffect(initialPodcastId, collections) {
+        val requestedId = initialPodcastId ?: return@LaunchedEffect
+        val match = collections.firstOrNull { it.id == requestedId }
+        if (match != null) {
+            selectedCategoryId = null
+            selectedPodcast = match
+            onInitialPodcastOpened()
+        }
     }
     LaunchedEffect(categories, selectedCategoryId) {
         if (selectedCategoryId != null && categories.none { it.id == selectedCategoryId }) {

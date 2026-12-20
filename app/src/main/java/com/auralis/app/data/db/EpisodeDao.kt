@@ -100,6 +100,31 @@ interface EpisodeDao {
     )
     suspend fun searchForPlayback(query: String, limit: Int = 50): List<EpisodeEntity>
 
+    /** Global in-app search excludes RSS until the dedicated RSS search release. */
+    @Query(
+        """
+        SELECT * FROM episodes
+        WHERE (
+            replace(replace(replace(replace(title, char(8204), ' '), 'ي', 'ی'), 'ك', 'ک'), 'ۀ', 'ه') LIKE '%' || :query || '%' COLLATE NOCASE
+            OR replace(replace(replace(replace(podcastName, char(8204), ' '), 'ي', 'ی'), 'ك', 'ک'), 'ۀ', 'ه') LIKE '%' || :query || '%' COLLATE NOCASE
+            OR replace(replace(replace(replace(description, char(8204), ' '), 'ي', 'ی'), 'ك', 'ک'), 'ۀ', 'ه') LIKE '%' || :query || '%' COLLATE NOCASE
+        )
+        AND (localUri IS NOT NULL OR audioUrl IS NOT NULL)
+        AND (isInLibrary = 1 OR localUri IS NOT NULL)
+        AND (sourceId IS NULL OR sourceId NOT LIKE 'rss:%')
+        ORDER BY
+            CASE
+                WHEN replace(replace(replace(replace(title, char(8204), ' '), 'ي', 'ی'), 'ك', 'ک'), 'ۀ', 'ه') = :query COLLATE NOCASE THEN 0
+                WHEN replace(replace(replace(replace(title, char(8204), ' '), 'ي', 'ی'), 'ك', 'ک'), 'ۀ', 'ه') LIKE :query || '%' COLLATE NOCASE THEN 1
+                ELSE 2
+            END,
+            COALESCE(lastPlayedAt, 0) DESC,
+            title COLLATE NOCASE ASC
+        LIMIT :limit
+        """,
+    )
+    suspend fun searchForGlobalSearch(query: String, limit: Int = 100): List<EpisodeEntity>
+
     @Query("SELECT * FROM episodes ORDER BY id ASC")
     suspend fun getAllForBackup(): List<EpisodeEntity>
 
