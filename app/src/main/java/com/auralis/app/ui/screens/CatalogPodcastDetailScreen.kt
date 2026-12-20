@@ -44,6 +44,7 @@ import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.catalog.CatalogRepository
 import com.auralis.app.data.download.DownloadIdentity
 import com.auralis.app.ui.format.PersianDateFormatter
+import com.auralis.app.ui.format.EpisodeFileSizeFormatter
 import com.auralis.app.ui.format.localizedEpisodeCount
 import com.auralis.app.ui.format.localizedChapterListCount
 import com.auralis.app.ui.format.localizedQueueTitleCount
@@ -303,6 +304,12 @@ private fun EpisodeRow(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            AuralisText(
+                text = "حجم فایل: " + EpisodeFileSizeFormatter.format(episode.sizeBytes),
+                color = AuralisColors.TextTertiary,
+                fontSize = AuralisTypeScale.Caption,
             )
             if (episode.episodeNumber != null) {
                 Spacer(modifier = Modifier.height(4.dp))
