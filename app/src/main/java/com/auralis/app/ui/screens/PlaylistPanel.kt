@@ -40,6 +40,7 @@ fun PlaylistPanel(
     onSelectPlaylist: (String?) -> Unit,
     onCreatePlaylist: (String) -> Unit,
     onDeletePlaylist: (String) -> Unit,
+    onRenamePlaylist: (String, String) -> Unit,
     onPlayPlaylist: (List<PlaylistItemEntity>) -> Unit,
     onRemoveItem: (String, String) -> Unit,
     onMoveItem: (String, String, Int) -> Unit,
@@ -47,6 +48,8 @@ fun PlaylistPanel(
     var showCreate by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var showDelete by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
+    var renameValue by remember(selected?.id) { mutableStateOf(selected?.name.orEmpty()) }
     val selected = playlists.firstOrNull { it.id == selectedPlaylistId }
 
     Column(
@@ -109,6 +112,7 @@ fun PlaylistPanel(
                             enabled = selectedItems.isNotEmpty(),
                             onClick = { onPlayPlaylist(selectedItems) },
                         ) { AuralisText("پخش فهرست") }
+                        TextButton(onClick = { showRename = true }) { AuralisText("تغییر نام") }
                         TextButton(onClick = { showDelete = true }) { AuralisText("حذف") }
                     }
                     if (selectedItems.isEmpty()) {
@@ -186,6 +190,27 @@ fun PlaylistPanel(
         )
     }
 
+    if (showRename && selected != null) {
+        AlertDialog(
+            onDismissRequest = { showRename = false },
+            title = { AuralisText("تغییر نام فهرست") },
+            text = {
+                OutlinedTextField(
+                    value = renameValue,
+                    onValueChange = { renameValue = it.take(80) },
+                    singleLine = true,
+                    label = { AuralisText("نام فهرست") },
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = renameValue.isNotBlank(), onClick = {
+                    onRenamePlaylist(selected.id, renameValue.trim())
+                    showRename = false
+                }) { AuralisText("ذخیره") }
+            },
+            dismissButton = { TextButton(onClick = { showRename = false }) { AuralisText("انصراف") } },
+        )
+    }
     if (showDelete && selected != null) {
         AlertDialog(
             onDismissRequest = { showDelete = false },
