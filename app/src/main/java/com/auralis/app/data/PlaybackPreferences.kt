@@ -25,6 +25,12 @@ class PlaybackPreferences(context: Context) {
     private val _voiceBoostEnabled = MutableStateFlow(prefs.getBoolean(KEY_VOICE_BOOST, false))
     val voiceBoostEnabled: StateFlow<Boolean> = _voiceBoostEnabled.asStateFlow()
 
+    private val _seekBackSeconds = MutableStateFlow(readSeekInterval(KEY_SEEK_BACK_SECONDS))
+    val seekBackSeconds: StateFlow<Int> = _seekBackSeconds.asStateFlow()
+
+    private val _seekForwardSeconds = MutableStateFlow(readSeekInterval(KEY_SEEK_FORWARD_SECONDS))
+    val seekForwardSeconds: StateFlow<Int> = _seekForwardSeconds.asStateFlow()
+
     fun setVoiceBoostEnabled(enabled: Boolean) {
         _voiceBoostEnabled.value = enabled
         prefs.edit().putBoolean(KEY_VOICE_BOOST, enabled).apply()
@@ -33,6 +39,17 @@ class PlaybackPreferences(context: Context) {
     fun setSkipSilenceEnabled(enabled: Boolean) {
         _skipSilenceEnabled.value = enabled
         prefs.edit().putBoolean(KEY_SKIP_SILENCE, enabled).apply()
+    }
+
+    fun setSeekIntervals(backSeconds: Int, forwardSeconds: Int) {
+        val back = normalizeSeekInterval(backSeconds)
+        val forward = normalizeSeekInterval(forwardSeconds)
+        _seekBackSeconds.value = back
+        _seekForwardSeconds.value = forward
+        prefs.edit()
+            .putInt(KEY_SEEK_BACK_SECONDS, back)
+            .putInt(KEY_SEEK_FORWARD_SECONDS, forward)
+            .apply()
     }
 
     fun setSpeed(value: Float) {
@@ -62,6 +79,9 @@ class PlaybackPreferences(context: Context) {
     private fun readStoredSpeed(key: String): Float =
         normalizeStored(prefs.getFloat(key, DEFAULT_SPEED))
 
+    private fun readSeekInterval(key: String): Int =
+        normalizeSeekInterval(prefs.getInt(key, DEFAULT_SEEK_SECONDS))
+
     private fun normalizeStored(value: Float): Float =
         value.takeIf { it.isFinite() && it in MIN_SPEED..MAX_SPEED } ?: DEFAULT_SPEED
 
@@ -75,6 +95,13 @@ class PlaybackPreferences(context: Context) {
         private const val KEY_SPEED = "playback_speed"
         private const val KEY_SKIP_SILENCE = "skip_silence_enabled"
         private const val KEY_VOICE_BOOST = "voice_boost_enabled"
+        private const val KEY_SEEK_BACK_SECONDS = "seek_back_seconds"
+        private const val KEY_SEEK_FORWARD_SECONDS = "seek_forward_seconds"
+        private const val DEFAULT_SEEK_SECONDS = 15
+        private val SEEK_INTERVAL_OPTIONS = setOf(5, 10, 15, 30, 60)
+
+        fun normalizeSeekInterval(value: Int): Int =
+            value.takeIf(SEEK_INTERVAL_OPTIONS::contains) ?: DEFAULT_SEEK_SECONDS
         private const val KEY_PODCAST_SPEED_PREFIX = "podcast_speed_"
         private const val DEFAULT_SPEED = 1.0f
         private const val MIN_SPEED = 0.5f
