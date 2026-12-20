@@ -99,6 +99,7 @@ fun LibraryScreen(
     var newPlaylistName by remember { mutableStateOf("") }
     var pendingPlaylistEpisode by remember { mutableStateOf<Episode?>(null) }
     var showDeletePlaylist by remember { mutableStateOf(false) }
+    var pendingPlaylistEpisode by remember { mutableStateOf<Episode?>(null) }
 
     val downloaded = remember(episodes) {
         episodes.filter { it.remoteId != null && it.localUri != null }
@@ -111,6 +112,7 @@ fun LibraryScreen(
         episodes.filter { it.id !in dlIds }
     }
 
+    val favorites = remember(episodes) { episodes.filter { it.isFavorite } }
     val favorites = remember(episodes) { episodes.filter { it.isFavorite } }
     val isEmpty = when (filter) {
         LibraryFilter.All -> episodes.isEmpty()
@@ -164,6 +166,19 @@ fun LibraryScreen(
             }
         }
 
+        PlaylistPanel(
+            playlists = playlists,
+            selectedPlaylistId = selectedPlaylistId,
+            selectedItems = selectedPlaylistItems,
+            episodes = episodes,
+            onSelectPlaylist = onSelectPlaylist,
+            onCreatePlaylist = onCreatePlaylist,
+            onDeletePlaylist = onDeletePlaylist,
+            onPlayPlaylist = onPlayPlaylist,
+            onRemoveItem = onRemovePlaylistItem,
+            onMoveItem = onMovePlaylistItem,
+        )
+
         if (continueListeningEpisodes.isNotEmpty()) {
             AuralisText(text = "ادامه شنیدن", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = AuralisSpacing.X2))
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = AuralisSpacing.X3), horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3)) {
@@ -208,6 +223,11 @@ fun LibraryScreen(
                 onClick = { filter = LibraryFilter.Downloaded },
             )
             LibraryFilterChip(
+                label = PersianDateFormatter.run { "علاقه‌مندی‌ها (" + favorites.size + ")" .toPersianDigits() },
+                selected = filter == LibraryFilter.Favorites,
+                onClick = { filter = LibraryFilter.Favorites },
+            )
+            LibraryFilterChip(
                 label = PersianDateFormatter.run { "محلی (${localOnly.size})".toPersianDigits() },
                 selected = filter == LibraryFilter.LocalFiles,
                 onClick = { filter = LibraryFilter.LocalFiles },
@@ -227,6 +247,11 @@ fun LibraryScreen(
                     "فایل محلی نیست",
                     "از حافظه گوشی فایل یا پوشه صوتی اضافه کنید.",
                     "افزودن فایل صوتی",
+                )
+                LibraryFilter.Favorites -> Triple(
+                    "هنوز قسمتی را نشان نکرده‌اید",
+                    "با انتخاب ستاره کنار هر قسمت، آن را به علاقه‌مندی‌ها اضافه کنید.",
+                    null,
                 )
                 LibraryFilter.All -> Triple(
                     "هنوز چیزی ذخیره نکرده‌اید",
@@ -269,6 +294,21 @@ fun LibraryScreen(
                                 onQueueClick = { onQueueEpisode(episode) },
                                 onPlayNextClick = { onPlayNextEpisode(episode) },
                                 onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
+                                onLongClick = { pendingDelete = episode },
+                            )
+                        }
+                    }
+                    LibraryFilter.Favorites -> {
+                        items(favorites, key = { it.id }) { episode ->
+                            EpisodeListItem(
+                                episode = episode,
+                                badge = "علاقه‌مندی",
+                                onClick = { onEpisodeClick(episode) },
+                                onQueueClick = { onQueueEpisode(episode) },
+                                onPlayNextClick = { onPlayNextEpisode(episode) },
+                                onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
+                                onToggleFavorite = { onToggleFavorite(episode, !episode.isFavorite) },
+                                onAddToPlaylist = { pendingPlaylistEpisode = episode },
                                 onLongClick = { pendingDelete = episode },
                             )
                         }
@@ -378,6 +418,8 @@ private fun EpisodeListItem(
     onQueueClick: () -> Unit,
     onPlayNextClick: () -> Unit,
     onSetPlayed: () -> Unit,
+    onToggleFavorite: () -> Unit = {},
+    onAddToPlaylist: () -> Unit = {},
 ) {
     Surface(
         modifier = Modifier
@@ -492,6 +534,16 @@ private fun EpisodeListItem(
                     onClick = onPlayNextClick,
                     modifier = Modifier.semantics { contentDescription = "پخش بعدی ${episode.title}" },
                 ) { AuralisText("بعدی", color = AuralisColors.PrimaryBlue, fontSize = AuralisTypeScale.Caption) }
+                TextButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.semantics {
+                        contentDescription = if (episode.isFavorite) "حذف از علاقه‌مندی‌ها: ${episode.title}" else "افزودن به علاقه‌مندی‌ها: ${episode.title}"
+                    },
+                ) { AuralisText(if (episode.isFavorite) "★" else "☆", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption) }
+                TextButton(
+                    onClick = onAddToPlaylist,
+                    modifier = Modifier.semantics { contentDescription = "افزودن به فهرست پخش: ${episode.title}" },
+                ) { AuralisText("فهرست +", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption) }
                 TextButton(
                     onClick = onSetPlayed,
                     modifier = Modifier.semantics {
