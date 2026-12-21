@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [EpisodeEntity::class, DownloadTaskEntity::class, FeedSubscriptionEntity::class, PlaylistEntity::class, PlaylistItemEntity::class, EpisodeBookmarkEntity::class],
-    version = 13,
+    entities = [EpisodeEntity::class, DownloadTaskEntity::class, FeedSubscriptionEntity::class, PlaylistEntity::class, PlaylistItemEntity::class, EpisodeBookmarkEntity::class, EpisodeTranscriptEntity::class, EpisodeTranscriptLineEntity::class],
+    version = 14,
     exportSchema = true,
 )
 abstract class AuralisDatabase : RoomDatabase() {
@@ -18,6 +18,7 @@ abstract class AuralisDatabase : RoomDatabase() {
     abstract fun feedSubscriptionDao(): FeedSubscriptionDao
     abstract fun playlistDao(): PlaylistDao
     abstract fun episodeBookmarkDao(): EpisodeBookmarkDao
+    abstract fun episodeTranscriptDao(): EpisodeTranscriptDao
 
     companion object {
         @Volatile
@@ -224,6 +225,40 @@ abstract class AuralisDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_13_14: Migration = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS episode_transcripts (
+                        episodeId TEXT NOT NULL,
+                        formatVersion INTEGER NOT NULL,
+                        source TEXT NOT NULL,
+                        language TEXT NOT NULL,
+                        isVerified INTEGER NOT NULL,
+                        updatedAtEpochMs INTEGER NOT NULL,
+                        PRIMARY KEY(episodeId)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS episode_transcript_lines (
+                        episodeId TEXT NOT NULL,
+                        sequence INTEGER NOT NULL,
+                        startMs INTEGER,
+                        endMs INTEGER,
+                        text TEXT NOT NULL,
+                        PRIMARY KEY(episodeId, sequence),
+                        FOREIGN KEY(episodeId) REFERENCES episode_transcripts(episodeId)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_episode_transcript_lines_episodeId ON episode_transcript_lines (episodeId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_episode_transcript_lines_episodeId_startMs ON episode_transcript_lines (episodeId, startMs)")
+            }
+        }
+
         fun get(context: Context): AuralisDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -231,7 +266,7 @@ abstract class AuralisDatabase : RoomDatabase() {
                     AuralisDatabase::class.java,
                     "auralis.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
                     .build()
                     .also { instance = it }
             }
