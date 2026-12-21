@@ -132,6 +132,7 @@ Rules:
 - Supported MIME types are `audio/mpeg`, `audio/mp4`, `audio/aac`, and `audio/ogg`.
 - `media.sha256` is 64 lowercase hexadecimal characters.
 - `episodeNumber` is optional. `sortOrder` defaults to the episode's source-array position.
+- Optional editorial fields are `summary` (publisher-reviewed short summary), `sourceName` (human-readable publisher/source label), and `language` (BCP-47 language tag). They are independent of the long `description`; absent fields remain null for older catalogs.
 - The client orders episodes by `sortOrder`, then `episodeNumber` where present.
 
 ## Client behavior and offline boundary

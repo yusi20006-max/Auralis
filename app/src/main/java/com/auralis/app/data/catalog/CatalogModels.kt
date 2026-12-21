@@ -50,4 +50,10 @@ data class CatalogEpisode(
     val episodeNumber: Int? = null,
     /** Explicit order in the collection; source array order is the fallback. */
     val sortOrder: Int = 0,
+    /** Publisher-reviewed short editorial summary; absent on older catalog rows. */
+    val summary: String? = null,
+    /** Human-readable publisher/source label, not the stable source ID. */
+    val sourceName: String? = null,
+    /** BCP-47 content language tag when supplied by the publisher. */
+    val language: String? = null,
 )

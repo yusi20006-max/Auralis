@@ -52,6 +52,12 @@ class CatalogApiV2ParserTest {
         assertEquals(2, detail.podcast.episodeCount)
         assertEquals(CatalogConfig.SOURCE_ID, detail.sourceId)
         assertEquals(7L, detail.catalogRevision)
+        assertEquals("خلاصه تحریریه‌ای", detail.episodes.first().summary)
+        assertEquals("ناشر نمونه", detail.episodes.first().sourceName)
+        assertEquals("fa-IR", detail.episodes.first().language)
+        assertEquals(null, detail.episodes.last().summary)
+        assertEquals(null, detail.episodes.last().sourceName)
+        assertEquals(null, detail.episodes.last().language)
     }
 
     @Test
@@ -151,6 +157,7 @@ class CatalogApiV2ParserTest {
               "id":"episode-1","podcastId":"shahnameh","title":"قسمت اول",
               "publishedAt":"2026-12-10T00:00:00Z","durationMs":110000,
               "episodeNumber":1,"sortOrder":10,
+              "summary":"خلاصه تحریریه‌ای","sourceName":"ناشر نمونه","language":"fa-IR",
               "media":{"url":"https://media.example/1.mp3","mimeType":"audio/mpeg",
                 "sizeBytes":1000,"sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
             }

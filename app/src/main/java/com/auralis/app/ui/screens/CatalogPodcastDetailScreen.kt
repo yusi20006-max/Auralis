@@ -279,6 +279,8 @@ private fun EpisodeRow(
 ) {
     val canStream = episode.audioUrl.isNotBlank()
     val canPlay = canStream || isDownloaded
+    var isSummaryExpanded by remember(episode.id) { mutableStateOf(false) }
+    var isDescriptionExpanded by remember(episode.id) { mutableStateOf(false) }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -327,15 +329,77 @@ private fun EpisodeRow(
                     fontSize = AuralisTypeScale.Caption,
                 )
             }
-            if (episode.description.isNotBlank()) {
+            if (!episode.summary.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                AuralisText(
+                    text = "خلاصه",
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.Caption,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                AuralisText(
+                    text = episode.summary,
+                    color = AuralisColors.TextSecondary,
+                    fontSize = AuralisTypeScale.BodyMedium,
+                    maxLines = if (isSummaryExpanded) Int.MAX_VALUE else 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (episode.summary.length > 180) {
+                    TextButton(onClick = { isSummaryExpanded = !isSummaryExpanded }, contentPadding = PaddingValues(0.dp)) {
+                        AuralisText(
+                            text = if (isSummaryExpanded) "نمایش کمتر" else "ادامه خلاصه",
+                            color = AuralisColors.AccentCyan,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                    }
+                }
+            }
+            if (!episode.sourceName.isNullOrBlank() || !episode.language.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
+                ) {
+                    episode.sourceName?.takeIf { it.isNotBlank() }?.let { source ->
+                        AuralisText(
+                            text = "منبع: $source",
+                            color = AuralisColors.TextTertiary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                    }
+                    episode.language?.takeIf { it.isNotBlank() }?.let { language ->
+                        AuralisText(
+                            text = "زبان: $language",
+                            color = AuralisColors.TextTertiary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                    }
+                }
+            }
+            if (episode.description.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                AuralisText(
+                    text = "توضیحات",
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.Caption,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 AuralisText(
                     text = episode.description,
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.Caption,
-                    maxLines = 2,
+                    maxLines = if (isDescriptionExpanded) Int.MAX_VALUE else 3,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (episode.description.length > 180) {
+                    TextButton(onClick = { isDescriptionExpanded = !isDescriptionExpanded }, contentPadding = PaddingValues(0.dp)) {
+                        AuralisText(
+                            text = if (isDescriptionExpanded) "نمایش کمتر" else "ادامه توضیحات",
+                            color = AuralisColors.AccentCyan,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                    }
+                }
             }
 
             if (isDownloading) {
