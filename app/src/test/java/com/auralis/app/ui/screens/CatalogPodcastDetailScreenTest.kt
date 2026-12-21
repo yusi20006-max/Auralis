@@ -66,6 +66,11 @@ class CatalogPodcastDetailScreenTest {
             )
         }
 
+        composeRule.onNodeWithText("ناشر آزمایشی").performScrollTo().assertExists()
+        composeRule.onNodeWithText("زبان: fa-IR").assertExists()
+        composeRule.onNodeWithText("ادامه خلاصه").performScrollTo().performClick()
+        composeRule.onNodeWithText("نمایش کمتر").assertExists()
+
         composeRule.onNodeWithContentDescription("پخش آنلاین " + episode.title)
             .performScrollTo()
             .assertExists()
