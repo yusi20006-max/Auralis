@@ -32,6 +32,7 @@ import com.auralis.app.data.catalog.CatalogPodcast
 import com.auralis.app.data.db.DownloadTaskEntity
 import com.auralis.app.data.search.GlobalSearchIndex
 import com.auralis.app.data.search.GlobalSearchResult
+import com.auralis.app.data.search.TranscriptSearchHit
 import com.auralis.app.ui.components.AuralisText
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
@@ -48,9 +49,12 @@ fun SearchScreen(
     onSearchLocal: suspend (String) -> List<Episode>,
     onResultClick: (GlobalSearchResult) -> Unit,
     modifier: Modifier = Modifier,
+    onSearchTranscripts: suspend (String) -> List<TranscriptSearchHit> = { emptyList() },
+    onTranscriptResultClick: (TranscriptSearchHit) -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<GlobalSearchResult>>(emptyList()) }
+    var transcriptResults by remember { mutableStateOf<List<TranscriptSearchHit>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -58,6 +62,7 @@ fun SearchScreen(
         val term = query
         if (GlobalSearchIndex.normalize(term).isBlank()) {
             results = emptyList()
+            transcriptResults = emptyList()
             isLoading = false
             error = null
             return@LaunchedEffect
@@ -67,12 +72,15 @@ fun SearchScreen(
         delay(300)
         try {
             val localMatches = onSearchLocal(term)
+            val transcriptMatches = onSearchTranscripts(term)
             results = GlobalSearchIndex.search(term, catalogPodcasts, catalogEpisodes, localMatches, downloadTasks)
+            transcriptResults = transcriptMatches
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             error = "جست‌وجو انجام نشد. دوباره تلاش کنید."
             results = emptyList()
+            transcriptResults = emptyList()
         } finally {
             isLoading = false
         }
@@ -123,7 +131,7 @@ fun SearchScreen(
             )
             isLoading -> CircularProgressIndicator(color = AuralisColors.AccentCyan)
             error != null -> AuralisText(text = error!!, color = AuralisColors.Error, fontSize = AuralisTypeScale.BodyMedium)
-            results.isEmpty() -> AuralisText(
+            results.isEmpty() && transcriptResults.isEmpty() -> AuralisText(
                 text = "نتیجه‌ای برای «" + query + "» پیدا نشد.",
                 color = AuralisColors.TextSecondary,
                 fontSize = AuralisTypeScale.BodyMedium,
@@ -132,7 +140,20 @@ fun SearchScreen(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {
-                item {
+                if (transcriptResults.isNotEmpty()) {
+                    item { AuralisText("نتایج در متن قسمت‌ها (" + transcriptResults.size + ")", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.BodyMedium, fontWeight = FontWeight.SemiBold) }
+                    items(transcriptResults, key = { "transcript:" + it.id }) { hit ->
+                        Surface(modifier = Modifier.fillMaxWidth().clickable { onTranscriptResultClick(hit) }, color = AuralisColors.SurfaceElevated, shape = RoundedCornerShape(AuralisCorners.Card)) {
+                            Column(modifier = Modifier.padding(AuralisSpacing.X3)) {
+                                AuralisText(hit.episodeTitle, color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyLarge, fontWeight = FontWeight.SemiBold)
+                                AuralisText(hit.podcastName, color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                                AuralisText(hit.snippet, color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyMedium)
+                                AuralisText(hit.startMs?.let(::formatTranscriptTime) ?: "بدون زمان‌بندی", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
+                            }
+                        }
+                    }
+                }
+                if (results.isNotEmpty()) item {
                     AuralisText(
                         text = results.size.toString() + " نتیجه",
                         color = AuralisColors.TextSecondary,
@@ -172,4 +193,10 @@ fun SearchScreen(
             }
         }
     }
+}
+
+ 
+private fun formatTranscriptTime(positionMs: Long): String {
+    val seconds = positionMs.coerceAtLeast(0L) / 1_000L
+    return "%d:%02d".format(seconds / 60L, seconds % 60L)
 }
