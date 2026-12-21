@@ -491,7 +491,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun playEpisode(episode: Episode) {
+    private fun playEpisode(episode: Episode, startPositionMs: Long? = null) {
         val player = controller ?: return
         val mediaItem = mediaItemForEpisode(episode) ?: return
         try {
@@ -502,9 +502,8 @@ class MainActivity : ComponentActivity() {
             player.setMediaItem(mediaItem)
             hasMediaItem = true
             player.prepare()
-            if (episode.lastPositionMs > 0) {
-                player.seekTo(episode.lastPositionMs)
-            }
+            val targetPosition = startPositionMs ?: episode.lastPositionMs
+            if (targetPosition > 0) player.seekTo(targetPosition)
             applyPlaybackSpeed(playbackPreferences.speedForPodcast(episode.podcastId))
             player.playWhenReady = true
             player.play()
@@ -1364,6 +1363,15 @@ ExploreScreen(
                                                         libraryRepository.isDownloaded(task.identity())
                                                 },
                                                 onSearchLocal = { query -> libraryRepository.searchForPlayback(query) },
+                                                onSearchTranscripts = { query -> transcriptRepository.search(query) },
+                                                onTranscriptResultClick = { hit ->
+                                                    val targetEpisode = episodes.firstOrNull { it.id == hit.episodeId }
+                                                    if (targetEpisode != null) {
+                                                        if (targetEpisode.id == currentEpisodeId) hit.startMs?.let(::seekTo)
+                                                        else playEpisode(targetEpisode, hit.startMs)
+                                                        showNowPlaying = true
+                                                    }
+                                                },
                                                 onResultClick = { result ->
                                                     when {
                                                         result.episode != null -> {
