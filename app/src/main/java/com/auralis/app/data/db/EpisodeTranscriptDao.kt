@@ -32,6 +32,33 @@ abstract class EpisodeTranscriptDao {
         if (lines.isNotEmpty()) insertLines(lines)
     }
 
+    @Query("""
+        SELECT lines.episodeId AS episodeId, lines.sequence AS sequence,
+               episodes.title AS episodeTitle, episodes.podcastName AS podcastName,
+               lines.startMs AS startMs, lines.text AS text
+        FROM episode_transcript_lines AS lines
+        INNER JOIN episode_transcripts AS transcripts ON transcripts.episodeId = lines.episodeId
+        INNER JOIN episodes ON episodes.id = lines.episodeId
+        WHERE transcripts.isVerified = 1 AND transcripts.formatVersion = 1
+          AND length(trim(lines.text)) > 0
+          AND (episodes.localUri IS NOT NULL OR episodes.audioUrl IS NOT NULL)
+          AND (episodes.isInLibrary = 1 OR episodes.localUri IS NOT NULL)
+          AND (episodes.sourceId IS NULL OR episodes.sourceId NOT LIKE 'rss:%')
+        ORDER BY episodes.title COLLATE NOCASE ASC, lines.sequence ASC
+        LIMIT :limit
+    """)
+    abstract suspend fun getSearchableTranscriptLines(limit: Int = 20000): List<TranscriptSearchRow>
+
     @Query("DELETE FROM episode_transcripts WHERE episodeId = :episodeId")
     abstract suspend fun deleteTranscript(episodeId: String)
 }
+
+data class TranscriptSearchRow(
+    val episodeId: String,
+    val sequence: Int,
+    val episodeTitle: String,
+    val podcastName: String,
+    val startMs: Long?,
+    val text: String,
+)
+
