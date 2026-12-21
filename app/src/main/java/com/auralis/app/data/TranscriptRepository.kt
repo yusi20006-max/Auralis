@@ -23,11 +23,13 @@ class TranscriptRepository internal constructor(
         source: String,
         language: String,
         isVerified: Boolean,
+        durationMs: Long? = null,
     ): Boolean = withContext(Dispatchers.IO) {
         val normalizedSource = source.trim()
         val normalizedLanguage = language.trim()
-        if (episodeId.isBlank() || normalizedSource.isEmpty() || normalizedLanguage.isEmpty()) return@withContext false
+        if (episodeId.isBlank() || normalizedSource.isEmpty() || !LANGUAGE_TAG.matches(normalizedLanguage)) return@withContext false
         val parsed = runCatching { TranscriptParser.parse(rawText) }.getOrElse { return@withContext false }
+        if (durationMs != null && durationMs > 0L && parsed.any { it.startMs?.let { start -> start >= durationMs } == true }) return@withContext false
         val lines = parsed.mapIndexed { index, line ->
             EpisodeTranscriptLineEntity(
                 episodeId = episodeId,
@@ -57,5 +59,6 @@ class TranscriptRepository internal constructor(
 
     companion object {
         const val FORMAT_VERSION = 1
+        private val LANGUAGE_TAG = Regex("^[A-Za-z]{2,3}([_-][A-Za-z0-9]{2,8})*$")
     }
 }
