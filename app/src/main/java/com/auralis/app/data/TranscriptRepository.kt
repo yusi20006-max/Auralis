@@ -53,6 +53,16 @@ class TranscriptRepository internal constructor(
         true
     }
 
+    suspend fun search(query: String, limit: Int = com.auralis.app.data.search.TranscriptSearchIndex.DEFAULT_RESULT_LIMIT) =
+        withContext(Dispatchers.IO) {
+            val normalized = com.auralis.app.data.search.GlobalSearchIndex.normalize(query)
+            if (normalized.isBlank()) return@withContext emptyList()
+            // Rebuild from authoritative Room rows so edits, deletions and Library changes cannot leave stale hits.
+            val rows = dao.getSearchableTranscriptLines(com.auralis.app.data.search.TranscriptSearchIndex.MAX_INDEXED_LINES)
+            val index = com.auralis.app.data.search.TranscriptSearchIndex.build(rows)
+            com.auralis.app.data.search.TranscriptSearchIndex.search(normalized, index, limit)
+        }
+
     suspend fun delete(episodeId: String) = withContext(Dispatchers.IO) {
         dao.deleteTranscript(episodeId)
     }
