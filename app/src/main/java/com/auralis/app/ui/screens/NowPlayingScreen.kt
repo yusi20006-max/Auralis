@@ -228,7 +228,7 @@ fun NowPlayingScreen(
                         AuralisText("برای این قسمت هنوز متنی ثبت نشده است.", color = AuralisColors.TextSecondary)
                     } else {
                         AuralisText(
-                            "\${document.source} • \${document.language} • نسخه \${document.formatVersion}",
+                            "${document.source} • ${document.language} • نسخه ${document.formatVersion}",
                             color = AuralisColors.TextTertiary,
                             fontSize = AuralisTypeScale.Caption,
                         )
@@ -266,7 +266,7 @@ fun NowPlayingScreen(
             confirmButton = {
                 TextButton(onClick = {
                     transcriptDraft = transcript?.lines.orEmpty().joinToString("\n") { line ->
-                        line.startMs?.let { "[\${formatTimeLrc(it)}]\${line.text}" } ?: line.text
+                        line.startMs?.let { "[${formatTimeLrc(it)}]${line.text}" } ?: line.text
                     }
                     transcriptSource = transcript?.transcript?.source.orEmpty()
                     transcriptLanguage = transcript?.transcript?.language ?: "fa"
