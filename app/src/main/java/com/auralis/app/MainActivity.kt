@@ -53,6 +53,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.auralis.app.BuildConfig
 import com.auralis.app.data.Episode
+import com.auralis.app.data.EpisodeBookmarkRepository
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.PlaylistRepository
 import com.auralis.app.data.db.DownloadTaskEntity
@@ -667,7 +668,7 @@ class MainActivity : ComponentActivity() {
                     lifecycleScope.launch {
                         while (isActive) {
                             val c = controller
-                            if (c != null && c.isPlaying) {
+                            if (c != null && c.currentMediaItem != null) {
                                 positionMs = c.currentPosition.coerceAtLeast(0L)
                                 durationMs = c.duration.coerceAtLeast(0L)
                             }
@@ -692,6 +693,7 @@ class MainActivity : ComponentActivity() {
             AuralisTheme(themeMode = themeMode, dynamicColorEnabled = dynamicColorEnabled) {
                 val catalogRepository = remember { CatalogRepository() }
                 val playlistRepository = remember { PlaylistRepository(applicationContext) }
+                val episodeBookmarkRepository = remember { EpisodeBookmarkRepository(applicationContext) }
                 val playlists by playlistRepository.playlists.collectAsState(initial = emptyList())
                 val playlistItemsFlow = remember(selectedPlaylistId) {
                     selectedPlaylistId?.let { playlistRepository.observeItems(it) } ?: flowOf(emptyList())
@@ -741,6 +743,11 @@ class MainActivity : ComponentActivity() {
                 }
                 val currentEpisodeId by libraryRepository.currentEpisodeId.collectAsState()
                 val currentEpisode = episodes.find { it.id == currentEpisodeId }
+                val episodeBookmarks by episodeBookmarkRepository.observeAll().collectAsState(initial = emptyList())
+                val availableBookmarkEpisodeIds = remember(episodes) {
+                    episodes.filter { it.localUri != null || !it.audioUrl.isNullOrBlank() }
+                        .mapTo(mutableSetOf()) { it.id }
+                }
                 val autoDeleteProtectedIds = buildSet {
                     if (isPlaying) currentEpisodeId?.let(::add)
                     upcomingEpisodeIds.forEach(::add)
@@ -866,6 +873,32 @@ NowPlayingScreen(
                                     currentEpisode?.let { episode ->
                                         lifecycleScope.launch { libraryRepository.setEpisodePlayed(episode.id, played) }
                                     }
+                                },
+                                bookmarks = episodeBookmarks,
+                                availableBookmarkEpisodeIds = availableBookmarkEpisodeIds,
+                                onJumpBookmark = { bookmark ->
+                                    episodes.firstOrNull { it.id == bookmark.episodeId }?.let { targetEpisode ->
+                                        if (targetEpisode.id == currentEpisodeId) {
+                                            seekTo(bookmark.positionMs)
+                                        } else {
+                                            playEpisode(targetEpisode)
+                                            seekTo(bookmark.positionMs)
+                                        }
+                                        showNowPlaying = true
+                                    }
+                                },
+                                onAddBookmark = { title ->
+                                    currentEpisode?.let { episode ->
+                                        lifecycleScope.launch {
+                                            episodeBookmarkRepository.addBookmark(episode, positionMs, durationMs, title)
+                                        }
+                                    }
+                                },
+                                onRenameBookmark = { bookmarkId, title ->
+                                    lifecycleScope.launch { episodeBookmarkRepository.rename(bookmarkId, title) }
+                                },
+                                onDeleteBookmark = { bookmarkId ->
+                                    lifecycleScope.launch { episodeBookmarkRepository.delete(bookmarkId) }
                                 },
                                 upcomingEpisodes = upcomingEpisodeIds.mapNotNull { id ->
                                     episodes.firstOrNull { it.id == id }

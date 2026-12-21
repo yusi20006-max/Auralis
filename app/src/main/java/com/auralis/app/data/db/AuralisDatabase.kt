@@ -8,8 +8,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [EpisodeEntity::class, DownloadTaskEntity::class, FeedSubscriptionEntity::class, PlaylistEntity::class, PlaylistItemEntity::class],
-    version = 12,
+    entities = [EpisodeEntity::class, DownloadTaskEntity::class, FeedSubscriptionEntity::class, PlaylistEntity::class, PlaylistItemEntity::class, EpisodeBookmarkEntity::class],
+    version = 13,
     exportSchema = true,
 )
 abstract class AuralisDatabase : RoomDatabase() {
@@ -17,6 +17,7 @@ abstract class AuralisDatabase : RoomDatabase() {
     abstract fun downloadTaskDao(): DownloadTaskDao
     abstract fun feedSubscriptionDao(): FeedSubscriptionDao
     abstract fun playlistDao(): PlaylistDao
+    abstract fun episodeBookmarkDao(): EpisodeBookmarkDao
 
     companion object {
         @Volatile
@@ -200,6 +201,29 @@ abstract class AuralisDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_12_13: Migration = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS episode_bookmarks (
+                        id TEXT NOT NULL,
+                        episodeId TEXT NOT NULL,
+                        positionMs INTEGER NOT NULL,
+                        title TEXT,
+                        episodeTitleSnapshot TEXT NOT NULL,
+                        podcastNameSnapshot TEXT NOT NULL,
+                        createdAtEpochMs INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_episode_bookmarks_episodeId_positionMs " +
+                        "ON episode_bookmarks (episodeId, positionMs)",
+                )
+            }
+        }
+
         fun get(context: Context): AuralisDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -207,7 +231,7 @@ abstract class AuralisDatabase : RoomDatabase() {
                     AuralisDatabase::class.java,
                     "auralis.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                     .build()
                     .also { instance = it }
             }
