@@ -28,7 +28,7 @@ data class EpisodeTranscriptEntity(
             onDelete = ForeignKey.CASCADE,
         ),
     ],
-    indices = [Index("episodeId"), Index(value = ["episodeId", "startMs"])],
+    indices = [Index(value = ["episodeId"]), Index(value = ["episodeId", "startMs"])],
 )
 data class EpisodeTranscriptLineEntity(
     val episodeId: String,
