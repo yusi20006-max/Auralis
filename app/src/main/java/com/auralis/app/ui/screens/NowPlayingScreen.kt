@@ -63,6 +63,7 @@ import coil.compose.AsyncImage
 import com.auralis.app.data.AudioChapter
 import com.auralis.app.data.Episode
 import com.auralis.app.data.db.EpisodeBookmarkEntity
+import com.auralis.app.data.db.EpisodeTranscriptWithLines
 import com.auralis.app.playback.SleepTimerState
 import com.auralis.app.ui.components.AuralisWaveform
 import com.auralis.app.ui.format.PersianDateFormatter
@@ -112,6 +113,8 @@ fun NowPlayingScreen(
     onQueuePlay: (Int) -> Unit = {},
     artworkData: ByteArray? = null,
     chapters: List<AudioChapter> = emptyList(),
+    transcript: EpisodeTranscriptWithLines? = null,
+    onSaveTranscript: (String, String, String, Boolean) -> Unit = { _, _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     var showQueueDialog by remember { mutableStateOf(false) }
@@ -121,6 +124,12 @@ fun NowPlayingScreen(
     var showAddBookmarkDialog by remember { mutableStateOf(false) }
     var editingBookmark by remember { mutableStateOf<EpisodeBookmarkEntity?>(null) }
     var bookmarkTitle by remember { mutableStateOf("") }
+    var showTranscriptDialog by remember { mutableStateOf(false) }
+    var showTranscriptEditor by remember { mutableStateOf(false) }
+    var transcriptDraft by remember { mutableStateOf("") }
+    var transcriptSource by remember { mutableStateOf("") }
+    var transcriptLanguage by remember { mutableStateOf("fa") }
+    var transcriptVerified by remember { mutableStateOf(false) }
     val canAddBookmark = durationMs > 0L && positionMs >= 0L && positionMs < durationMs
     val title = episode?.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان"
     val progress = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f
@@ -201,6 +210,115 @@ fun NowPlayingScreen(
                 TextButton(onClick = { showSleepTimerDialog = false }) {
                     AuralisText("بستن", color = AuralisColors.TextSecondary)
                 }
+            },
+        )
+    }
+
+    if (showTranscriptDialog) {
+        AlertDialog(
+            onDismissRequest = { showTranscriptDialog = false },
+            title = { AuralisText("متن پیاده‌سازی‌شده", color = AuralisColors.TextPrimary) },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+                ) {
+                    val document = transcript?.transcript
+                    if (document == null) {
+                        AuralisText("برای این قسمت هنوز متنی ثبت نشده است.", color = AuralisColors.TextSecondary)
+                    } else {
+                        AuralisText(
+                            "\${document.source} • \${document.language} • نسخه \${document.formatVersion}",
+                            color = AuralisColors.TextTertiary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                        AuralisText(
+                            if (document.isVerified) "تأییدشده توسط مالک/ناشر" else "تأییدنشده",
+                            color = if (document.isVerified) AuralisColors.AccentCyan else AuralisColors.TextTertiary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
+                        transcript?.lines.orEmpty().forEach { line ->
+                            val active = line.startMs != null &&
+                                positionMs >= line.startMs &&
+                                (line.endMs == null || positionMs < line.endMs)
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(if (line.startMs != null) Modifier.clickable { onSeek(line.startMs) } else Modifier),
+                                color = if (active) AuralisColors.SurfaceElevated else AuralisColors.BackgroundDeep,
+                                shape = RoundedCornerShape(AuralisCorners.Small),
+                            ) {
+                                Column(modifier = Modifier.padding(AuralisSpacing.X2)) {
+                                    if (line.startMs != null) {
+                                        AuralisText(formatTime(line.startMs), color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
+                                    }
+                                    AuralisText(
+                                        line.text,
+                                        color = if (active) AuralisColors.TextPrimary else AuralisColors.TextSecondary,
+                                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    transcriptDraft = transcript?.lines.orEmpty().joinToString("\n") { line ->
+                        line.startMs?.let { "[\${formatTimeLrc(it)}]\${line.text}" } ?: line.text
+                    }
+                    transcriptSource = transcript?.transcript?.source.orEmpty()
+                    transcriptLanguage = transcript?.transcript?.language ?: "fa"
+                    transcriptVerified = transcript?.transcript?.isVerified ?: false
+                    showTranscriptDialog = false
+                    showTranscriptEditor = true
+                }) { AuralisText(if (transcript == null) "افزودن متن" else "ویرایش متن") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTranscriptDialog = false }) { AuralisText("بستن") }
+            },
+        )
+    }
+
+    if (showTranscriptEditor) {
+        AlertDialog(
+            onDismissRequest = { showTranscriptEditor = false },
+            title = { AuralisText("ثبت متن", color = AuralisColors.TextPrimary) },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+                ) {
+                    OutlinedTextField(value = transcriptSource, onValueChange = { transcriptSource = it }, label = { Text("منبع (مالک یا ناشر)") }, singleLine = true)
+                    OutlinedTextField(value = transcriptLanguage, onValueChange = { transcriptLanguage = it }, label = { Text("زبان (مثلاً fa یا en)") }, singleLine = true)
+                    OutlinedTextField(
+                        value = transcriptDraft,
+                        onValueChange = { transcriptDraft = it },
+                        label = { Text("متن یا خطوط زمان‌دار [mm:ss.xx]") },
+                        minLines = 5,
+                        maxLines = 10,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            AuralisText("تأیید مالک/ناشر", color = AuralisColors.TextPrimary)
+                            AuralisText("فقط در صورت تأیید واقعی فعال شود.", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.Caption)
+                        }
+                        Switch(checked = transcriptVerified, onCheckedChange = { transcriptVerified = it })
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onSaveTranscript(transcriptDraft, transcriptSource, transcriptLanguage, transcriptVerified)
+                        showTranscriptEditor = false
+                    },
+                    enabled = episode != null && transcriptDraft.isNotBlank() && transcriptSource.isNotBlank() && transcriptLanguage.isNotBlank(),
+                ) { AuralisText("ذخیره", color = AuralisColors.AccentCyan) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTranscriptEditor = false }) { AuralisText("انصراف") }
             },
         )
     }
@@ -444,6 +562,14 @@ fun NowPlayingScreen(
                 "نشانک‌ها (${PersianDateFormatter.run { bookmarks.size.toString().toPersianDigits() }})",
                 color = AuralisColors.AccentCyan,
             )
+        }
+
+        TextButton(
+            onClick = { showTranscriptDialog = true },
+            enabled = episode != null,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            AuralisText("متن پیاده‌سازی‌شده", color = AuralisColors.AccentCyan)
         }
 
         val artworkUri = episode?.artworkUri
@@ -1079,6 +1205,15 @@ private fun formatSpeedLabel(speed: Float): String {
         kotlin.math.abs(speed - speed.toInt().toFloat()) < 0.01f -> "${speed.toInt()}x"
         else -> String.format("%.2gx", speed)
     }
+}
+
+private fun formatTimeLrc(ms: Long): String {
+    val safeMs = ms.coerceAtLeast(0L)
+    val totalSeconds = safeMs / 1_000L
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    val hundredths = (safeMs % 1_000L) / 10L
+    return "%02d:%02d.%02d".format(minutes, seconds, hundredths)
 }
 
 private fun formatTime(ms: Long): String {
