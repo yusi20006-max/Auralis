@@ -848,7 +848,7 @@ NowPlayingScreen(
                                 onSaveTranscript = { text, source, language, verified ->
                                     currentEpisode?.let { episode ->
                                         lifecycleScope.launch {
-                                            transcriptRepository.save(episode.id, text, source, language, verified)
+                                            transcriptRepository.save(episode.id, text, source, language, verified, durationMs)
                                         }
                                     }
                                 },
