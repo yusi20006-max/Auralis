@@ -54,6 +54,7 @@ import androidx.media3.session.SessionToken
 import com.auralis.app.BuildConfig
 import com.auralis.app.data.Episode
 import com.auralis.app.data.EpisodeBookmarkRepository
+import com.auralis.app.data.TranscriptRepository
 import com.auralis.app.data.LibraryRepository
 import com.auralis.app.data.PlaylistRepository
 import com.auralis.app.data.db.DownloadTaskEntity
@@ -743,6 +744,11 @@ class MainActivity : ComponentActivity() {
                 }
                 val currentEpisodeId by libraryRepository.currentEpisodeId.collectAsState()
                 val currentEpisode = episodes.find { it.id == currentEpisodeId }
+                val transcriptRepository = remember { TranscriptRepository(applicationContext) }
+                val transcriptFlow = remember(currentEpisodeId) {
+                    currentEpisodeId?.let(transcriptRepository::observeForEpisode) ?: flowOf(null)
+                }
+                val currentTranscript by transcriptFlow.collectAsState(initial = null)
                 val episodeBookmarks by episodeBookmarkRepository.observeAll().collectAsState(initial = emptyList())
                 val availableBookmarkEpisodeIds = remember(episodes) {
                     episodes.filter { it.localUri != null || !it.audioUrl.isNullOrBlank() }
@@ -838,6 +844,14 @@ class MainActivity : ComponentActivity() {
                             FeatureTourHost(screenKey = FeatureTourCatalog.PLAYER, steps = FeatureTourCatalog.steps(FeatureTourCatalog.PLAYER)) {
 NowPlayingScreen(
                                 episode = currentEpisode,
+                                transcript = currentTranscript,
+                                onSaveTranscript = { text, source, language, verified ->
+                                    currentEpisode?.let { episode ->
+                                        lifecycleScope.launch {
+                                            transcriptRepository.save(episode.id, text, source, language, verified)
+                                        }
+                                    }
+                                },
                                 isPlaying = isPlaying,
                                 positionMs = positionMs,
                                 durationMs = durationMs,
