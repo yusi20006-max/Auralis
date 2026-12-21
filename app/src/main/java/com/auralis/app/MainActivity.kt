@@ -848,7 +848,10 @@ NowPlayingScreen(
                                 onSaveTranscript = { text, source, language, verified ->
                                     currentEpisode?.let { episode ->
                                         lifecycleScope.launch {
-                                            transcriptRepository.save(episode.id, text, source, language, verified, durationMs)
+                                            val saved = transcriptRepository.save(episode.id, text, source, language, verified, durationMs)
+                                            if (!saved) {
+                                                Toast.makeText(this@MainActivity, "متن، منبع، زبان یا زمان‌بندی معتبر نیست.", Toast.LENGTH_LONG).show()
+                                            }
                                         }
                                     }
                                 },
