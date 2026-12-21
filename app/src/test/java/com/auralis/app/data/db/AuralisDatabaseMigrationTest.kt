@@ -28,7 +28,7 @@ class AuralisDatabaseMigrationTest {
 
     @Test
     fun migrationFromVersionOnePreservesLocalLegacyAndDownloadedEpisodes() = runBlocking {
-        val databaseName = "migration-v1-to-v13.db"
+        val databaseName = "migration-v1-to-v14.db"
         context.deleteDatabase(databaseName)
         try {
             createVersionOneDatabase(databaseName)
@@ -51,6 +51,7 @@ class AuralisDatabaseMigrationTest {
                     AuralisDatabase.MIGRATION_10_11,
                     AuralisDatabase.MIGRATION_11_12,
                     AuralisDatabase.MIGRATION_12_13,
+                    AuralisDatabase.MIGRATION_13_14,
                 )
                 .allowMainThreadQueries()
                 .build()
