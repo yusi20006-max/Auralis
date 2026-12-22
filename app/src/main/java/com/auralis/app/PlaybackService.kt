@@ -457,20 +457,6 @@ class PlaybackService : MediaLibraryService() {
         player.repeatMode = Player.REPEAT_MODE_OFF
         var previousEpisodeId: String? = currentEpisodeId(player)
         player.addListener(object : Player.Listener {
-            override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                voiceBoostEffect?.close()
-                voiceBoostEffect = null
-                if (getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
-                        .getBoolean(KEY_VOICE_BOOST_ENABLED, false)) {
-                    val effect = VoiceBoostEffect.create(audioSessionId)
-                    if (effect != null && effect.enable()) {
-                        voiceBoostEffect = effect
-                    } else {
-                        effect?.close()
-                    }
-                }
-            }
-
             override fun onPlayerError(error: PlaybackException) {
                 persistPlaybackQueue(player)
                 val item = player.currentMediaItem ?: return
