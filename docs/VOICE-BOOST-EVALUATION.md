@@ -42,3 +42,13 @@ Use at least three gain settings, including 0 millibels as the control. Keep the
 - Do not change original or downloaded media.
 - No physical listening test, clipping measurement, latency measurement, or device resource benchmark is claimed here.
 - Product integration requires owner review of real-device evidence.
+
+## Evaluation matrix and evidence record
+
+Status: NOT RUN on physical devices. The isolated prototype and configuration tests do not establish a product quality pass.
+
+For each device and output route, record app SHA, Android version, effect settings, sample ID, gain, volume-matched listening observations, peak/clipping measurements, start/seek latency, battery drain over a fixed duration, and system effects enabled. Repeat the same sample with the effect off, 0 mB, 400 mB and 1000 mB. Keep playback volume comfortable and use identical source material and test duration. Record unavailable routes as NOT RUN, not PASS.
+
+Test session recreation and effect control loss separately. Verify release after each run and compare normal playback after disabling. Include speech, speech with background music and music-only material. Record audible artifacts and whether intelligibility improves after matching loudness.
+
+Decision: defer product integration until physical evidence is reviewed. Do not enable by default. A gain increase alone is not evidence of speech clarity; if results are inconclusive, retain the isolated prototype and document the limitation.
