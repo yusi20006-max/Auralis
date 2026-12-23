@@ -6,11 +6,13 @@ data class SleepTimerState(
     val mode: Mode = Mode.OFF,
     val deadlineEpochMs: Long = 0L,
     val episodeId: String? = null,
+    val targetPositionMs: Long = 0L,
 ) {
     enum class Mode {
         OFF,
         DURATION,
         END_OF_EPISODE,
+        END_OF_CHAPTER,
     }
 
     fun remainingMs(nowEpochMs: Long): Long? =
@@ -52,6 +54,52 @@ internal class SleepTimerController(
         onStateChanged(state)
         runOrScheduleDeadline()
         return true
+    }
+
+    fun startAtChapterEnd(
+        episodeId: String?,
+        targetPositionMs: Long,
+        currentPositionMs: Long,
+        playbackSpeed: Float,
+        isPlaying: Boolean,
+    ): Boolean {
+        if (episodeId.isNullOrBlank() || targetPositionMs <= currentPositionMs ||
+            currentPositionMs < 0L || !playbackSpeed.isFinite() || playbackSpeed <= 0f
+        ) return false
+        scheduler.cancel()
+        state = SleepTimerState(
+            mode = SleepTimerState.Mode.END_OF_CHAPTER,
+            episodeId = episodeId,
+            targetPositionMs = targetPositionMs,
+        )
+        onStateChanged(state)
+        updateChapterPlayback(episodeId, currentPositionMs, playbackSpeed, isPlaying)
+        return true
+    }
+
+    fun updateChapterPlayback(
+        episodeId: String?,
+        positionMs: Long,
+        playbackSpeed: Float,
+        isPlaying: Boolean,
+    ) {
+        if (state.mode != SleepTimerState.Mode.END_OF_CHAPTER) return
+        if (episodeId != state.episodeId) {
+            cancel()
+            return
+        }
+        scheduler.cancel()
+        if (!isPlaying) return
+        if (positionMs >= state.targetPositionMs) {
+            expire()
+            return
+        }
+        if (positionMs < 0L || !playbackSpeed.isFinite() || playbackSpeed <= 0f) return
+        val delayMs = ((state.targetPositionMs - positionMs).toDouble() / playbackSpeed.toDouble())
+            .toLong().coerceAtLeast(1L)
+        scheduler.schedule(delayMs) {
+            updateChapterPlayback(episodeId, state.targetPositionMs, playbackSpeed, isPlaying = true)
+        }
     }
 
     fun startAtEpisodeEnd(episodeId: String?): Boolean {
@@ -97,6 +145,12 @@ internal class SleepTimerController(
     }
 
     fun onEpisodeTransition(previousEpisodeId: String?, nextEpisodeId: String?, isAutomatic: Boolean) {
+        if (state.mode == SleepTimerState.Mode.END_OF_CHAPTER) {
+            if (nextEpisodeId != state.episodeId) {
+                if (isAutomatic && previousEpisodeId == state.episodeId) expire() else cancel()
+            }
+            return
+        }
         if (state.mode != SleepTimerState.Mode.END_OF_EPISODE || nextEpisodeId == state.episodeId) return
 
         if (isAutomatic && previousEpisodeId == state.episodeId) {
@@ -138,6 +192,7 @@ object SleepTimerStateStore {
     private const val KEY_MODE = "mode"
     private const val KEY_DEADLINE = "deadline_epoch_ms"
     private const val KEY_EPISODE_ID = "episode_id"
+    private const val KEY_TARGET_POSITION = "target_position_ms"
 
     fun read(context: Context): SleepTimerState {
         val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
@@ -158,6 +213,17 @@ object SleepTimerStateStore {
                     SleepTimerState.OFF
                 }
             }
+            SleepTimerState.Mode.END_OF_CHAPTER.name -> {
+                val episodeId = preferences.getString(KEY_EPISODE_ID, null)
+                val target = preferences.getLong(KEY_TARGET_POSITION, 0L)
+                if (!episodeId.isNullOrBlank() && target > 0L) {
+                    SleepTimerState(
+                        mode = SleepTimerState.Mode.END_OF_CHAPTER,
+                        episodeId = episodeId,
+                        targetPositionMs = target,
+                    )
+                } else SleepTimerState.OFF
+            }
             else -> SleepTimerState.OFF
         }
     }
@@ -173,9 +239,16 @@ object SleepTimerStateStore {
                 .putString(KEY_MODE, state.mode.name)
                 .putLong(KEY_DEADLINE, state.deadlineEpochMs)
                 .remove(KEY_EPISODE_ID)
+                .remove(KEY_TARGET_POSITION)
             SleepTimerState.Mode.END_OF_EPISODE -> editor
                 .putString(KEY_MODE, state.mode.name)
                 .putString(KEY_EPISODE_ID, state.episodeId)
+                .remove(KEY_DEADLINE)
+                .remove(KEY_TARGET_POSITION)
+            SleepTimerState.Mode.END_OF_CHAPTER -> editor
+                .putString(KEY_MODE, state.mode.name)
+                .putString(KEY_EPISODE_ID, state.episodeId)
+                .putLong(KEY_TARGET_POSITION, state.targetPositionMs)
                 .remove(KEY_DEADLINE)
         }.apply()
     }
