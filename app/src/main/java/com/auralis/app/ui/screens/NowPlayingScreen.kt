@@ -136,7 +136,8 @@ fun NowPlayingScreen(
     val title = episode?.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان"
     val progress = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f
     val currentChapterIndex = chapters.indexOfLast { it.startMs <= positionMs }
-    val canSleepAtChapterEnd = ChapterSleepBoundary.next(chapters, positionMs, durationMs) != null
+    val chapterTimerDurationMs = durationMs.takeIf { it > 0L } ?: episode?.durationMs ?: 0L
+    val canSleepAtChapterEnd = ChapterSleepBoundary.next(chapters, positionMs, chapterTimerDurationMs) != null
 
     if (showQueueDialog) {
         FullScreenPlaybackQueue(
