@@ -138,12 +138,14 @@ internal class SleepTimerController(
     }
 
     fun onPlaybackEnded(episodeId: String?) {
-        if ((state.mode == SleepTimerState.Mode.END_OF_EPISODE ||
-                state.mode == SleepTimerState.Mode.END_OF_CHAPTER) &&
-            state.episodeId == episodeId
-        ) {
-            scheduler.cancel()
-            setOff()
+        if (state.episodeId != episodeId) return
+        when (state.mode) {
+            SleepTimerState.Mode.END_OF_CHAPTER -> expire()
+            SleepTimerState.Mode.END_OF_EPISODE -> {
+                scheduler.cancel()
+                setOff()
+            }
+            else -> Unit
         }
     }
 
