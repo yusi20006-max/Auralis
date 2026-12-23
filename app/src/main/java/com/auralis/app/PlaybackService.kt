@@ -80,6 +80,7 @@ class PlaybackService : MediaLibraryService() {
     private var seekBackIncrementMs = DEFAULT_SEEK_SECONDS * 1_000L
     private var seekForwardIncrementMs = DEFAULT_SEEK_SECONDS * 1_000L
     private var voiceBoostEffect: VoiceBoostEffect? = null
+    @Volatile private var currentEpisodeEntity: EpisodeEntity? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val dao by lazy { AuralisDatabase.get(this).episodeDao() }
     private val artworkGrants = ConcurrentHashMap<String, MutableSet<Uri>>()
@@ -163,6 +164,7 @@ class PlaybackService : MediaLibraryService() {
                         .add(SessionCommand(COMMAND_SET_SEEK_INTERVALS, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_START_SLEEP_TIMER, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_END_SLEEP_TIMER_AT_EPISODE, Bundle.EMPTY))
+                        .add(SessionCommand(COMMAND_END_SLEEP_TIMER_AT_CHAPTER, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_CANCEL_SLEEP_TIMER, Bundle.EMPTY))
                         .add(SessionCommand(COMMAND_EXTEND_SLEEP_TIMER, Bundle.EMPTY))
                         .build()
@@ -255,6 +257,22 @@ class PlaybackService : MediaLibraryService() {
                     } else {
                         SessionResult.RESULT_ERROR_BAD_VALUE
                     }
+                COMMAND_END_SLEEP_TIMER_AT_CHAPTER -> {
+                    val episode = currentEpisodeEntity
+                    val episodeId = currentEpisodeId(player)
+                    val durationMs = player.duration.takeIf { it > 0L } ?: episode?.durationMs ?: 0L
+                    val chapters = episode?.takeIf { it.id == episodeId }?.toEpisode()?.chapters.orEmpty()
+                    val boundary = ChapterSleepBoundary.next(chapters, player.currentPosition, durationMs)
+                    if (episodeId != null && boundary != null &&
+                        sleepTimerController.startAtChapterEnd(
+                            episodeId = episodeId,
+                            targetPositionMs = boundary,
+                            currentPositionMs = player.currentPosition,
+                            playbackSpeed = player.playbackParameters.speed,
+                            isPlaying = player.isPlaying,
+                        )
+                    ) SessionResult.RESULT_SUCCESS else SessionResult.RESULT_ERROR_BAD_VALUE
+                }
                 COMMAND_CANCEL_SLEEP_TIMER -> {
                     sleepTimerController.cancel()
                     SessionResult.RESULT_SUCCESS
@@ -501,8 +519,21 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                refreshCurrentEpisodeForSleepTimer(player)
                 persistPlaybackQueue(player)
                 PlaybackWidgetProvider.requestUpdate(this@PlaybackService)
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) {
+                updateChapterSleepTimer(player)
+            }
+
+            override fun onPlaybackParametersChanged(playbackParameters: androidx.media3.common.PlaybackParameters) {
+                updateChapterSleepTimer(player)
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -513,6 +544,8 @@ class PlaybackService : MediaLibraryService() {
                     isAutomatic = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO,
                 )
                 previousEpisodeId = nextEpisodeId
+                currentEpisodeEntity = null
+                refreshCurrentEpisodeForSleepTimer(player)
                 val podcastId = mediaItem?.mediaMetadata?.extras?.getString(EXTRA_PODCAST_ID)
                 player.setPlaybackSpeed(PlaybackPreferences(this@PlaybackService).speedForPodcast(podcastId))
                 persistPositions(
@@ -530,6 +563,7 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) sleepTimerController.onPlaybackResumed()
+                updateChapterSleepTimer(player)
                 playbackQueuePreferences.edit().putBoolean(KEY_IS_PLAYING, isPlaying).apply()
                 if (isPlaying) {
                     currentEpisodeId(player)?.let { id ->
@@ -579,12 +613,40 @@ class PlaybackService : MediaLibraryService() {
             .build()
         sleepTimerController.restore(SleepTimerStateStore.read(this))
         restorePersistedQueueOnServiceStart(player)
+        refreshCurrentEpisodeForSleepTimer(player)
         mainHandler.postDelayed(positionCheckpoint, POSITION_CHECKPOINT_TICK_MS)
         PlaybackWidgetProvider.requestUpdate(this)
     }
 
     private fun currentEpisodeId(player: Player): String? =
         PlaybackAccessPolicy.decodeEpisodeId(player.currentMediaItem?.mediaId)
+
+    private fun refreshCurrentEpisodeForSleepTimer(player: Player) {
+        val episodeId = currentEpisodeId(player) ?: run {
+            currentEpisodeEntity = null
+            return
+        }
+        if (currentEpisodeEntity?.id == episodeId) return
+        serviceScope.launch {
+            val entity = dao.getById(episodeId)
+            mainHandler.post {
+                if (currentEpisodeId(player) == episodeId) {
+                    currentEpisodeEntity = entity
+                    updateChapterSleepTimer(player)
+                }
+            }
+        }
+    }
+
+    private fun updateChapterSleepTimer(player: Player) {
+        if (sleepTimerController.state.mode != SleepTimerState.Mode.END_OF_CHAPTER) return
+        sleepTimerController.updateChapterPlayback(
+            episodeId = currentEpisodeId(player),
+            positionMs = player.currentPosition,
+            playbackSpeed = player.playbackParameters.speed,
+            isPlaying = player.isPlaying,
+        )
+    }
 
     private fun persistPlaybackQueue(player: Player) {
         val mediaIds = (0 until player.mediaItemCount).map { index ->
@@ -936,6 +998,7 @@ class PlaybackService : MediaLibraryService() {
         const val COMMAND_START_SLEEP_TIMER = "com.auralis.app.command.START_SLEEP_TIMER"
         const val EXTRA_SLEEP_TIMER_DURATION_MS = "sleep_timer_duration_ms"
         const val COMMAND_END_SLEEP_TIMER_AT_EPISODE = "com.auralis.app.command.END_SLEEP_TIMER_AT_EPISODE"
+        const val COMMAND_END_SLEEP_TIMER_AT_CHAPTER = "com.auralis.app.command.END_SLEEP_TIMER_AT_CHAPTER"
         const val COMMAND_CANCEL_SLEEP_TIMER = "com.auralis.app.command.CANCEL_SLEEP_TIMER"
         const val COMMAND_EXTEND_SLEEP_TIMER = "com.auralis.app.command.EXTEND_SLEEP_TIMER"
         private const val PLAYBACK_PREFERENCES = "auralis_playback"
