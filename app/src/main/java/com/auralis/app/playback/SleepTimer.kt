@@ -240,6 +240,7 @@ object SleepTimerStateStore {
                 .remove(KEY_MODE)
                 .remove(KEY_DEADLINE)
                 .remove(KEY_EPISODE_ID)
+                .remove(KEY_TARGET_POSITION)
             SleepTimerState.Mode.DURATION -> editor
                 .putString(KEY_MODE, state.mode.name)
                 .putLong(KEY_DEADLINE, state.deadlineEpochMs)
