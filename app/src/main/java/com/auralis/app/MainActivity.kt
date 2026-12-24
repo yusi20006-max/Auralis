@@ -876,6 +876,9 @@ NowPlayingScreen(
                                 onSleepTimerEndOfEpisode = {
                                     sendSleepTimerCommand(PlaybackService.COMMAND_END_SLEEP_TIMER_AT_EPISODE)
                                 },
+                                onSleepTimerEndOfChapter = {
+                                    sendSleepTimerCommand(PlaybackService.COMMAND_END_SLEEP_TIMER_AT_CHAPTER)
+                                },
                                 onSleepTimerCancel = {
                                     sendSleepTimerCommand(PlaybackService.COMMAND_CANCEL_SLEEP_TIMER)
                                 },

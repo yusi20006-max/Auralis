@@ -65,6 +65,7 @@ import com.auralis.app.data.Episode
 import com.auralis.app.data.db.EpisodeBookmarkEntity
 import com.auralis.app.data.db.EpisodeTranscriptWithLines
 import com.auralis.app.playback.SleepTimerState
+import com.auralis.app.playback.ChapterSleepBoundary
 import com.auralis.app.ui.components.AuralisWaveform
 import com.auralis.app.ui.format.PersianDateFormatter
 import com.auralis.app.ui.format.localizedEpisodeCount
@@ -95,6 +96,7 @@ fun NowPlayingScreen(
     sleepTimerNowEpochMs: Long = System.currentTimeMillis(),
     onSleepTimerDuration: (Long) -> Unit = {},
     onSleepTimerEndOfEpisode: () -> Unit = {},
+    onSleepTimerEndOfChapter: () -> Unit = {},
     onSleepTimerCancel: () -> Unit = {},
     onSleepTimerExtend: () -> Unit = {},
     onPlayPause: () -> Unit,
@@ -134,6 +136,8 @@ fun NowPlayingScreen(
     val title = episode?.title?.takeIf { it.isNotBlank() } ?: "بدون عنوان"
     val progress = if (durationMs > 0) positionMs.toFloat() / durationMs else 0f
     val currentChapterIndex = chapters.indexOfLast { it.startMs <= positionMs }
+    val chapterTimerDurationMs = durationMs.takeIf { it > 0L } ?: episode?.durationMs ?: 0L
+    val canSleepAtChapterEnd = ChapterSleepBoundary.next(chapters, positionMs, chapterTimerDurationMs) != null
 
     if (showQueueDialog) {
         FullScreenPlaybackQueue(
@@ -181,6 +185,23 @@ fun NowPlayingScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         AuralisText("در پایان این قسمت")
+                    }
+                    TextButton(
+                        onClick = {
+                            showSleepTimerDialog = false
+                            onSleepTimerEndOfChapter()
+                        },
+                        enabled = canSleepAtChapterEnd,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        AuralisText("در پایان فصل جاری")
+                    }
+                    if (!canSleepAtChapterEnd) {
+                        AuralisText(
+                            "برای این قسمت فصل‌بندی معتبر یا مرز فصل بعدی در دسترس نیست.",
+                            color = AuralisColors.TextTertiary,
+                            fontSize = AuralisTypeScale.Caption,
+                        )
                     }
                     if (sleepTimerState.mode == SleepTimerState.Mode.DURATION) {
                         TextButton(
@@ -904,12 +925,20 @@ fun NowPlayingScreen(
                         SleepTimerState.Mode.DURATION ->
                             "توقف پس از ${formatTime(sleepTimerState.remainingMs(sleepTimerNowEpochMs) ?: 0L)}"
                         SleepTimerState.Mode.END_OF_EPISODE -> "توقف در پایان این قسمت"
+                        SleepTimerState.Mode.END_OF_CHAPTER -> "توقف در پایان فصل جاری"
                     }
                     AuralisText(status, color = AuralisColors.AccentCyan)
                 }
                 if (sleepTimerState.mode == SleepTimerState.Mode.END_OF_EPISODE) {
                     AuralisText(
                         "با تغییر دستی قسمت، تایمر لغو می‌شود؛ با رفتن خودکار صف، پخش متوقف می‌شود.",
+                        color = AuralisColors.TextTertiary,
+                        fontSize = AuralisTypeScale.Caption,
+                        modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = 4.dp),
+                    )
+                } else if (sleepTimerState.mode == SleepTimerState.Mode.END_OF_CHAPTER) {
+                    AuralisText(
+                        "با جلو رفتن از مرز فصل، پخش متوقف می‌شود؛ با تغییر دستی قسمت، تایمر لغو خواهد شد.",
                         color = AuralisColors.TextTertiary,
                         fontSize = AuralisTypeScale.Caption,
                         modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = 4.dp),
