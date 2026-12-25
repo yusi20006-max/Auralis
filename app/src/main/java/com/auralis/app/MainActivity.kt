@@ -569,7 +569,7 @@ class MainActivity : ComponentActivity() {
         playbackPreferences = PlaybackPreferences(applicationContext)
         backupRepository = LibraryBackupRepository(applicationContext)
         skipSilenceEnabled = playbackPreferences.skipSilenceEnabled.value
-        voiceBoostEnabled = playbackPreferences.voiceBoostEnabled.value
+        voiceBoostEnabled = BuildConfig.DEBUG && playbackPreferences.voiceBoostEnabled.value
         getSharedPreferences("auralis_preferences", Context.MODE_PRIVATE).let { preferences ->
             themeMode = runCatching {
                 AuralisThemeMode.valueOf(preferences.getString("theme_mode", AuralisThemeMode.SYSTEM.name)!!)
@@ -1012,6 +1012,7 @@ SettingsScreen(
                                     if (currentEpisode?.podcastId.isNullOrBlank()) applyPlaybackSpeed(speed)
                                 },
                                 voiceBoostEnabled = voiceBoostEnabled,
+                                voiceBoostAvailable = BuildConfig.DEBUG,
                                 onVoiceBoostChange = ::applyVoiceBoost,
                                 onBack = { showSettings = false },
                                 versionName = BuildConfig.VERSION_NAME,
