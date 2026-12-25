@@ -45,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
@@ -65,6 +67,7 @@ import com.auralis.app.data.Episode
 import com.auralis.app.data.db.EpisodeBookmarkEntity
 import com.auralis.app.data.db.EpisodeTranscriptWithLines
 import com.auralis.app.playback.SleepTimerState
+import com.auralis.app.playback.SleepTimerDurationInput
 import com.auralis.app.playback.ChapterSleepBoundary
 import com.auralis.app.ui.components.AuralisWaveform
 import com.auralis.app.ui.format.PersianDateFormatter
@@ -122,6 +125,8 @@ fun NowPlayingScreen(
     var showQueueDialog by remember { mutableStateOf(false) }
     var showChapters by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
+    var customSleepMinutes by remember { mutableStateOf("") }
+    var customSleepTimerError by remember { mutableStateOf(false) }
     var showBookmarksDialog by remember { mutableStateOf(false) }
     var showAddBookmarkDialog by remember { mutableStateOf(false) }
     var editingBookmark by remember { mutableStateOf<EpisodeBookmarkEntity?>(null) }
@@ -175,6 +180,38 @@ fun NowPlayingScreen(
                         ) {
                             AuralisText(PersianDateFormatter.run { "$minutes دقیقه".toPersianDigits() })
                         }
+                    }
+                    OutlinedTextField(
+                        value = customSleepMinutes,
+                        onValueChange = {
+                            customSleepMinutes = it
+                            customSleepTimerError = false
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("مدت دلخواه (دقیقه)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = customSleepTimerError,
+                        supportingText = if (customSleepTimerError) {
+                            { Text("عدد صحیح بین ۱ تا ۱۴۴۰ دقیقه وارد کنید.") }
+                        } else {
+                            null
+                        },
+                    )
+                    TextButton(
+                        onClick = {
+                            val durationMs = SleepTimerDurationInput.toDurationMs(customSleepMinutes)
+                            if (durationMs == null) {
+                                customSleepTimerError = true
+                            } else {
+                                showSleepTimerDialog = false
+                                customSleepTimerError = false
+                                onSleepTimerDuration(durationMs)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        AuralisText("شروع تایمر دلخواه")
                     }
                     TextButton(
                         onClick = {
@@ -914,7 +951,10 @@ fun NowPlayingScreen(
                 modifier = Modifier.padding(horizontal = AuralisSpacing.X3, vertical = 4.dp),
             ) {
                 TextButton(
-                    onClick = { showSleepTimerDialog = true },
+                    onClick = {
+                        customSleepTimerError = false
+                        showSleepTimerDialog = true
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .featureTourTarget("player_sleep")
