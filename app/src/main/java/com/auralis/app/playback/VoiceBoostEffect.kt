@@ -4,10 +4,10 @@ import android.media.audiofx.LoudnessEnhancer
 import java.io.Closeable
 
 /**
- * Isolated Voice Boost evaluation wrapper for a Media3 audio session.
+ * Voice Boost evaluation wrapper for a Media3 audio session.
  *
- * The caller may pass ExoPlayer.audioSessionId. This class is deliberately not wired into
- * PlaybackService or the UI; enabling it requires an explicit evaluation caller.
+ * The app exposes this effect only in debug builds for controlled owner evaluation. The caller
+ * may pass ExoPlayer.audioSessionId and must release the effect with the player/session.
  */
 data class VoiceBoostConfig(
     val targetGainMb: Int = DEFAULT_TARGET_GAIN_MB,
