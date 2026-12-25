@@ -42,6 +42,7 @@ fun SettingsScreen(
     seekForwardSeconds: Int = 15,
     onSeekIntervalsChange: (Int, Int) -> Unit = { _, _ -> },
     voiceBoostEnabled: Boolean = false,
+    voiceBoostAvailable: Boolean = false,
     onVoiceBoostChange: (Boolean) -> Unit = {},
     onBack: () -> Unit,
     versionName: String,
@@ -159,12 +160,14 @@ fun SettingsScreen(
                     }
                 }
             }
-            SettingsToggleRow(
-                title = "تقویت وضوح گفتار (آزمایشی)",
-                subtitle = "برای فعال‌سازی ابتدا پخش را شروع کنید. نتیجه ممکن است بسته به دستگاه و نوع صدا متفاوت باشد.",
-                checked = voiceBoostEnabled,
-                onCheckedChange = onVoiceBoostChange,
-            )
+            if (voiceBoostAvailable) {
+                SettingsToggleRow(
+                    title = "تقویت وضوح گفتار (آزمایشی)",
+                    subtitle = "فقط در نسخه آزمایشی فعال است؛ نتیجه به دستگاه و نوع صدا بستگی دارد.",
+                    checked = voiceBoostEnabled,
+                    onCheckedChange = onVoiceBoostChange,
+                )
+            }
         }
 
         SectionTitle("دانلودها")

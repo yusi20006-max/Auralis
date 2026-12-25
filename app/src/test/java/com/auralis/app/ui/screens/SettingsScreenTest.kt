@@ -46,11 +46,12 @@ class SettingsScreenTest {
                 onRestoreBackup = {},
                 onDismissBackupPreview = {},
                 backupBusy = false,
+                voiceBoostAvailable = true,
             )
         }
 
         composeRule.onNodeWithText("تقویت وضوح گفتار (آزمایشی)").performScrollTo().assertExists()
-        composeRule.onNodeWithText("برای فعال‌سازی ابتدا پخش را شروع کنید. نتیجه ممکن است بسته به دستگاه و نوع صدا متفاوت باشد.")
+        composeRule.onNodeWithText("فقط در نسخه آزمایشی فعال است؛ نتیجه به دستگاه و نوع صدا بستگی دارد.")
             .performScrollTo().assertExists()
     }
 
