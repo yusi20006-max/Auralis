@@ -223,25 +223,25 @@ class PlaybackService : MediaLibraryService() {
                     } else {
                         val enabled = args.getBoolean(EXTRA_VOICE_BOOST_ENABLED, false)
                         val applied = if (enabled) {
-                        voiceBoostEffect?.enable() ?: run {
-                            val effect = VoiceBoostEffect.create(player.audioSessionId)
-                            if (effect != null && effect.enable()) {
-                                voiceBoostEffect = effect
-                                true
-                            } else {
-                                effect?.close()
-                                false
+                            voiceBoostEffect?.enable() ?: run {
+                                val effect = VoiceBoostEffect.create(player.audioSessionId)
+                                if (effect != null && effect.enable()) {
+                                    voiceBoostEffect = effect
+                                    true
+                                } else {
+                                    effect?.close()
+                                    false
+                                }
                             }
+                        } else {
+                            voiceBoostEffect?.close()
+                            voiceBoostEffect = null
+                            true
                         }
-                    } else {
-                        voiceBoostEffect?.close()
-                        voiceBoostEffect = null
-                        true
-                    }
-                    if (applied) {
-                        getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
-                            .edit().putBoolean(KEY_VOICE_BOOST_ENABLED, enabled).apply()
-                        SessionResult.RESULT_SUCCESS
+                        if (applied) {
+                            getSharedPreferences(PLAYBACK_PREFERENCES, MODE_PRIVATE)
+                                .edit().putBoolean(KEY_VOICE_BOOST_ENABLED, enabled).apply()
+                            SessionResult.RESULT_SUCCESS
                         } else {
                             SessionResult.RESULT_ERROR_NOT_SUPPORTED
                         }
