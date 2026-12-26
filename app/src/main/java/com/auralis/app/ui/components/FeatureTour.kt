@@ -324,8 +324,12 @@ fun FeatureTourReplayAction(
     label: String = "مشاهده دوباره راهنمای امکانات",
 ) {
     val registry = LocalFeatureTourRegistry.current
+    val context = LocalContext.current
     TextButton(
         modifier = modifier,
-        onClick = { registry?.let { FeatureTourPreferences.setEnabled(itContext = LocalContext.current, enabled = true); it.replayToken += 1 } },
+        onClick = {
+            FeatureTourPreferences.setEnabled(context, true)
+            registry?.let { it.replayToken += 1 }
+        },
     ) { Text(label) }
 }
