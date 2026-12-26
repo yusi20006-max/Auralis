@@ -35,7 +35,34 @@ class LibraryScreenTest {
                 onSetPlayed = { episode, played ->
                     episodes.value = episodes.value.map {
                         if (it.id == episode.id) it.copy(manualPlayedOverride = played) else it
-                    }
+                    
+    @Test
+    fun libraryStartsWithPodcastGroupsAndShowsFullEpisodeTitleAfterSelection() {
+        val fullTitle = "عنوان کامل اپیزود که نباید کوتاه شود"
+        val episodes = listOf(
+            Episode(
+                id = "grouped-episode",
+                title = fullTitle,
+                podcastName = "فارنهایت",
+                localUri = Uri.parse("content://test/grouped"),
+                isAiGenerated = true,
+            ),
+        )
+        composeRule.setContent {
+            LibraryScreen(
+                episodes = episodes,
+                onEpisodeClick = {},
+                onEpisodeDelete = {},
+                onImportClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("فارنهایت").assertExists().performClick()
+        composeRule.onNodeWithText(fullTitle).assertExists()
+        composeRule.onNodeWithText("فارنهایت").assertExists()
+        composeRule.onNodeWithText("AI").assertDoesNotExist()
+    }
+}
                 },
             )
         }
