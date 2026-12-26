@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -102,6 +103,23 @@ fun Modifier.featureTourTarget(targetId: String): Modifier = composed {
 
 object FeatureTourPreferences {
     private const val FILE = "auralis_feature_tours"
+    private const val ENABLED_KEY = "enabled"
+    private const val PROMPTED_KEY = "prompted"
+
+    internal fun hasPrompted(context: Context): Boolean =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(PROMPTED_KEY, false)
+
+    internal fun markPrompted(context: Context) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(PROMPTED_KEY, true).apply()
+    }
+
+    internal fun isEnabled(context: Context): Boolean =
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(ENABLED_KEY, false)
+
+    internal fun setEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean(ENABLED_KEY, enabled).apply()
+    }
+
     internal fun completed(context: Context, screen: String): Boolean =
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean("done_$screen", false)
 
@@ -135,23 +153,29 @@ fun FeatureTourHost(
 ) {
     val context = LocalContext.current
     val registry = remember(screenKey) { FeatureTourRegistry() }
+    var optedIn by remember {
+        mutableStateOf(FeatureTourPreferences.isEnabled(context))
+    }
+    var showOptInPrompt by remember {
+        mutableStateOf(steps.isNotEmpty() && !FeatureTourPreferences.hasPrompted(context))
+    }
     var active by remember(screenKey) {
-        mutableStateOf(enabled && FeatureTourPolicy.shouldStart(FeatureTourPreferences.completed(context, screenKey), steps.size))
+        mutableStateOf(false)
     }
     var stepIndex by remember(screenKey) {
         mutableStateOf(FeatureTourPolicy.initialIndex(FeatureTourPreferences.progress(context, screenKey), steps.size))
     }
 
     LaunchedEffect(replayRequest, registry.replayToken, screenKey, enabled) {
-        if (enabled && (replayRequest > 0 || registry.replayToken > 0)) {
+        if (enabled && optedIn && (replayRequest > 0 || registry.replayToken > 0)) {
             FeatureTourPreferences.resetAll(context)
             stepIndex = 0
             active = steps.isNotEmpty()
         }
     }
     SideEffect {
-        registry.activeTargetId = steps.getOrNull(stepIndex)?.targetId.takeIf { enabled && active }
-        if (enabled && active) FeatureTourPreferences.saveProgress(context, screenKey, stepIndex)
+        registry.activeTargetId = steps.getOrNull(stepIndex)?.targetId.takeIf { enabled && optedIn && active }
+        if (enabled && optedIn && active) FeatureTourPreferences.saveProgress(context, screenKey, stepIndex)
     }
     LaunchedEffect(active, stepIndex, screenKey) {
         val targetId = steps.getOrNull(stepIndex)?.targetId ?: return@LaunchedEffect
@@ -178,7 +202,39 @@ fun FeatureTourHost(
 
         val step = steps.getOrNull(stepIndex)
         val target = step?.let { registry.targets[it.targetId] }
-        if (enabled && active && step != null && target != null) {
+        if (showOptInPrompt) {
+            AlertDialog(
+                onDismissRequest = {
+                    FeatureTourPreferences.markPrompted(context)
+                    FeatureTourPreferences.setEnabled(context, false)
+                    optedIn = false
+                    showOptInPrompt = false
+                },
+                title = { Text("راهنمای تعاملی Auralis") },
+                text = { Text("مایلی راهنمای کوتاهی برای آشنایی با امکانات این بخش نمایش داده شود؟ هر زمان بخواهی می‌توانی دوباره آن را فعال کنی.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        FeatureTourPreferences.markPrompted(context)
+                        FeatureTourPreferences.setEnabled(context, true)
+                        optedIn = true
+                        showOptInPrompt = false
+                        stepIndex = FeatureTourPolicy.initialIndex(FeatureTourPreferences.progress(context, screenKey), steps.size)
+                        active = steps.isNotEmpty()
+                    }) { Text("بله، راهنما فعال شود") }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        FeatureTourPreferences.markPrompted(context)
+                        FeatureTourPreferences.setEnabled(context, false)
+                        optedIn = false
+                        showOptInPrompt = false
+                        active = false
+                    }) { Text("فعلاً نه") }
+                },
+            )
+        }
+
+        if (enabled && optedIn && active && step != null && target != null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
