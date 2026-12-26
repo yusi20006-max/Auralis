@@ -40,6 +40,7 @@ class LibraryScreenTest {
             )
         }
 
+        composeRule.onNodeWithText("Auralis").performClick()
         composeRule.onNodeWithContentDescription("علامت‌گذاری Test episode به‌عنوان شنیده‌شده")
             .performScrollTo().assertExists().performClick()
         composeRule.waitForIdle()
@@ -74,6 +75,7 @@ class LibraryScreenTest {
                 },
             )
         }
+        composeRule.onNodeWithText("Auralis").performClick()
         composeRule.onNodeWithContentDescription("افزودن به علاقه‌مندی‌ها: Favorite test")
             .performScrollTo().performClick()
         composeRule.waitForIdle()
