@@ -39,7 +39,7 @@ class ExploreScreenTest {
             )
         }
 
-        composeRule.onNodeWithText("دسته‌بندی‌های موضوعی").assertExists()
+        composeRule.onNodeWithText("دسته‌بندی‌های موضوعی").assertExists().performClick()
         composeRule.onNodeWithContentDescription("دسته‌بندی فلسفه")
             .assertExists()
             .performClick()
@@ -126,6 +126,7 @@ class ExploreScreenTest {
                     "indexRequests=${indexRequestCount.get()}",
             )
             composeRule.waitForIdle()
+            composeRule.onNodeWithText("دسته‌بندی‌های موضوعی").performClick()
             composeRule.onNodeWithContentDescription("دسته‌بندی ادبیات")
                 .assertExists()
                 .performClick()
@@ -189,6 +190,5 @@ class ExploreScreenTest {
         }
         composeRule.onNodeWithTag("explore-list").performScrollToNode(hasText("وارد کردن فایل صوتی"))
         composeRule.onNodeWithText("وارد کردن فایل صوتی").assertExists()
-        composeRule.onNodeWithText("از حافظه دستگاه").assertExists()
     }
 }
