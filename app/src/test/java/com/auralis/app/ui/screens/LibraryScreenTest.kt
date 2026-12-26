@@ -113,4 +113,26 @@ class LibraryScreenTest {
         composeRule.onAllNodesWithText("فارنهایت").assertCountEquals(2)
         composeRule.onNodeWithText("AI").assertDoesNotExist()
     }
+
+    @Test
+    fun podcastNamesDifferingOnlyByCaseKeepTheirEpisodes() {
+        val episodes = listOf(
+            Episode(id = "upper", title = "Uppercase episode", podcastName = "Show", localUri = Uri.parse("content://test/upper")),
+            Episode(id = "lower", title = "Lowercase episode", podcastName = "show", localUri = Uri.parse("content://test/lower")),
+        )
+        composeRule.setContent {
+            LibraryScreen(
+                episodes = episodes,
+                onEpisodeClick = {},
+                onEpisodeDelete = {},
+                onImportClick = {},
+            )
+        }
+
+        composeRule.onNodeWithText("Show").assertExists().performClick()
+        composeRule.onNodeWithText("Uppercase episode").assertExists()
+        composeRule.onNodeWithText("‹ بازگشت به پادکست‌ها").performClick()
+        composeRule.onNodeWithText("show").assertExists().performClick()
+        composeRule.onNodeWithText("Lowercase episode").assertExists()
+    }
 }
