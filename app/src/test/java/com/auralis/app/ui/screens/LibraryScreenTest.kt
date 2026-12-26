@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -108,7 +109,7 @@ class LibraryScreenTest {
 
         composeRule.onNodeWithText("فارنهایت").assertExists().performClick()
         composeRule.onNodeWithText(fullTitle).assertExists()
-        composeRule.onNodeWithText("فارنهایت").assertExists()
+        composeRule.onAllNodesWithText("فارنهایت").assertCountEquals(2)
         composeRule.onNodeWithText("AI").assertDoesNotExist()
     }
 }
