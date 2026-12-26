@@ -44,7 +44,7 @@ class NowPlayingSleepTimerTest {
         }
 
         composeRule.onNodeWithContentDescription("تنظیم تایمر خواب").performClick()
-        composeRule.onNodeWithTag("customSleepTimerInput").performTextInput("۹۰")
+        composeRule.onNodeWithTag("customSleepTimerInput", useUnmergedTree = true).performTextInput("۹۰")
         composeRule.onNodeWithText("شروع تایمر دلخواه").performClick()
 
         composeRule.runOnIdle {
