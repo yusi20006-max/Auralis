@@ -51,7 +51,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -126,8 +125,6 @@ fun NowPlayingScreen(
     var showQueueDialog by remember { mutableStateOf(false) }
     var showChapters by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
-    var customSleepMinutes by remember { mutableStateOf("") }
-    var customSleepTimerError by remember { mutableStateOf(false) }
     var showBookmarksDialog by remember { mutableStateOf(false) }
     var showAddBookmarkDialog by remember { mutableStateOf(false) }
     var editingBookmark by remember { mutableStateOf<EpisodeBookmarkEntity?>(null) }
@@ -182,38 +179,7 @@ fun NowPlayingScreen(
                             AuralisText(PersianDateFormatter.run { "$minutes دقیقه".toPersianDigits() })
                         }
                     }
-                    OutlinedTextField(
-                        value = customSleepMinutes,
-                        onValueChange = {
-                            customSleepMinutes = it
-                            customSleepTimerError = false
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("customSleepTimerInput"),
-                        label = { Text("مدت دلخواه (دقیقه)") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        isError = customSleepTimerError,
-                        supportingText = if (customSleepTimerError) {
-                            { Text("عدد صحیح بین ۱ تا ۱۴۴۰ دقیقه وارد کنید.") }
-                        } else {
-                            null
-                        },
-                    )
-                    TextButton(
-                        onClick = {
-                            val durationMs = SleepTimerDurationInput.toDurationMs(customSleepMinutes)
-                            if (durationMs == null) {
-                                customSleepTimerError = true
-                            } else {
-                                showSleepTimerDialog = false
-                                customSleepTimerError = false
-                                onSleepTimerDuration(durationMs)
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        AuralisText("شروع تایمر دلخواه")
-                    }
+                    CustomSleepTimerInput(onStartDuration = onSleepTimerDuration)
                     TextButton(
                         onClick = {
                             showSleepTimerDialog = false
@@ -953,7 +919,6 @@ fun NowPlayingScreen(
             ) {
                 TextButton(
                     onClick = {
-                        customSleepTimerError = false
                         showSleepTimerDialog = true
                     },
                     modifier = Modifier
@@ -1266,6 +1231,48 @@ private fun FullScreenPlaybackQueue(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun CustomSleepTimerInput(
+    onStartDuration: (Long) -> Unit,
+) {
+    var customSleepMinutes by remember { mutableStateOf("") }
+    var customSleepTimerError by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedTextField(
+            value = customSleepMinutes,
+            onValueChange = {
+                customSleepMinutes = it
+                customSleepTimerError = false
+            },
+            modifier = Modifier.fillMaxWidth().testTag("customSleepTimerInput"),
+            label = { Text("مدت دلخواه (دقیقه)") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            isError = customSleepTimerError,
+            supportingText = if (customSleepTimerError) {
+                { Text("عدد صحیح بین ۱ تا ۱۴۴۰ دقیقه وارد کنید.") }
+            } else {
+                null
+            },
+        )
+        TextButton(
+            onClick = {
+                val durationMs = SleepTimerDurationInput.toDurationMs(customSleepMinutes)
+                if (durationMs == null) {
+                    customSleepTimerError = true
+                } else {
+                    customSleepTimerError = false
+                    onStartDuration(durationMs)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            AuralisText("شروع تایمر دلخواه")
         }
     }
 }
