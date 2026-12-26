@@ -4,6 +4,9 @@
 
 The unit suite covers:
 
+- Custom duration parsing for ASCII, Persian and Arabic-Indic digits; exact 1-minute and 24-hour boundaries; invalid, fractional, negative, zero, oversized and overflow input.
+- Compose interaction for starting a custom duration and rejecting invalid values without closing the dialog or starting a timer.
+
 - Selecting the next strictly-future chapter boundary, falling back to the current episode duration.
 - Missing, out-of-range, and invalid chapter metadata.
 - Scheduling against playback time at the active playback speed.
@@ -17,6 +20,8 @@ The unit suite covers:
 **Status: NOT RUN.** CI and unit tests do not establish physical-device behavior.
 
 On a supported Android device, validate:
+
+0. Open the sleep timer, enter a custom duration (for example 7 minutes) using Persian digits, and confirm the countdown starts with the expected remaining time. Repeat with Latin digits and the 1-minute / 24-hour boundaries where practical.
 
 1. Start an episode with at least three valid chapters and choose **At the end of the current chapter**. Confirm playback pauses at the next chapter boundary.
 2. Repeat at 0.75x, 1.0x, and 2.0x playback speeds. Confirm the target remains the media-time boundary.

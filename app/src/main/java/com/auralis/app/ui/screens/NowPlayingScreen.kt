@@ -45,10 +45,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -65,6 +68,7 @@ import com.auralis.app.data.Episode
 import com.auralis.app.data.db.EpisodeBookmarkEntity
 import com.auralis.app.data.db.EpisodeTranscriptWithLines
 import com.auralis.app.playback.SleepTimerState
+import com.auralis.app.playback.SleepTimerDurationInput
 import com.auralis.app.playback.ChapterSleepBoundary
 import com.auralis.app.ui.components.AuralisWaveform
 import com.auralis.app.ui.format.PersianDateFormatter
@@ -176,6 +180,7 @@ fun NowPlayingScreen(
                             AuralisText(PersianDateFormatter.run { "$minutes دقیقه".toPersianDigits() })
                         }
                     }
+                    CustomSleepTimerInput(onStartDuration = onSleepTimerDuration)
                     TextButton(
                         onClick = {
                             showSleepTimerDialog = false
@@ -914,7 +919,9 @@ fun NowPlayingScreen(
                 modifier = Modifier.padding(horizontal = AuralisSpacing.X3, vertical = 4.dp),
             ) {
                 TextButton(
-                    onClick = { showSleepTimerDialog = true },
+                    onClick = {
+                        showSleepTimerDialog = true
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .featureTourTarget("player_sleep")
@@ -1225,6 +1232,48 @@ private fun FullScreenPlaybackQueue(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun CustomSleepTimerInput(
+    onStartDuration: (Long) -> Unit,
+) {
+    var customSleepMinutes by remember { mutableStateOf("") }
+    var customSleepTimerError by remember { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedTextField(
+            value = customSleepMinutes,
+            onValueChange = {
+                customSleepMinutes = it
+                customSleepTimerError = false
+            },
+            modifier = Modifier.fillMaxWidth().testTag("customSleepTimerInput"),
+            label = { Text("مدت دلخواه (دقیقه)") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            isError = customSleepTimerError,
+            supportingText = if (customSleepTimerError) {
+                { Text("عدد صحیح بین ۱ تا ۱۴۴۰ دقیقه وارد کنید.") }
+            } else {
+                null
+            },
+        )
+        TextButton(
+            onClick = {
+                val durationMs = SleepTimerDurationInput.toDurationMs(customSleepMinutes)
+                if (durationMs == null) {
+                    customSleepTimerError = true
+                } else {
+                    customSleepTimerError = false
+                    onStartDuration(durationMs)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            AuralisText("شروع تایمر دلخواه")
         }
     }
 }
