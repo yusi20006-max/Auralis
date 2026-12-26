@@ -484,13 +484,11 @@ private fun EpisodeListItem(
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyLarge,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 3,
                 )
                 AuralisText(
                     text = episode.podcastName,
                     color = AuralisColors.TextSecondary,
                     fontSize = AuralisTypeScale.Caption,
-                    maxLines = 3,
                 )
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(0.dp)) {
