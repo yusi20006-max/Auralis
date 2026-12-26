@@ -43,7 +43,7 @@ class NowPlayingSleepTimerTest {
         }
 
         composeRule.onNodeWithContentDescription("تنظیم تایمر خواب").performClick()
-        composeRule.onNode(hasSetTextAction()).performTextInput("۹۰")
+        composeRule.onNodeWithContentDescription("مدت دلخواه تایمر خواب").performTextInput("۹۰")
         composeRule.onNodeWithText("شروع تایمر دلخواه").performClick()
 
         composeRule.runOnIdle {
@@ -73,7 +73,7 @@ class NowPlayingSleepTimerTest {
         }
 
         composeRule.onNodeWithContentDescription("تنظیم تایمر خواب").performClick()
-        composeRule.onNode(hasSetTextAction()).performTextInput("۰")
+        composeRule.onNodeWithContentDescription("مدت دلخواه تایمر خواب").performTextInput("۰")
         composeRule.onNodeWithText("شروع تایمر دلخواه").performClick()
         composeRule.onNodeWithText("عدد صحیح بین ۱ تا ۱۴۴۰ دقیقه وارد کنید.").assertExists()
 
