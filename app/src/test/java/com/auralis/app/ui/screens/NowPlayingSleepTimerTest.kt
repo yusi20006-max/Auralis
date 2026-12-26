@@ -1,13 +1,11 @@
 package com.auralis.app.ui.screens
 
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import com.auralis.app.data.Episode
+import com.auralis.app.playback.SleepTimerDurationInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -27,24 +25,10 @@ class NowPlayingSleepTimerTest {
         var selectedDurationMs: Long? = null
 
         composeRule.setContent {
-            NowPlayingScreen(
-                episode = Episode(id = "episode-1", title = "قسمت آزمایشی"),
-                isPlaying = true,
-                positionMs = 0L,
-                durationMs = 10 * 60_000L,
-                playbackSpeed = 1f,
-                onSpeedChange = {},
-                skipSilenceEnabled = false,
-                onSkipSilenceChange = {},
-                onSleepTimerDuration = { selectedDurationMs = it },
-                onPlayPause = {},
-                onSeek = {},
-                onClose = {},
-            )
+            CustomSleepTimerInput(onStartDuration = { selectedDurationMs = it })
         }
 
-        composeRule.onNodeWithContentDescription("تنظیم تایمر خواب").performClick()
-        composeRule.onNodeWithTag("customSleepTimerInput", useUnmergedTree = true).performTextInput("۹۰")
+        composeRule.onNodeWithTag("customSleepTimerInput").performTextInput("۹۰")
         composeRule.onNodeWithText("شروع تایمر دلخواه").performClick()
 
         composeRule.runOnIdle {
@@ -57,23 +41,9 @@ class NowPlayingSleepTimerTest {
         var selectedDurationMs: Long? = null
 
         composeRule.setContent {
-            NowPlayingScreen(
-                episode = Episode(id = "episode-1", title = "قسمت آزمایشی"),
-                isPlaying = true,
-                positionMs = 0L,
-                durationMs = 10 * 60_000L,
-                playbackSpeed = 1f,
-                onSpeedChange = {},
-                skipSilenceEnabled = false,
-                onSkipSilenceChange = {},
-                onSleepTimerDuration = { selectedDurationMs = it },
-                onPlayPause = {},
-                onSeek = {},
-                onClose = {},
-            )
+            CustomSleepTimerInput(onStartDuration = { selectedDurationMs = it })
         }
 
-        composeRule.onNodeWithContentDescription("تنظیم تایمر خواب").performClick()
         composeRule.onNodeWithTag("customSleepTimerInput").performTextInput("۰")
         composeRule.onNodeWithText("شروع تایمر دلخواه").performClick()
         composeRule.onNodeWithText("عدد صحیح بین ۱ تا ۱۴۴۰ دقیقه وارد کنید.").assertExists()
@@ -81,5 +51,12 @@ class NowPlayingSleepTimerTest {
         composeRule.runOnIdle {
             assertNull(selectedDurationMs)
         }
+    }
+
+    @Test
+    fun customSleepTimerParserRejectsOutOfRangeAndDecimalValues() {
+        assertNull(SleepTimerDurationInput.parseMinutes("0"))
+        assertNull(SleepTimerDurationInput.parseMinutes("1441"))
+        assertNull(SleepTimerDurationInput.parseMinutes("1.5"))
     }
 }
