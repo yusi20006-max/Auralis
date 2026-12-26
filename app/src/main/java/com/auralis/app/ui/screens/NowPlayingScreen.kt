@@ -187,7 +187,7 @@ fun NowPlayingScreen(
                             customSleepMinutes = it
                             customSleepTimerError = false
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "مدت دلخواه تایمر خواب" },
                         label = { Text("مدت دلخواه (دقیقه)") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
