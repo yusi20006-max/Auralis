@@ -140,7 +140,7 @@ fun LibraryScreen(
                     fontSize = AuralisTypeScale.TitleLargeMax,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X1)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.Base)) {
                     FilledTonalButton(
                         onClick = onImportClick,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -270,7 +270,7 @@ fun LibraryScreen(
                     subtitle = subtitle,
                     actionLabel = action,
                     onAction = if (action != null) onImportClick else null,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = AuralisSpacing.X5),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = AuralisSpacing.X4),
                 )
             }
         } else if (selectedPodcastName == null) {
@@ -442,7 +442,7 @@ private fun EpisodeListItem(
         shape = RoundedCornerShape(AuralisCorners.Card),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = AuralisSpacing.X1),
+            modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = AuralisSpacing.Base),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
         ) {
