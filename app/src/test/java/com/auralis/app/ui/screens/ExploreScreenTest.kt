@@ -126,6 +126,7 @@ class ExploreScreenTest {
                     "indexRequests=${indexRequestCount.get()}",
             )
             composeRule.waitForIdle()
+            composeRule.onNodeWithText("دسته‌بندی‌های موضوعی").performClick()
             composeRule.onNodeWithContentDescription("دسته‌بندی ادبیات")
                 .assertExists()
                 .performClick()
