@@ -114,7 +114,11 @@ fun LibraryScreen(
     }.orEmpty()
     val podcastGroups = remember(visibleEpisodes) {
         visibleEpisodes.groupBy { it.podcastName.ifBlank { "Auralis" } }
-            .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+            .toList()
+            .sortedWith(
+                compareBy<Pair<String, List<Episode>>> { it.first.lowercase() }
+                    .thenBy { it.first },
+            )
     }
 
     LazyColumn(
@@ -279,7 +283,7 @@ fun LibraryScreen(
                     modifier = Modifier.padding(top = AuralisSpacing.X2),
                 )
             }
-            items(podcastGroups.toList(), key = { "podcast-${it.first}" }) { (podcastName, podcastEpisodes) ->
+            items(podcastGroups, key = { "podcast-${it.first}" }) { (podcastName, podcastEpisodes) ->
                 Surface(
                     onClick = { selectedPodcastName = podcastName },
                     color = AuralisColors.Surface,
