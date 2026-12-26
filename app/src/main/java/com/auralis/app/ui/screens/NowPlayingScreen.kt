@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -187,7 +188,7 @@ fun NowPlayingScreen(
                             customSleepMinutes = it
                             customSleepTimerError = false
                         },
-                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "مدت دلخواه تایمر خواب" },
+                        modifier = Modifier.fillMaxWidth().testTag("customSleepTimerInput"),
                         label = { Text("مدت دلخواه (دقیقه)") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
