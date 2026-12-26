@@ -4,6 +4,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.auralis.app.data.Episode
@@ -43,7 +44,7 @@ class NowPlayingSleepTimerTest {
         }
 
         composeRule.onNodeWithContentDescription("تنظیم تایمر خواب").performClick()
-        composeRule.onNodeWithContentDescription("مدت دلخواه تایمر خواب").performTextInput("۹۰")
+        composeRule.onNodeWithTag("customSleepTimerInput").performTextInput("۹۰")
         composeRule.onNodeWithText("شروع تایمر دلخواه").performClick()
 
         composeRule.runOnIdle {
@@ -73,7 +74,7 @@ class NowPlayingSleepTimerTest {
         }
 
         composeRule.onNodeWithContentDescription("تنظیم تایمر خواب").performClick()
-        composeRule.onNodeWithContentDescription("مدت دلخواه تایمر خواب").performTextInput("۰")
+        composeRule.onNodeWithTag("customSleepTimerInput").performTextInput("۰")
         composeRule.onNodeWithText("شروع تایمر دلخواه").performClick()
         composeRule.onNodeWithText("عدد صحیح بین ۱ تا ۱۴۴۰ دقیقه وارد کنید.").assertExists()
 
