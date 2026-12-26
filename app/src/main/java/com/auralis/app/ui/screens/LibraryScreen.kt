@@ -214,13 +214,11 @@ fun LibraryScreen(
                                     color = AuralisColors.TextPrimary,
                                     fontSize = AuralisTypeScale.BodyMedium,
                                     fontWeight = FontWeight.SemiBold,
-                                    maxLines = 3,
                                 )
                                 AuralisText(
                                     text = episode.podcastName,
                                     color = AuralisColors.TextSecondary,
                                     fontSize = AuralisTypeScale.Caption,
-                                    maxLines = 2,
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Box(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(AuralisColors.SurfaceElevated)) {
@@ -301,7 +299,6 @@ fun LibraryScreen(
                                 color = AuralisColors.TextPrimary,
                                 fontSize = AuralisTypeScale.BodyLarge,
                                 fontWeight = FontWeight.SemiBold,
-                                maxLines = 3,
                             )
                             AuralisText(
                                 text = PersianDateFormatter.run { "${podcastEpisodes.size} اپیزود".toPersianDigits() },
@@ -323,7 +320,6 @@ fun LibraryScreen(
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleMediumMax,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 4,
                 )
             }
             items(selectedEpisodes, key = { it.id }) { episode ->
