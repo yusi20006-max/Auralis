@@ -1,5 +1,10 @@
 package com.auralis.app.ui.screens
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.auralis.app.ui.components.FeatureTourHost
+import com.auralis.app.ui.components.FeatureTourPreferences
+import com.auralis.app.ui.components.FeatureTourStep
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -190,5 +195,32 @@ class ExploreScreenTest {
         }
         composeRule.onNodeWithTag("explore-list").performScrollToNode(hasText("وارد کردن فایل صوتی"))
         composeRule.onNodeWithText("وارد کردن فایل صوتی").assertExists()
+    }
+
+    @Test
+    fun exploreTourHighlightsCompactCategorySelectorBeforeOpeningSection() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        FeatureTourPreferences.setEnabled(context, true)
+        FeatureTourPreferences.markPrompted(context)
+
+        composeRule.setContent {
+            FeatureTourHost(
+                screenKey = "explore-root-tour-test",
+                steps = listOf(
+                    FeatureTourStep(
+                        "explore_categories",
+                        "کشف محتوا",
+                        "از دسته‌بندی‌ها برای پیدا کردن پادکست‌های تازه استفاده کن.",
+                    ),
+                ),
+            ) {
+                ExploreScreen(
+                    onImportClick = {},
+                    catalogRepository = CatalogTestFixtures.loadedRepository(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("کشف محتوا").assertExists()
     }
 }

@@ -231,7 +231,7 @@ FeedSubscriptionsScreen(
                         onClick = { selectedRootSection = "categories" },
                         color = AuralisColors.Surface,
                         shape = RoundedCornerShape(AuralisCorners.Card),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).featureTourTarget("explore_categories"),
                     ) {
                         AuralisText("دسته‌بندی‌های موضوعی", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = AuralisTypeScale.Caption, modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = AuralisSpacing.X3))
                     }
@@ -258,7 +258,7 @@ FeedSubscriptionsScreen(
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleMediumMin,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.featureTourTarget("explore_categories").padding(vertical = AuralisSpacing.X2),
+                    modifier = Modifier.padding(vertical = AuralisSpacing.X2),
                 )
             }
             if (categories.isEmpty()) {
