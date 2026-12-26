@@ -177,7 +177,6 @@ fun FeatureTourHost(
 
     LaunchedEffect(replayRequest, registry.replayToken, screenKey, enabled, optedIn) {
         if (enabled && optedIn && (replayRequest > 0 || registry.replayToken > 0)) {
-            FeatureTourPreferences.resetAll(context)
             stepIndex = 0
             active = steps.isNotEmpty()
         }
