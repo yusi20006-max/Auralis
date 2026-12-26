@@ -60,6 +60,7 @@ private class FeatureTourRegistry {
     private val targetCoordinates = mutableMapOf<String, LayoutCoordinates>()
     val targets = mutableStateMapOf<String, Rect>()
     var replayToken by mutableStateOf(0)
+    var optInToken by mutableStateOf(0)
     var activeTargetId by mutableStateOf<String?>(null)
 
     fun setHost(coordinates: LayoutCoordinates) {
@@ -166,7 +167,15 @@ fun FeatureTourHost(
         mutableStateOf(FeatureTourPolicy.initialIndex(FeatureTourPreferences.progress(context, screenKey), steps.size))
     }
 
-    LaunchedEffect(replayRequest, registry.replayToken, screenKey, enabled) {
+    LaunchedEffect(registry.optInToken) {
+        if (registry.optInToken > 0 && enabled) {
+            optedIn = true
+            active = steps.isNotEmpty()
+            stepIndex = 0
+        }
+    }
+
+    LaunchedEffect(replayRequest, registry.replayToken, screenKey, enabled, optedIn) {
         if (enabled && optedIn && (replayRequest > 0 || registry.replayToken > 0)) {
             FeatureTourPreferences.resetAll(context)
             stepIndex = 0
@@ -329,7 +338,11 @@ fun FeatureTourReplayAction(
         modifier = modifier,
         onClick = {
             FeatureTourPreferences.setEnabled(context, true)
-            registry?.let { it.replayToken += 1 }
+            FeatureTourPreferences.markPrompted(context)
+            registry?.let {
+                it.optInToken += 1
+                it.replayToken += 1
+            }
         },
     ) { Text(label) }
 }
