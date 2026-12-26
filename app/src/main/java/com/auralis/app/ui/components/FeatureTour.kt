@@ -161,7 +161,12 @@ fun FeatureTourHost(
         mutableStateOf(steps.isNotEmpty() && !FeatureTourPreferences.hasPrompted(context))
     }
     var active by remember(screenKey) {
-        mutableStateOf(false)
+        mutableStateOf(
+            optedIn && FeatureTourPolicy.shouldStart(
+                completed = FeatureTourPreferences.completed(context, screenKey),
+                stepCount = steps.size,
+            ),
+        )
     }
     var stepIndex by remember(screenKey) {
         mutableStateOf(FeatureTourPolicy.initialIndex(FeatureTourPreferences.progress(context, screenKey), steps.size))
