@@ -51,6 +51,7 @@ class FeatureTourHostTest {
             }
         }
 
+        composeRule.onNodeWithText("بله، راهنما فعال شود").performClick()
         composeRule.onNodeWithText("پخش و مکث").assertExists()
         composeRule.onNodeWithText("بعدی").performClick()
         composeRule.onNodeWithText("سرعت پخش").assertExists()
@@ -69,7 +70,9 @@ class FeatureTourHostTest {
             }
         }
 
-        composeRule.onNodeWithText("رد کردن").assertExists().performClick()
+        composeRule.onNodeWithText("فعلاً نه").performClick()
+        composeRule.onAllNodesWithText("دانلودها").assertCountEquals(0)
+        composeRule.onNodeWithText("رد کردن").assertDoesNotExist()
         composeRule.onAllNodesWithText("دانلودها").assertCountEquals(0)
     }
 }
