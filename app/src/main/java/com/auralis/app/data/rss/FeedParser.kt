@@ -17,7 +17,7 @@ object FeedParser {
             while (event != XmlPullParser.END_DOCUMENT) {
                 if (event == XmlPullParser.DOCDECL) throw FeedException.InvalidDocument()
                 if (event == XmlPullParser.START_TAG) {
-                    root = parser.name.lowercase(Locale.ROOT)
+                    root = tagName(parser)
                     break
                 }
                 event = parser.next()
@@ -42,7 +42,7 @@ object FeedParser {
         var event = parser.next()
         while (event != XmlPullParser.END_DOCUMENT) {
             if (event == XmlPullParser.DOCDECL) throw FeedException.InvalidDocument()
-            if (event == XmlPullParser.START_TAG && parser.name.equals("channel", true)) {
+            if (event == XmlPullParser.START_TAG && tagName(parser) == "channel") {
                 val channel = parseRssChannel(parser)
                 title = channel.title
                 description = channel.description
@@ -51,7 +51,8 @@ object FeedParser {
             }
             event = parser.next()
         }
-        if (title.isBlank() || episodes.isEmpty()) throw FeedException.InvalidDocument()
+        if (title.isBlank()) throw FeedException.InvalidDocument()
+        if (episodes.isEmpty()) throw FeedException.NoPlayableEpisodes()
         return ParsedFeed(title.trim(), description.trim(), image, episodes.distinctBy { it.remoteId ?: it.audioUrl })
     }
 
@@ -72,7 +73,7 @@ object FeedParser {
         while (!(event == XmlPullParser.END_TAG && parser.depth == depth)) {
             if (event == XmlPullParser.DOCDECL) throw FeedException.InvalidDocument()
             if (event == XmlPullParser.START_TAG && parser.depth == depth + 1) {
-                when (parser.name.lowercase(Locale.ROOT)) {
+                when (tagName(parser)) {
                     "title" -> title = readText(parser)
                     "description" -> description = readText(parser)
                     "image" -> {
@@ -93,7 +94,7 @@ object FeedParser {
         var url: String? = null
         var event = parser.next()
         while (!(event == XmlPullParser.END_TAG && parser.depth == depth)) {
-            if (event == XmlPullParser.START_TAG && parser.name.equals("url", true)) {
+            if (event == XmlPullParser.START_TAG && tagName(parser) == "url") {
                 url = readText(parser)
             } else if (event == XmlPullParser.START_TAG) {
                 skipElement(parser)
@@ -116,7 +117,7 @@ object FeedParser {
         var event = parser.next()
         while (!(event == XmlPullParser.END_TAG && parser.depth == depth)) {
             if (event == XmlPullParser.START_TAG && parser.depth == depth + 1) {
-                when (parser.name.lowercase(Locale.ROOT)) {
+                when (tagName(parser)) {
                     "title" -> title = readText(parser)
                     "description", "encoded" -> description = readText(parser)
                     "guid" -> guid = readText(parser)
@@ -126,7 +127,7 @@ object FeedParser {
                         val type = parser.getAttributeValue(null, "type").orEmpty()
                         val href = parser.getAttributeValue(null, "url")
                             ?: parser.getAttributeValue(null, "href")
-                        if (type.startsWith("audio/") || parser.name.equals("enclosure", true)) audio = href ?: audio
+                        if (href != null && (tagName(parser) == "enclosure" || isAudioMediaUrl(href, type))) audio = href
                         skipElement(parser)
                     }
                     "duration" -> duration = parseDuration(readText(parser))
@@ -154,7 +155,7 @@ object FeedParser {
         while (!(event == XmlPullParser.END_TAG && parser.depth == depth)) {
             if (event == XmlPullParser.DOCDECL) throw FeedException.InvalidDocument()
             if (event == XmlPullParser.START_TAG && parser.depth == depth + 1) {
-                when (parser.name.lowercase(Locale.ROOT)) {
+                when (tagName(parser)) {
                     "title" -> title = readText(parser)
                     "subtitle" -> description = readText(parser)
                     "logo", "icon" -> image = readText(parser)
@@ -183,7 +184,7 @@ object FeedParser {
         var event = parser.next()
         while (!(event == XmlPullParser.END_TAG && parser.depth == depth)) {
             if (event == XmlPullParser.START_TAG && parser.depth == depth + 1) {
-                when (parser.name.lowercase(Locale.ROOT)) {
+                when (tagName(parser)) {
                     "id" -> id = readText(parser)
                     "title" -> title = readText(parser)
                     "summary" -> summary = readText(parser)
@@ -214,6 +215,16 @@ object FeedParser {
         if (title.isBlank() || audio.isNullOrBlank()) return null
         return ParsedFeedEpisode(stableId, title.trim(), (content.ifBlank { summary }).trim(),
             audio, duration, image, published ?: updated)
+    }
+
+    private fun tagName(parser: XmlPullParser): String =
+        parser.name.substringAfter(':').lowercase(Locale.ROOT)
+
+    private fun isAudioMediaUrl(url: String, contentType: String): Boolean {
+        if (contentType.startsWith("audio/", ignoreCase = true)) return true
+        val path = runCatching { java.net.URI(url).path.orEmpty() }.getOrDefault("")
+        return path.substringAfterLast('.', "").lowercase(Locale.ROOT) in
+            setOf("mp3", "m4a", "m4b", "aac", "ogg", "opus", "wav", "flac")
     }
 
     private fun readText(parser: XmlPullParser): String {
