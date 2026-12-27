@@ -35,7 +35,7 @@ class FeedSubscriptionRepositoryTest {
 
     @Test
     fun addFeedPersistsSubscriptionAndPlayableEpisodes() = runBlocking {
-        val repository = repositoryWith { FeedHttpResponse(200, playableFeedXml(), null, null) }
+        val repository = repositoryWith { _, _, _ -> FeedHttpResponse(200, playableFeedXml(), null, null) }
 
         val feed = repository.addFeed("https://1.1.1.1/anchor-feed.xml")
         val episodes = repository.observeEpisodes(feed.id).first()
@@ -50,7 +50,7 @@ class FeedSubscriptionRepositoryTest {
     @Test
     fun refreshFailureIsPersistedForTheUiAndCanBeRetried() = runBlocking {
         var fail = false
-        val repository = repositoryWith {
+        val repository = repositoryWith { _, _, _ ->
             if (fail) throw FeedException.HttpStatus(503)
             FeedHttpResponse(200, playableFeedXml(), "\"etag-1\"", null)
         }
@@ -68,7 +68,7 @@ class FeedSubscriptionRepositoryTest {
     @Test
     fun doesNotSaveSubscriptionWhenAllMediaUrlsAreRejected() = runBlocking {
         val xml = playableFeedXml().replace("https://8.8.8.8/episode.mp3", "https://192.168.1.20/episode.mp3")
-        val repository = repositoryWith { FeedHttpResponse(200, xml, null, null) }
+        val repository = repositoryWith { _, _, _ -> FeedHttpResponse(200, xml, null, null) }
 
         val failure = runCatching {
             repository.addFeed("https://1.1.1.1/anchor-feed.xml")
