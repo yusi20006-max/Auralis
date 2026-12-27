@@ -21,8 +21,8 @@ object FeedUrlPolicy {
     fun resolvePublic(host: String): List<InetAddress> {
         val addresses = try {
             InetAddress.getAllByName(host).toList()
-        } catch (_: Exception) {
-            throw FeedException.UnsafeDestination()
+        } catch (failure: Exception) {
+            throw FeedException.NetworkUnavailable(failure)
         }
         if (addresses.isEmpty() || addresses.any { !isPublicAddress(it) }) {
             throw FeedException.UnsafeDestination()
