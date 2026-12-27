@@ -61,7 +61,7 @@ class FeedSubscriptionRepositoryTest {
         val stored = database.feedSubscriptionDao().getById(feed.id)
 
         assertTrue(failure is FeedException.HttpStatus)
-        assertEquals("Feed server returned HTTP 503.", stored?.lastError)
+        assertEquals("سرور فید پاسخ HTTP 503 برگرداند.", stored?.lastError)
         assertEquals(1, repository.observeEpisodes(feed.id).first().size)
     }
 
