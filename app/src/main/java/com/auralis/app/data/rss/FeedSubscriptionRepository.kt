@@ -102,7 +102,14 @@ class FeedSubscriptionRepository(
 
     private fun validatedEpisodes(items: List<ParsedFeedEpisode>): List<Pair<ParsedFeedEpisode, String>> =
         items.mapNotNull { item ->
-            val audioUrl = item.audioUrl?.let(::safeMediaUrl) ?: return@mapNotNull null
+            val rawUrl = item.audioUrl ?: return@mapNotNull null
+            val audioUrl = try {
+                FeedUrlPolicy.requirePublicHttps(rawUrl)
+            } catch (failure: FeedException.NetworkUnavailable) {
+                throw failure
+            } catch (_: FeedException) {
+                return@mapNotNull null
+            }
             item to audioUrl
         }
 
