@@ -197,8 +197,8 @@ private fun decodeFeedXml(bytes: ByteArray, contentTypeCharset: java.nio.charset
         .find(prefix)?.groupValues?.getOrNull(1)
         ?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() }
     val charset = when {
-        contentTypeCharset?.name().equals("UTF-16", ignoreCase = true) &&
-            detectedCharset?.name()?.startsWith("UTF-16", ignoreCase = true) == true -> detectedCharset
+        contentTypeCharset?.name()?.equals("UTF-16", ignoreCase = true) == true &&
+            detectedCharset != null -> detectedCharset
         contentTypeCharset != null -> contentTypeCharset
         detectedCharset != null -> detectedCharset
         else -> declared ?: Charsets.UTF_8
