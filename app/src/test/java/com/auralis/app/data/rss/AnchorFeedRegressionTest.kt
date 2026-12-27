@@ -34,7 +34,7 @@ class AnchorFeedRegressionTest {
                 <item>
                   <guid isPermaLink="false">anchor-episode-2</guid>
                   <title>Second Anchor episode</title>
-                  <media:content url="https://8.8.4.4/episode-two.m4a" medium="audio"/>
+                  <media:content url="https://8.8.4.4/episode-two-audio" medium="audio"/>
                 </item>
               </channel>
             </rss>
@@ -49,7 +49,7 @@ class AnchorFeedRegressionTest {
         assertEquals("https://8.8.8.8/episode-one.mp3", feed.episodes[0].audioUrl)
         assertEquals(754_000L, feed.episodes[0].durationMs)
         assertEquals("anchor-episode-2", feed.episodes[1].remoteId)
-        assertEquals("https://8.8.4.4/episode-two.m4a", feed.episodes[1].audioUrl)
+        assertEquals("https://8.8.4.4/episode-two-audio", feed.episodes[1].audioUrl)
     }
 
     @Test
