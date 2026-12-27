@@ -165,11 +165,43 @@ class OkHttpFeedHttpClient(
 
 private fun decodeFeedXml(bytes: ByteArray, contentTypeCharset: java.nio.charset.Charset?): String {
     if (bytes.isEmpty()) return ""
-    val prefix = bytes.copyOfRange(0, minOf(bytes.size, 256)).toString(Charsets.ISO_8859_1)
+
+    val utf8Bom = bytes.size >= 3 &&
+        bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()
+    val utf16BeBom = bytes.size >= 2 &&
+        bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()
+    val utf16LeBom = bytes.size >= 2 &&
+        bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()
+    val utf16BeSignature = bytes.size >= 4 &&
+        bytes[0] == 0.toByte() && bytes[1] == 0x3C.toByte() &&
+        bytes[2] == 0.toByte() && bytes[3] == 0x3F.toByte()
+    val utf16LeSignature = bytes.size >= 4 &&
+        bytes[0] == 0x3C.toByte() && bytes[1] == 0.toByte() &&
+        bytes[2] == 0x3F.toByte() && bytes[3] == 0.toByte()
+
+    val bomLength = when {
+        utf8Bom -> 3
+        utf16BeBom || utf16LeBom -> 2
+        else -> 0
+    }
+    val detectedCharset = when {
+        utf8Bom -> Charsets.UTF_8
+        utf16BeBom || utf16BeSignature -> Charsets.UTF_16BE
+        utf16LeBom || utf16LeSignature -> Charsets.UTF_16LE
+        else -> null
+    }
+    val probeCharset = detectedCharset ?: contentTypeCharset ?: Charsets.ISO_8859_1
+    val prefixEnd = minOf(bytes.size, bomLength + 512)
+    val prefix = bytes.copyOfRange(bomLength, prefixEnd).toString(probeCharset)
     val declared = Regex("""<\?xml[^>]*encoding\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
         .find(prefix)?.groupValues?.getOrNull(1)
         ?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() }
-    val charset = contentTypeCharset ?: declared ?: Charsets.UTF_8
-    val decoded = bytes.toString(charset)
-    return decoded.removePrefix("\uFEFF")
+    val charset = when {
+        contentTypeCharset?.name()?.equals("UTF-16", ignoreCase = true) == true &&
+            detectedCharset != null -> detectedCharset
+        contentTypeCharset != null -> contentTypeCharset
+        detectedCharset != null -> detectedCharset
+        else -> declared ?: Charsets.UTF_8
+    }
+    return bytes.copyOfRange(bomLength, bytes.size).toString(charset)
 }
