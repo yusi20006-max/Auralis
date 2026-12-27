@@ -196,6 +196,12 @@ private fun decodeFeedXml(bytes: ByteArray, contentTypeCharset: java.nio.charset
     val declared = Regex("""<\?xml[^>]*encoding\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
         .find(prefix)?.groupValues?.getOrNull(1)
         ?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() }
-    val charset = contentTypeCharset ?: detectedCharset ?: declared ?: Charsets.UTF_8
+    val charset = when {
+        contentTypeCharset?.name().equals("UTF-16", ignoreCase = true) &&
+            detectedCharset?.name()?.startsWith("UTF-16", ignoreCase = true) == true -> detectedCharset
+        contentTypeCharset != null -> contentTypeCharset
+        detectedCharset != null -> detectedCharset
+        else -> declared ?: Charsets.UTF_8
+    }
     return bytes.copyOfRange(bomLength, bytes.size).toString(charset)
 }
