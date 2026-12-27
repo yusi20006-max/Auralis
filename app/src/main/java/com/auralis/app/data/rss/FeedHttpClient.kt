@@ -164,10 +164,10 @@ class OkHttpFeedHttpClient(
 private fun decodeFeedXml(bytes: ByteArray, contentTypeCharset: java.nio.charset.Charset?): String {
     if (bytes.isEmpty()) return ""
     val prefix = bytes.copyOfRange(0, minOf(bytes.size, 256)).toString(Charsets.ISO_8859_1)
-    val declared = Regex("""<\\?xml[^>]*encoding\\s*=\\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+    val declared = Regex("""<\?xml[^>]*encoding\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
         .find(prefix)?.groupValues?.getOrNull(1)
         ?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() }
     val charset = contentTypeCharset ?: declared ?: Charsets.UTF_8
     val decoded = bytes.toString(charset)
-    return decoded.removePrefix("\\uFEFF")
+    return decoded.removePrefix("\uFEFF")
 }
