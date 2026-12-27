@@ -125,9 +125,15 @@ object FeedParser {
                     "pubdate" -> published = readText(parser)
                     "enclosure", "content" -> {
                         val type = parser.getAttributeValue(null, "type").orEmpty()
+                        val medium = parser.getAttributeValue(null, "medium").orEmpty()
                         val href = parser.getAttributeValue(null, "url")
                             ?: parser.getAttributeValue(null, "href")
-                        if (href != null && (tagName(parser) == "enclosure" || isAudioMediaUrl(href, type))) audio = href
+                        if (href != null && (
+                                tagName(parser) == "enclosure" ||
+                                    medium.equals("audio", ignoreCase = true) ||
+                                    isAudioMediaUrl(href, type)
+                            )
+                        ) audio = href
                         skipElement(parser)
                     }
                     "duration" -> duration = parseDuration(readText(parser))
