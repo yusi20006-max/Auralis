@@ -25,9 +25,11 @@ data class FeedHttpResponse(
 )
 
 sealed class FeedException(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    class InvalidUrl : FeedException("Only public HTTPS feed URLs are supported.")
-    class HttpStatus(val status: Int) : FeedException("Feed server returned HTTP $status.")
-    class TooLarge : FeedException("Feed response exceeds the 2 MiB limit.")
-    class InvalidDocument(cause: Throwable? = null) : FeedException("Feed is not valid RSS or Atom.", cause)
-    class UnsafeDestination : FeedException("Feed URL resolves to a non-public network address.")
+    class InvalidUrl : FeedException("نشانی فید باید یک آدرس HTTPS عمومی باشد.")
+    class HttpStatus(val status: Int) : FeedException("سرور فید پاسخ HTTP $status برگرداند.")
+    class TooLarge : FeedException("حجم فید دریافتی از محدودیت ۲ مگابایت بیشتر است.")
+    class InvalidDocument(cause: Throwable? = null) : FeedException("ساختار فایل دریافتی RSS یا Atom معتبر نیست.", cause)
+    class NoPlayableEpisodes : FeedException("فید دریافت شد، اما هیچ اپیزود دارای پیوند صوتی معتبر پیدا نشد.")
+    class NetworkUnavailable(cause: Throwable? = null) : FeedException("دریافت فید به‌دلیل خطای شبکه ناموفق بود. اتصال را بررسی و دوباره تلاش کنید.", cause)
+    class UnsafeDestination : FeedException("نشانی فید یا رسانه به مقصد شبکه‌ای غیرعمومی اشاره می‌کند.")
 }

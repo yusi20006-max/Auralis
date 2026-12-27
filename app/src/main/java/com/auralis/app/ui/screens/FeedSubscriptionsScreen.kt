@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -409,7 +410,11 @@ private fun FeedCard(
 ) {
     val episodes by repository.observeEpisodes(feed.id).collectAsState(initial = emptyList())
     var status by remember(feed.id) { mutableStateOf<String?>(feed.lastError) }
+    var refreshing by remember(feed.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(feed.lastError) {
+        if (!feed.lastError.isNullOrBlank()) status = feed.lastError
+    }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -429,12 +434,16 @@ private fun FeedCard(
             if (feed.description.isNotBlank()) AuralisText(feed.description)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = {
-                    scope.launch {
+                    if (!refreshing) scope.launch {
+                        refreshing = true
                         status = "در حال به‌روزرسانی…"
                         status = runCatching { repository.refresh(feed.id); "به‌روز شد." }
                             .getOrElse { it.message ?: "به‌روزرسانی ناموفق بود." }
+                        refreshing = false
                     }
-                }) { AuralisText("به‌روزرسانی") }
+                }, enabled = !refreshing) {
+                    AuralisText(if (refreshing) "در حال بررسی…" else if (!feed.lastError.isNullOrBlank()) "تلاش مجدد" else "به‌روزرسانی")
+                }
                 TextButton(onClick = {
                     scope.launch {
                         repository.removeSubscription(feed.id)

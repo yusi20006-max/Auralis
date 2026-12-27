@@ -1,5 +1,6 @@
 package com.auralis.app.data.rss
 
+import java.io.IOException
 import java.net.InetAddress
 import java.net.URI
 import java.net.UnknownHostException
@@ -20,8 +21,8 @@ object FeedUrlPolicy {
     fun resolvePublic(host: String): List<InetAddress> {
         val addresses = try {
             InetAddress.getAllByName(host).toList()
-        } catch (_: Exception) {
-            throw FeedException.UnsafeDestination()
+        } catch (failure: Exception) {
+            throw FeedException.NetworkUnavailable(failure)
         }
         if (addresses.isEmpty() || addresses.any { !isPublicAddress(it) }) {
             throw FeedException.UnsafeDestination()
@@ -75,8 +76,10 @@ fun interface FeedHttpClient {
 class OkHttpFeedHttpClient(
     private val connectTimeoutMs: Long = 15_000,
     private val readTimeoutMs: Long = 30_000,
+    private val clientOverride: OkHttpClient? = null,
+    private val validateUrl: (String) -> String = FeedUrlPolicy::requirePublicHttps,
 ) : FeedHttpClient {
-    private val client = OkHttpClient.Builder()
+    private val client = clientOverride ?: OkHttpClient.Builder()
         .dns(object : Dns {
             override fun lookup(hostname: String): List<InetAddress> {
                 val addresses = InetAddress.getAllByName(hostname).toList()
@@ -94,9 +97,9 @@ class OkHttpFeedHttpClient(
         .build()
 
     override fun fetch(url: String, etag: String?, lastModified: String?): FeedHttpResponse {
-        var current = FeedUrlPolicy.requirePublicHttps(url)
+        var current = validateUrl(url)
         for (redirect in 0..MAX_REDIRECTS) {
-            current = FeedUrlPolicy.requirePublicHttps(current)
+            current = validateUrl(current)
             val builder = Request.Builder()
                 .url(current)
                 .header("Accept", "application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.1")
@@ -104,7 +107,14 @@ class OkHttpFeedHttpClient(
             if (!etag.isNullOrBlank()) builder.header("If-None-Match", etag)
             if (!lastModified.isNullOrBlank()) builder.header("If-Modified-Since", lastModified)
 
-            val response = client.newCall(builder.get().build()).execute()
+            val response = try {
+                client.newCall(builder.get().build()).execute()
+            } catch (failure: UnknownHostException) {
+                if (failure.message == "Non-public destination") throw FeedException.UnsafeDestination()
+                throw FeedException.NetworkUnavailable(failure)
+            } catch (failure: IOException) {
+                throw FeedException.NetworkUnavailable(failure)
+            }
             try {
                 val responseEtag = response.header("ETag")
                 val responseModified = response.header("Last-Modified")
@@ -114,7 +124,7 @@ class OkHttpFeedHttpClient(
                 if (response.code in REDIRECT_CODES) {
                     if (redirect == MAX_REDIRECTS) throw FeedException.HttpStatus(response.code)
                     val location = response.header("Location") ?: throw FeedException.HttpStatus(response.code)
-                    current = FeedUrlPolicy.normalize(URI(current).resolve(location).toString())
+                    current = validateUrl(URI(current).resolve(location).toString())
                     continue
                 }
                 if (!response.isSuccessful) throw FeedException.HttpStatus(response.code)
@@ -134,7 +144,7 @@ class OkHttpFeedHttpClient(
                 }
                 return FeedHttpResponse(
                     response.code,
-                    output.toByteArray().toString(Charsets.UTF_8),
+                    decodeFeedXml(output.toByteArray(), body.contentType()?.charset()),
                     responseEtag,
                     responseModified,
                 )
@@ -150,4 +160,16 @@ class OkHttpFeedHttpClient(
         private const val MAX_REDIRECTS = 5
         private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
+}
+
+
+private fun decodeFeedXml(bytes: ByteArray, contentTypeCharset: java.nio.charset.Charset?): String {
+    if (bytes.isEmpty()) return ""
+    val prefix = bytes.copyOfRange(0, minOf(bytes.size, 256)).toString(Charsets.ISO_8859_1)
+    val declared = Regex("""<\?xml[^>]*encoding\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+        .find(prefix)?.groupValues?.getOrNull(1)
+        ?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() }
+    val charset = contentTypeCharset ?: declared ?: Charsets.UTF_8
+    val decoded = bytes.toString(charset)
+    return decoded.removePrefix("\uFEFF")
 }

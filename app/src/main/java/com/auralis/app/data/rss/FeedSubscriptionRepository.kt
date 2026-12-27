@@ -40,7 +40,10 @@ class FeedSubscriptionRepository(
             return@withContext subscriptions.getById(existing.id) ?: existing
         }
         val response = http.fetch(url, null, null)
+        if (response.statusCode !in 200..299) throw FeedException.HttpStatus(response.statusCode)
         val parsed = FeedParser.parse(response.body ?: throw FeedException.InvalidDocument())
+        val playableItems = validatedEpisodes(parsed.episodes)
+        if (playableItems.isEmpty()) throw FeedException.NoPlayableEpisodes()
         val now = System.currentTimeMillis()
         val entity = FeedSubscriptionEntity(
             id = UUID.randomUUID().toString(),
@@ -55,7 +58,7 @@ class FeedSubscriptionRepository(
             createdAt = now,
         )
         subscriptions.insert(entity)
-        persistEpisodes(entity, parsed.episodes)
+        persistEpisodes(entity, playableItems)
         entity
     }
 
@@ -68,8 +71,11 @@ class FeedSubscriptionRepository(
                 subscriptions.update(updated)
                 return@withContext updated
             }
+            if (response.statusCode !in 200..299) throw FeedException.HttpStatus(response.statusCode)
             val parsed = FeedParser.parse(response.body ?: throw FeedException.InvalidDocument())
-            persistEpisodes(current, parsed.episodes)
+            val playableItems = validatedEpisodes(parsed.episodes)
+            if (playableItems.isEmpty()) throw FeedException.NoPlayableEpisodes()
+            persistEpisodes(current, playableItems)
             val updated = current.copy(
                 title = parsed.title,
                 description = parsed.description,
@@ -94,10 +100,25 @@ class FeedSubscriptionRepository(
         subscriptions.delete(feedId)
     }
 
-    private suspend fun persistEpisodes(feed: FeedSubscriptionEntity, items: List<ParsedFeedEpisode>) {
+    private fun validatedEpisodes(items: List<ParsedFeedEpisode>): List<Pair<ParsedFeedEpisode, String>> =
+        items.mapNotNull { item ->
+            val rawUrl = item.audioUrl ?: return@mapNotNull null
+            val audioUrl = try {
+                FeedUrlPolicy.requirePublicHttps(rawUrl)
+            } catch (failure: FeedException.NetworkUnavailable) {
+                throw failure
+            } catch (_: FeedException) {
+                return@mapNotNull null
+            }
+            item to audioUrl
+        }
+
+    private suspend fun persistEpisodes(
+        feed: FeedSubscriptionEntity,
+        items: List<Pair<ParsedFeedEpisode, String>>,
+    ) {
         val source = sourceId(feed.id)
-        items.forEach { item ->
-            val audioUrl = item.audioUrl?.let(::safeMediaUrl) ?: return@forEach
+        items.forEach { (item, audioUrl) ->
             val remoteId = item.remoteId?.takeIf { it.isNotBlank() } ?: audioUrl
             val existing = episodes.getBySourceAndRemoteId(source, remoteId)
             val episodeId = existing?.id ?: "rss-" + sha256(feed.id + "|" + remoteId).take(32)
