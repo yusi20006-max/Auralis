@@ -76,8 +76,10 @@ fun interface FeedHttpClient {
 class OkHttpFeedHttpClient(
     private val connectTimeoutMs: Long = 15_000,
     private val readTimeoutMs: Long = 30_000,
+    private val clientOverride: OkHttpClient? = null,
+    private val validateUrl: (String) -> String = FeedUrlPolicy::requirePublicHttps,
 ) : FeedHttpClient {
-    private val client = OkHttpClient.Builder()
+    private val client = clientOverride ?: OkHttpClient.Builder()
         .dns(object : Dns {
             override fun lookup(hostname: String): List<InetAddress> {
                 val addresses = InetAddress.getAllByName(hostname).toList()
@@ -95,9 +97,9 @@ class OkHttpFeedHttpClient(
         .build()
 
     override fun fetch(url: String, etag: String?, lastModified: String?): FeedHttpResponse {
-        var current = FeedUrlPolicy.requirePublicHttps(url)
+        var current = validateUrl(url)
         for (redirect in 0..MAX_REDIRECTS) {
-            current = FeedUrlPolicy.requirePublicHttps(current)
+            current = validateUrl(current)
             val builder = Request.Builder()
                 .url(current)
                 .header("Accept", "application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.1")
@@ -122,7 +124,7 @@ class OkHttpFeedHttpClient(
                 if (response.code in REDIRECT_CODES) {
                     if (redirect == MAX_REDIRECTS) throw FeedException.HttpStatus(response.code)
                     val location = response.header("Location") ?: throw FeedException.HttpStatus(response.code)
-                    current = FeedUrlPolicy.normalize(URI(current).resolve(location).toString())
+                    current = validateUrl(URI(current).resolve(location).toString())
                     continue
                 }
                 if (!response.isSuccessful) throw FeedException.HttpStatus(response.code)
