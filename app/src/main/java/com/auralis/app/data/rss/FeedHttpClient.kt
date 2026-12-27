@@ -1,5 +1,6 @@
 package com.auralis.app.data.rss
 
+import java.io.IOException
 import java.net.InetAddress
 import java.net.URI
 import java.net.UnknownHostException
@@ -104,7 +105,14 @@ class OkHttpFeedHttpClient(
             if (!etag.isNullOrBlank()) builder.header("If-None-Match", etag)
             if (!lastModified.isNullOrBlank()) builder.header("If-Modified-Since", lastModified)
 
-            val response = client.newCall(builder.get().build()).execute()
+            val response = try {
+                client.newCall(builder.get().build()).execute()
+            } catch (failure: UnknownHostException) {
+                if (failure.message == "Non-public destination") throw FeedException.UnsafeDestination()
+                throw FeedException.NetworkUnavailable(failure)
+            } catch (failure: IOException) {
+                throw FeedException.NetworkUnavailable(failure)
+            }
             try {
                 val responseEtag = response.header("ETag")
                 val responseModified = response.header("Last-Modified")
@@ -134,7 +142,7 @@ class OkHttpFeedHttpClient(
                 }
                 return FeedHttpResponse(
                     response.code,
-                    output.toByteArray().toString(Charsets.UTF_8),
+                    decodeFeedXml(output.toByteArray(), body.contentType()?.charset(Charsets.UTF_8)),
                     responseEtag,
                     responseModified,
                 )
@@ -150,4 +158,16 @@ class OkHttpFeedHttpClient(
         private const val MAX_REDIRECTS = 5
         private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
     }
+}
+
+
+private fun decodeFeedXml(bytes: ByteArray, contentTypeCharset: java.nio.charset.Charset?): String {
+    if (bytes.isEmpty()) return ""
+    val prefix = bytes.copyOfRange(0, minOf(bytes.size, 256)).toString(Charsets.ISO_8859_1)
+    val declared = Regex("""<\\?xml[^>]*encoding\\s*=\\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+        .find(prefix)?.groupValues?.getOrNull(1)
+        ?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() }
+    val charset = contentTypeCharset ?: declared ?: Charsets.UTF_8
+    val decoded = bytes.toString(charset)
+    return decoded.removePrefix("\\uFEFF")
 }
