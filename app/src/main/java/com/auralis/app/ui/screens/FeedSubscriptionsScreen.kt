@@ -64,6 +64,7 @@ fun FeedSubscriptionsScreen(
     val feeds by repository.observeSubscriptions().collectAsState(initial = emptyList())
     var url by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    var addFeedMessage by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var selectedFeedIds by remember { mutableStateOf(emptySet<String>()) }
     val autoPreferences = remember(context) { AutoDownloadPreferences(context) }
@@ -198,23 +199,29 @@ fun FeedSubscriptionsScreen(
             )
             Button(
                 onClick = {
-                    busy = true
-                    message = null
-                    scope.launch {
-                        try {
-                            repository.addFeed(url)
-                            url = ""
-                            message = "اشتراک با موفقیت اضافه شد."
-                        } catch (failure: Exception) {
-                            message = failure.message ?: "افزودن اشتراک ناموفق بود."
-                        } finally {
-                            busy = false
+                    val submittedUrl = url.trim()
+                    if (submittedUrl.isNotEmpty() && !busy) {
+                        busy = true
+                        addFeedMessage = "در حال بررسی و دریافت فید…"
+                        scope.launch {
+                            try {
+                                repository.addFeed(submittedUrl)
+                                url = ""
+                                addFeedMessage = "اشتراک با موفقیت اضافه شد."
+                            } catch (failure: Exception) {
+                                addFeedMessage = failure.message ?: "افزودن اشتراک ناموفق بود."
+                            } finally {
+                                busy = false
+                            }
                         }
                     }
                 },
                 enabled = !busy && url.isNotBlank(),
                 modifier = Modifier.padding(top = 8.dp),
             ) { AuralisText(if (busy) "در حال بررسی…" else "افزودن اشتراک") }
+            addFeedMessage?.let { status ->
+                AuralisText(status, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            }
         }
         item {
             Card(Modifier.fillMaxWidth().featureTourTarget("subscriptions_opml")) {
@@ -364,7 +371,6 @@ fun FeedSubscriptionsScreen(
                 )
             }
         }
-        if (message != null) item { AuralisText(message.orEmpty()) }
     }
 }
 
