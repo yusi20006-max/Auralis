@@ -144,7 +144,7 @@ class OkHttpFeedHttpClient(
                 }
                 return FeedHttpResponse(
                     response.code,
-                    decodeFeedXml(output.toByteArray(), body.contentType()?.charset(Charsets.UTF_8)),
+                    decodeFeedXml(output.toByteArray(), body.contentType()?.charset()),
                     responseEtag,
                     responseModified,
                 )
