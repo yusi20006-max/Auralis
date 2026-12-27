@@ -165,7 +165,8 @@ object FeedParser {
             }
             event = parser.next()
         }
-        if (title.isBlank() || episodes.isEmpty()) throw FeedException.InvalidDocument()
+        if (title.isBlank()) throw FeedException.InvalidDocument()
+        if (episodes.isEmpty()) throw FeedException.NoPlayableEpisodes()
         return ParsedFeed(title.trim(), description.trim(), image, episodes.distinctBy { it.remoteId ?: it.audioUrl })
     }
 
