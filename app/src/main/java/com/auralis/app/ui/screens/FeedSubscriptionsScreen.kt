@@ -2,7 +2,6 @@ package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
 import com.auralis.app.ui.components.featureTourTarget
-import com.auralis.app.ui.components.featureTourTarget
 
 import android.content.Context
 import android.net.Uri
@@ -264,6 +263,9 @@ fun FeedSubscriptionsScreen(
                     }
                 }
             }
+        }
+        message?.let { status ->
+            item { AuralisText(status, modifier = Modifier.fillMaxWidth()) }
         }
         if (importPreview != null) {
             item {
