@@ -77,4 +77,11 @@ class FeedUrlPolicyTest {
             )
         }
     }
+
+    @Test
+    fun acceptsMegaphoneNasaFeedUrlShape() {
+        val url = "https://feeds.megaphone.fm/NATIONALAERONAUTICSANDSPACEADMINISTRATION1776343825"
+
+        assertEquals(url, FeedUrlPolicy.normalize(url))
+    }
 }
