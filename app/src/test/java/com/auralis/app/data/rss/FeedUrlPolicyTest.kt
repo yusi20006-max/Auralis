@@ -84,4 +84,15 @@ class FeedUrlPolicyTest {
 
         assertEquals(url, FeedUrlPolicy.normalize(url))
     }
+
+    @Test
+    fun rejectsIpv4MappedPrivateAndNonGlobalIpv6Addresses() {
+        val mappedLoopback = java.net.InetAddress.getByName("::ffff:127.0.0.1")
+        val nonGlobalIpv6 = java.net.InetAddress.getByName("4000::1")
+        val publicIpv6 = java.net.InetAddress.getByName("2001:4860:4860::8888")
+
+        assertTrue(!FeedUrlPolicy.isPublicAddress(mappedLoopback))
+        assertTrue(!FeedUrlPolicy.isPublicAddress(nonGlobalIpv6))
+        assertTrue(FeedUrlPolicy.isPublicAddress(publicIpv6))
+    }
 }
