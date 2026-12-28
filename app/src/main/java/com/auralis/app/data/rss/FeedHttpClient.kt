@@ -24,10 +24,18 @@ object FeedUrlPolicy {
         } catch (failure: Exception) {
             throw FeedException.NetworkUnavailable(failure)
         }
-        if (addresses.isEmpty() || addresses.any { !isPublicAddress(it) }) {
-            throw FeedException.UnsafeDestination()
-        }
-        return addresses
+        return filterPublicAddresses(addresses)
+    }
+
+    /**
+     * DNS answers may contain both routable and non-routable records.
+     * Never connect to a non-public record, but do not reject a host when
+     * at least one independently validated public address is available.
+     */
+    fun filterPublicAddresses(addresses: List<InetAddress>): List<InetAddress> {
+        val publicAddresses = addresses.filter(::isPublicAddress).distinct()
+        if (publicAddresses.isEmpty()) throw FeedException.UnsafeDestination()
+        return publicAddresses
     }
 
     fun requirePublicHttps(raw: String): String {
@@ -52,14 +60,23 @@ object FeedUrlPolicy {
             if (a == 100 && second in 64..127) return false
             if (a == 169 && second == 254) return false
             if (a == 172 && second in 16..31) return false
-            if (a == 192 && (second == 168 || second == 0 && third in setOf(0, 2))) return false
+            if (a == 192 && (second == 168 || second == 0 && third in setOf(0, 2) || second == 88 && third == 99)) return false
             if (a == 198 && (second in 18..19 || second == 51 && third == 100)) return false
             if (a == 203 && second == 0 && third == 113) return false
         } else if (b.size == 16) {
+            val isIpv4Mapped = b.take(10).all { it == 0 } && b[10] == 0xff && b[11] == 0xff
+            if (isIpv4Mapped) {
+                val mappedIpv4 = InetAddress.getByAddress(
+                    b.drop(12).map { it.toByte() }.toByteArray(),
+                )
+                return isPublicAddress(mappedIpv4)
+            }
             if ((b[0] and 0xfe) == 0xfc) return false
             if (b[0] == 0xfe && (b[1] and 0xc0) == 0x80) return false
             if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0x0d && b[3] == 0xb8) return false
-            if (b.all { it == 0 }) return false
+            if (b[0] == 0x20 && b[1] == 0x01 && b[2] == 0 && (b[3] and 0x80) == 0) return false
+            if (b[0] == 0x20 && b[1] == 0x02) return false
+            if ((b[0] and 0xe0) != 0x20 || b.all { it == 0 }) return false
         }
         return true
     }
@@ -83,10 +100,11 @@ class OkHttpFeedHttpClient(
         .dns(object : Dns {
             override fun lookup(hostname: String): List<InetAddress> {
                 val addresses = InetAddress.getAllByName(hostname).toList()
-                if (addresses.isEmpty() || addresses.any { !FeedUrlPolicy.isPublicAddress(it) }) {
+                return try {
+                    FeedUrlPolicy.filterPublicAddresses(addresses)
+                } catch (_: FeedException.UnsafeDestination) {
                     throw UnknownHostException("Non-public destination")
                 }
-                return addresses
             }
         })
         .connectTimeout(connectTimeoutMs, TimeUnit.MILLISECONDS)
