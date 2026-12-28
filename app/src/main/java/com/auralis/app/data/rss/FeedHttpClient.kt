@@ -24,10 +24,18 @@ object FeedUrlPolicy {
         } catch (failure: Exception) {
             throw FeedException.NetworkUnavailable(failure)
         }
-        if (addresses.isEmpty() || addresses.any { !isPublicAddress(it) }) {
-            throw FeedException.UnsafeDestination()
-        }
-        return addresses
+        return filterPublicAddresses(addresses)
+    }
+
+    /**
+     * DNS answers may contain both routable and non-routable records.
+     * Never connect to a non-public record, but do not reject a host when
+     * at least one independently validated public address is available.
+     */
+    fun filterPublicAddresses(addresses: List<InetAddress>): List<InetAddress> {
+        val publicAddresses = addresses.filter(::isPublicAddress).distinct()
+        if (publicAddresses.isEmpty()) throw FeedException.UnsafeDestination()
+        return publicAddresses
     }
 
     fun requirePublicHttps(raw: String): String {
@@ -83,10 +91,11 @@ class OkHttpFeedHttpClient(
         .dns(object : Dns {
             override fun lookup(hostname: String): List<InetAddress> {
                 val addresses = InetAddress.getAllByName(hostname).toList()
-                if (addresses.isEmpty() || addresses.any { !FeedUrlPolicy.isPublicAddress(it) }) {
+                return try {
+                    FeedUrlPolicy.filterPublicAddresses(addresses)
+                } catch (_: FeedException.UnsafeDestination) {
                     throw UnknownHostException("Non-public destination")
                 }
-                return addresses
             }
         })
         .connectTimeout(connectTimeoutMs, TimeUnit.MILLISECONDS)
