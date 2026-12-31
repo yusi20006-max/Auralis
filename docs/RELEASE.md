@@ -12,7 +12,7 @@ This document records the current build and distribution baseline. It does **not
 | Debug applicationId | com.auralis.app.debug |
 | minSdk | 26 |
 | compileSdk / targetSdk | 36 / 36 |
-| Room schema | 6 |
+| Room schema | 14 |
 | Room runtime/compiler | 2.7.2 |
 
 Sources of truth: `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, and `app/src/main/java/com/auralis/app/data/db/AuralisDatabase.kt`.
@@ -103,3 +103,12 @@ Store listing copy, screenshots, icon presentation, support/contact route and an
 ## Distribution boundary
 
 Building and validating artifacts does not authorize uploading or publishing them. No Cafe Bazaar upload, listing submission, public release, paid hosting or public distribution is performed by this document.
+
+
+## 0.5.0 device candidate (in preparation — Issue #225)
+
+- PR #226 prepares `versionName 0.5.0` / `versionCode 6` on branch `release/0.5.0-device-candidate`. It is a device-test candidate only: it does not create a GitHub Release and does not authorize Cafe Bazaar upload or publication.
+- The candidate branch must be refreshed onto the final `main` and pass CI on its exact head SHA before merge.
+- Room schema on `main` is version 14; committed exported schemas stop at `4.json` and exports for 5–14 still need to be generated and reviewed.
+- Physical acceptance on the owner's Redmi Note 12 (clean install, upgrade from v0.4.0, playback/download/RSS/backup matrix in Issue #225) is owner-run: **NOT RUN**. CI results never substitute for device acceptance.
+- AI-generation declarations in the Catalog still require owner confirmation before store metadata finalization.
