@@ -1,5 +1,12 @@
 # Auralis — Architecture
 
+## Current architecture verification — 2026-12-31
+
+- Current `main` baseline: `c2e01e554c624135fe2993f6fdac2c531f7eae9a`, versionName `0.5.0`, versionCode `6`, Room schema `14`.
+- PRs #226 and #237–#241 are merged; post-merge Android CI [Run #52897808791](https://github.com/yusi20006-max/Auralis/actions/runs/52897808791) completed **SUCCESS** on that exact SHA.
+- CI success is not physical acceptance: Redmi Note 12 4G acceptance, DHU/vehicle validation and store release remain **NOT RUN / NOT VERIFIED / NOT AUTHORIZED** (Issues #225, #38, #44). Committed Room schema exports stop at `4.json`; exports 5–14 are tracked in Issue #243.
+- No production provider, paid hosting or deployment is selected or authorized (Issues #14, #24).
+
 ## Current architecture verification — 2026-12-12
 
 - Current verified `main` baseline: `2618b665bb61f2631c44e13c829b8b8438452f05` (PR #101; documentation-only).
@@ -21,7 +28,7 @@ Auralis is an offline-first Android audio player. Local media and the local libr
 - Room for persistent episode/library metadata.
 - Repository boundaries isolate UI/state from Catalog and download operations.
 
-The current Android Gradle configuration sets namespace and application ID to **com.auralis.app**, minSdk 26, compileSdk 36, targetSdk 36, Java/Kotlin JVM target 17, versionName **0.4.0**, and versionCode **5**. Room runtime/compiler are **2.7.2**.
+The current Android Gradle configuration sets namespace and application ID to **com.auralis.app**, minSdk 26, compileSdk 36, targetSdk 36, Java/Kotlin JVM target 17, versionName **0.5.0**, and versionCode **6**. Room runtime/compiler are **2.7.2**.
 
 ## Episode identity
 
@@ -38,7 +45,7 @@ Room has a unique index on (sourceId, remoteId). Upsert behavior must not replac
 
 - Current Room database version: **14** (verified in `AuralisDatabase.kt`, 2026-12-31).
 - Migrations 1→2 through 13→14 are implemented and registered in `AuralisDatabase`.
-- Committed exported schemas currently stop at `app/schemas/com.auralis.app.data.db.AuralisDatabase/4.json`; exports for versions 5–14 are not yet committed and must be generated and reviewed before the 0.5.0 release gate closes (Issue #225).
+- Committed exported schemas currently stop at `app/schemas/com.auralis.app.data.db.AuralisDatabase/4.json`; exports for versions 5–14 are not yet committed and must be generated and reviewed before the 0.5.0 release gate closes (Issues #225, #243).
 - Migration 1→2 adds nullable sourceId and the unique composite index.
 - Migration 2→3 adds non-null isInLibrary with default 1, preserving prior Library visibility of existing rows.
 - Migration 3→4 creates persistent download_tasks records and indexes, then backfills only source-aware remote downloads with valid local and remote media locations.
