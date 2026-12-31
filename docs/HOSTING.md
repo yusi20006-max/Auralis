@@ -44,6 +44,7 @@ Optional at-rest encryption is a separate product/security decision and is not i
 ## References
 
 - [Catalog API v1 and infrastructure decision](CATALOG-API-DECISION.md)
+- [Hosted Catalog decision preparation](HOSTED-CATALOG-DECISION-PREP.md) — measurement template, backup/RPO/RTO worksheet and production-origin validation checklist (NOT RUN); no provider selected
 - [Local publishing workflow](PUBLISHING-WORKFLOW.md)
 - [Architecture](ARCHITECTURE.md)
 - [MVP test plan](MVP-TEST-PLAN.md)
