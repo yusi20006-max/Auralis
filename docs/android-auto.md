@@ -38,6 +38,12 @@ Play resolves `localUri` first, then `audioUrl`. Metadata includes title, artist
 
 Browse/play does **not** create Library membership (architecture #24).
 
+### Browse freshness and metadata
+
+- The service observes the episode table and calls `notifyChildrenChanged` for the Library, Downloads and Recent folders when their visible content changes, so connected controllers refresh instead of showing stale lists.
+- Episode metadata includes title, artist/album/subtitle (`podcastName`), description when present, duration, `MEDIA_TYPE_PODCAST_EPISODE`, and filtered artwork. The same metadata is used for browse, search and now-playing items.
+- Physical Android Auto / DHU validation of freshness and metadata rendering is owner-run: **NOT RUN**.
+
 ## Library search (Android Auto browse search)
 
 - `MediaLibrarySession.Callback.onSearch` / `onGetSearchResult` search playable Library members and downloaded copies by title, podcast name and description, with the same visibility boundary as voice search: a removed Library member without a downloaded copy never surfaces.

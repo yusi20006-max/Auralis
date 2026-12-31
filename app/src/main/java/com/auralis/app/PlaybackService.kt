@@ -4,6 +4,7 @@ import android.content.Context
 
 import com.auralis.app.ui.format.UiTextTranslator
 
+import com.auralis.app.playback.BrowseTreeState
 import com.auralis.app.playback.LibrarySearchQuery
 import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
 import com.auralis.app.playback.PlaybackAccessPolicy
@@ -52,6 +53,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.ConcurrentHashMap
@@ -663,11 +666,35 @@ class PlaybackService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, sessionPlayer, libraryCallback)
             .setSessionActivity(sessionActivity)
             .build()
+        observeBrowseTreeFreshness()
         sleepTimerController.restore(SleepTimerStateStore.read(this))
         restorePersistedQueueOnServiceStart(player)
         refreshCurrentEpisodeForSleepTimer(player)
         mainHandler.postDelayed(positionCheckpoint, POSITION_CHECKPOINT_TICK_MS)
         PlaybackWidgetProvider.requestUpdate(this)
+    }
+
+    /**
+     * Keeps connected browse controllers (Android Auto, system UI) fresh:
+     * when the visible Library/Downloads/Recent content changes, notify the
+     * session so controllers re-fetch children instead of showing stale lists.
+     */
+    private fun observeBrowseTreeFreshness() {
+        serviceScope.launch {
+            var previous: BrowseTreeState? = null
+            dao.observeAll()
+                .map { BrowseTreeState.from(it) }
+                .distinctUntilChanged { old, new -> old.signature == new.signature }
+                .collect { state ->
+                    val session = mediaLibrarySession
+                    if (session != null && previous != null) {
+                        session.notifyChildrenChanged(LIBRARY_FOLDER_ID, state.libraryCount, null)
+                        session.notifyChildrenChanged(DOWNLOADS_FOLDER_ID, state.downloadsCount, null)
+                        session.notifyChildrenChanged(RECENT_FOLDER_ID, state.recentCount, null)
+                    }
+                    previous = state
+                }
+        }
     }
 
     private fun currentEpisodeId(player: Player): String? =
@@ -1121,45 +1148,36 @@ class PlaybackService : MediaLibraryService() {
             return LibraryResult.ofItemList(ImmutableList.copyOf(pageItems), params)
         }
 
-        private fun EpisodeEntity.toBrowsableMediaItem(packageName: String): MediaItem {
-            val metadata = MediaMetadata.Builder()
+        private fun EpisodeEntity.episodeMetadata(packageName: String): MediaMetadata =
+            MediaMetadata.Builder()
                 .setTitle(title)
                 .setArtist(podcastName)
+                .setAlbumTitle(podcastName)
+                .setSubtitle(podcastName)
+                .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
                 .setExtras(Bundle().apply { podcastId?.let { putString(EXTRA_PODCAST_ID, it) } })
                 .setIsBrowsable(false)
                 .setIsPlayable(true)
                 .apply {
+                    if (description.isNotBlank()) setDescription(description)
                     if (durationMs > 0L) setDurationMs(durationMs)
                     artworkUri?.let(Uri::parse)
                         ?.takeIf { AndroidAutoArtwork.isShareable(it, packageName) }
                         ?.let { setArtworkUri(it) }
                 }
                 .build()
-            return MediaItem.Builder()
-                .setMediaId(PlaybackAccessPolicy.encodeEpisodeMediaId(id))
-                .setMediaMetadata(metadata)
-                .build()
-        }
 
-        private fun EpisodeEntity.toPlayableMediaItem(playUri: Uri, packageName: String): MediaItem {
-            val metadata = MediaMetadata.Builder()
-                .setTitle(title)
-                .setArtist(podcastName)
-                .setExtras(Bundle().apply { podcastId?.let { putString(EXTRA_PODCAST_ID, it) } })
-                .setIsBrowsable(false)
-                .setIsPlayable(true)
-                .apply {
-                    if (durationMs > 0L) setDurationMs(durationMs)
-                    artworkUri?.let(Uri::parse)
-                        ?.takeIf { AndroidAutoArtwork.isShareable(it, packageName) }
-                        ?.let { setArtworkUri(it) }
-                }
+        private fun EpisodeEntity.toBrowsableMediaItem(packageName: String): MediaItem =
+            MediaItem.Builder()
+                .setMediaId(PlaybackAccessPolicy.encodeEpisodeMediaId(id))
+                .setMediaMetadata(episodeMetadata(packageName))
                 .build()
-            return MediaItem.Builder()
+
+        private fun EpisodeEntity.toPlayableMediaItem(playUri: Uri, packageName: String): MediaItem =
+            MediaItem.Builder()
                 .setMediaId(PlaybackAccessPolicy.encodeEpisodeMediaId(id))
                 .setUri(playUri)
-                .setMediaMetadata(metadata)
+                .setMediaMetadata(episodeMetadata(packageName))
                 .build()
-        }
     }
 }
