@@ -1,10 +1,11 @@
-## Current status — 2026-12-31: 0.5.0 release gate (Issue #225)
+## Current status — 2026-12-31: 0.5.0 merged baseline (Issue #242 reconciliation)
 
-- Current `main`: `a3e1333bb53febd17af7844b083e937d01a5838e` (2026-12-28).
-- App metadata: `com.auralis.app`, versionName `0.4.0`, versionCode `5`, minSdk `26`, compileSdk/targetSdk `36/36`, Room schema `14` (migrations 1→2 … 13→14; committed schema exports stop at `4.json`).
-- Open PR #226 prepares the 0.5.0 device candidate (`versionName 0.5.0`, `versionCode 6`); it is behind `main` and must be refreshed and pass CI on its exact head before merge. No GitHub Release, Cafe Bazaar upload, or publication is authorized by that PR.
-- Open issues: #225 (0.5.0 release gate), #38/#44 (Android Auto), #24 (online catalog architecture), #17 (roadmap tracker), #14 (hosted catalog, post-0.5.0).
-- Physical device acceptance remains owner-run and **NOT RUN** for the 0.5.0 candidate. Production hosting/provider, paid infrastructure, and store publication remain **DEFERRED / NOT AUTHORIZED** without separate owner approval.
+- Current `main`: `c2e01e554c624135fe2993f6fdac2c531f7eae9a` (2026-12-31).
+- App metadata: `com.auralis.app`, versionName `0.5.0`, versionCode `6`, minSdk `26`, compileSdk/targetSdk `36/36`, Room schema `14` (migrations 1→2 … 13→14; committed schema exports stop at `4.json`, exports 5–14 tracked in Issue #243).
+- PRs #226 and #237–#241 are **merged** into `main` (merge commits `c2e01e5`, `50d04cc`, `d751b17`, `3b585d4`, `7d75b65`, `411c097`); no open PR remains for this set.
+- Post-merge Android CI [Run #52897808791](https://github.com/yusi20006-max/Auralis/actions/runs/52897808791) completed **SUCCESS** on the exact `main` SHA above. CI success is build/test evidence only; it is not physical acceptance or store readiness.
+- Open issues: #243 (Room schema exports 5–14), #242 (this documentation reconciliation), #225 (0.5.0 release gate), #44/#38 (Android Auto), #24 (online catalog architecture), #17 (roadmap tracker), #14 (hosted catalog, post-0.5.0).
+- Physical acceptance of 0.5.0 on the owner's Redmi Note 12 4G, DHU/vehicle validation, final AI-content label confirmation, Cafe Bazaar upload and public release remain owner-run / owner-decided: **NOT RUN / NOT VERIFIED / NOT AUTHORIZED**. Production hosting/provider and paid infrastructure remain **DEFERRED / NOT AUTHORIZED** without separate owner approval. No GitHub Release or tag has been created for 0.5.0.
 
 ---
 

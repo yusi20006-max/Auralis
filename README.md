@@ -4,7 +4,10 @@
 
 ## Current application baseline
 
-- App version: **0.4.0** (versionCode **5**)
+- App version: **0.5.0** (versionCode **6**)
+- Current `main`: `c2e01e554c624135fe2993f6fdac2c531f7eae9a` (2026-12-31); post-merge Android CI [Run #52897808791](https://github.com/yusi20006-max/Auralis/actions/runs/52897808791) **SUCCESS** on that exact SHA
+- PRs #226 and #237–#241 are merged; open issues are #243, #242, #225, #44, #38, #24, #17 and #14
+- Physical acceptance on the owner's Redmi Note 12 4G, DHU/vehicle validation, Cafe Bazaar upload and public release are **NOT RUN / NOT VERIFIED / NOT AUTHORIZED**; CI success does not substitute for them
 - Application ID: `com.auralis.app`
 - Debug application ID: `com.auralis.app.debug`
 - Minimum Android: API 26; compile/target SDK: 36/36

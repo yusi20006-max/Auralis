@@ -1,13 +1,20 @@
-# Auralis 0.4.0 — Cafe Bazaar release candidate
+# Auralis 0.5.0 — release candidate baseline
 
 This document records the current build and distribution baseline. It does **not** announce a public release or confirm acceptance by Cafe Bazaar.
+
+## Current baseline — 2026-12-31
+
+- Current `main`: `c2e01e554c624135fe2993f6fdac2c531f7eae9a`; versionName `0.5.0`, versionCode `6`, Room schema `14`.
+- PRs #226 and #237–#241 are merged into `main`; post-merge Android CI [Run #52897808791](https://github.com/yusi20006-max/Auralis/actions/runs/52897808791) completed **SUCCESS** on that exact SHA.
+- CI success is build/test evidence only. Physical acceptance on the owner's Redmi Note 12 4G, DHU/vehicle validation, final AI-content label confirmation, Cafe Bazaar upload and public release remain **NOT RUN / NOT VERIFIED / NOT AUTHORIZED** and require owner action/approval (Issue #225). No GitHub Release or tag exists for 0.5.0.
+- The artifact evidence and checklist below that reference 0.4.0 / Run #1031 are historical records of the previous candidate and are preserved as history, not current-status claims.
 
 ## Build metadata
 
 | Field | Value |
 |---|---|
-| versionName | 0.4.0 |
-| versionCode | 5 |
+| versionName | 0.5.0 |
+| versionCode | 6 |
 | applicationId | com.auralis.app |
 | Debug applicationId | com.auralis.app.debug |
 | minSdk | 26 |
@@ -105,10 +112,9 @@ Store listing copy, screenshots, icon presentation, support/contact route and an
 Building and validating artifacts does not authorize uploading or publishing them. No Cafe Bazaar upload, listing submission, public release, paid hosting or public distribution is performed by this document.
 
 
-## 0.5.0 device candidate (in preparation — Issue #225)
+## 0.5.0 device candidate (merged — Issue #225)
 
-- PR #226 prepares `versionName 0.5.0` / `versionCode 6` on branch `release/0.5.0-device-candidate`. It is a device-test candidate only: it does not create a GitHub Release and does not authorize Cafe Bazaar upload or publication.
-- The candidate branch must be refreshed onto the final `main` and pass CI on its exact head SHA before merge.
-- Room schema on `main` is version 14; committed exported schemas stop at `4.json` and exports for 5–14 still need to be generated and reviewed.
+- PR #226 (`versionName 0.5.0` / `versionCode 6`) was refreshed onto final `main`, passed CI on its exact head and merged as `c2e01e5`. It remains a device-test candidate only: no GitHub Release was created and Cafe Bazaar upload or publication is not authorized.
+- Room schema on `main` is version 14; committed exported schemas stop at `4.json` and exports for 5–14 still need to be generated and reviewed (Issue #243).
 - Physical acceptance on the owner's Redmi Note 12 (clean install, upgrade from v0.4.0, playback/download/RSS/backup matrix in Issue #225) is owner-run: **NOT RUN**. CI results never substitute for device acceptance.
 - AI-generation declarations in the Catalog still require owner confirmation before store metadata finalization.
