@@ -2,7 +2,7 @@
 
 **Issue:** [#44](https://github.com/yusi20006-max/Auralis/issues/44)  
 **Scope:** Android Auto media category only. This document does not claim Android Automotive OS (AAOS) support.  
-**Audit date:** 2026-12-11  
+**Audit date:** 2026-12-11; refreshed 2026-12-31  
 **Audited baseline:** `feature/combined-download-external-test` at `548e008ab364ebf88805522c27546bf3428afee1` (derived from `main` at `a1f113ebe8a19190fce708dcfab20690fb1f19c7`)
 
 ## Decision
@@ -21,6 +21,9 @@ No Android Auto-compatible artifact has been uploaded to a Play testing or produ
 | Google Play target API level | `app/build.gradle.kts` sets `targetSdk = 36`; Google's requirement for new apps and updates from 2026-08-31 is API 36 or higher | **PASS — code (recheck before submission)** |
 | Standard media architecture | `PlaybackService` extends Media3 `MediaLibraryService` and exposes `MediaLibrarySession` | **PASS — code** |
 | Browse and playback path | Root, Library, Downloads and Recently Played are exposed through MediaLibrary callbacks; episode resolution prefers local URI before remote audio URL | **PASS — code** |
+| Library search | `onSearch`/`onGetSearchResult` search playable Library members and downloaded copies with Persian query normalization; removed members without a downloaded copy never surface | **PASS — code + unit tests; DHU validation NOT RUN** |
+| Browse freshness | Episode-table changes trigger `notifyChildrenChanged` for Library/Downloads/Recent so controllers refresh stale lists | **PASS — code + unit tests; DHU validation NOT RUN** |
+| Episode metadata | Title, artist/album/subtitle, description, duration, podcast-episode media type and filtered artwork on browse/search/now-playing items | **PASS — code; visual DHU review pending** |
 | Artwork access boundary | Private artwork uses the app FileProvider authority; controller receives temporary read grant. PR #48 corrected app-package validation and added a regression test | **PASS — code + unit test** |
 | Playback resumption | PR #50 implements Media3 `onPlaybackResumption`, restoring the current playable item or falling back to playable recents / Library while preserving position | **PARTIAL — code + DAO tests; physical relaunch/resume still needs DHU validation** |
 | No custom car UI | Auralis uses the standard Android Auto media surface, not a custom Car App Library template UI | **PASS — architecture** |
