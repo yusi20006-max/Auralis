@@ -38,6 +38,13 @@ Play resolves `localUri` first, then `audioUrl`. Metadata includes title, artist
 
 Browse/play does **not** create Library membership (architecture #24).
 
+## Library search (Android Auto browse search)
+
+- `MediaLibrarySession.Callback.onSearch` / `onGetSearchResult` search playable Library members and downloaded copies by title, podcast name and description, with the same visibility boundary as voice search: a removed Library member without a downloaded copy never surfaces.
+- Queries are normalized before matching (ZWNJ, Arabic/Persian yeh/kaf and heh variants folded; LIKE wildcards escaped) via `LibrarySearchQuery`, and stored text is folded identically in `EpisodeDao.searchForPlayback`.
+- Results are paged like browse children and carry the same filtered artwork metadata; search never creates Library membership.
+- Physical Android Auto / DHU validation of browse search is owner-run: **NOT RUN**.
+
 ## Voice actions (Gemini / Google Assistant)
 
 - Media3 voice-search requests carry their query in `MediaItem.requestMetadata.searchQuery`.

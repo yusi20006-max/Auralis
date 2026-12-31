@@ -4,6 +4,7 @@ import android.content.Context
 
 import com.auralis.app.ui.format.UiTextTranslator
 
+import com.auralis.app.playback.LibrarySearchQuery
 import com.auralis.app.playback.NetworkPlaybackRecoveryPolicy
 import com.auralis.app.playback.PlaybackAccessPolicy
 import com.auralis.app.playback.PlaybackPositionJournal
@@ -399,6 +400,51 @@ class PlaybackService : MediaLibraryService() {
                             LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
                         }
                     }
+                }
+            }
+        }
+
+        override fun onSearch(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<Void>> {
+            return suspendFuture {
+                val normalized = LibrarySearchQuery.forDao(query)
+                val count = if (normalized.isBlank()) {
+                    0
+                } else {
+                    dao.searchForPlayback(normalized).count { episode ->
+                        PlaybackAccessPolicy.isEpisodeBrowsable(
+                            isInLibrary = episode.isInLibrary,
+                            localUri = episode.localUri?.let(Uri::parse),
+                            audioUrl = episode.audioUrl?.let(Uri::parse),
+                        )
+                    }
+                }
+                session.notifySearchResultChanged(browser, query, count, params)
+                LibraryResult.ofVoid(params)
+            }
+        }
+
+        override fun onGetSearchResult(
+            session: MediaLibrarySession,
+            browser: MediaSession.ControllerInfo,
+            query: String,
+            page: Int,
+            pageSize: Int,
+            params: LibraryParams?,
+        ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+            return suspendFuture {
+                val normalized = LibrarySearchQuery.forDao(query)
+                val episodes = if (normalized.isBlank()) {
+                    emptyList()
+                } else {
+                    dao.searchForPlayback(normalized)
+                }
+                pagedEpisodeResult(browser, packageName, episodes, page, pageSize, params) { items ->
+                    grantArtworkAccess(browser, items)
                 }
             }
         }
@@ -918,7 +964,7 @@ class PlaybackService : MediaLibraryService() {
             return listOf(episode.toPlayableMediaItem(playUri, packageName)) to positionMs
         }
 
-        val episode = dao.searchForPlayback(normalizedQuery).firstOrNull()
+        val episode = dao.searchForPlayback(LibrarySearchQuery.forDao(normalizedQuery)).firstOrNull()
             ?: return emptyList<MediaItem>() to null
         val playUri = episode.playbackUriOrNull()
             ?.takeIf { PlaybackAccessPolicy.isAllowedPlaybackUri(it) }
