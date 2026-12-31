@@ -21,7 +21,7 @@ Auralis is an offline-first Android audio player. Local media and the local libr
 - Room for persistent episode/library metadata.
 - Repository boundaries isolate UI/state from Catalog and download operations.
 
-The current Android Gradle configuration sets namespace and application ID to **com.auralis.app**, minSdk 26, compileSdk 36, targetSdk 36, Java/Kotlin JVM target 17, versionName **0.2.2**, and versionCode **4**. Room runtime/compiler are **2.7.2**.
+The current Android Gradle configuration sets namespace and application ID to **com.auralis.app**, minSdk 26, compileSdk 36, targetSdk 36, Java/Kotlin JVM target 17, versionName **0.4.0**, and versionCode **5**. Room runtime/compiler are **2.7.2**.
 
 ## Episode identity
 
@@ -36,8 +36,9 @@ Room has a unique index on (sourceId, remoteId). Upsert behavior must not replac
 
 ## Room persistence and migrations
 
-- Current Room database version: **4**.
-- Exported schema: app/schemas/com.auralis.app.data.db.AuralisDatabase/4.json.
+- Current Room database version: **14** (verified in `AuralisDatabase.kt`, 2026-12-31).
+- Migrations 1→2 through 13→14 are implemented and registered in `AuralisDatabase`.
+- Committed exported schemas currently stop at `app/schemas/com.auralis.app.data.db.AuralisDatabase/4.json`; exports for versions 5–14 are not yet committed and must be generated and reviewed before the 0.5.0 release gate closes (Issue #225).
 - Migration 1→2 adds nullable sourceId and the unique composite index.
 - Migration 2→3 adds non-null isInLibrary with default 1, preserving prior Library visibility of existing rows.
 - Migration 3→4 creates persistent download_tasks records and indexes, then backfills only source-aware remote downloads with valid local and remote media locations.

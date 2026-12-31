@@ -2,7 +2,6 @@ package com.auralis.app.ui.screens
 
 import com.auralis.app.ui.components.AuralisText
 import com.auralis.app.ui.components.featureTourTarget
-import com.auralis.app.ui.components.featureTourTarget
 
 import android.content.Context
 import android.net.Uri
@@ -25,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +63,7 @@ fun FeedSubscriptionsScreen(
     val feeds by repository.observeSubscriptions().collectAsState(initial = emptyList())
     var url by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    var addFeedMessage by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var selectedFeedIds by remember { mutableStateOf(emptySet<String>()) }
     val autoPreferences = remember(context) { AutoDownloadPreferences(context) }
@@ -197,23 +198,29 @@ fun FeedSubscriptionsScreen(
             )
             Button(
                 onClick = {
-                    busy = true
-                    message = null
-                    scope.launch {
-                        try {
-                            repository.addFeed(url)
-                            url = ""
-                            message = "اشتراک با موفقیت اضافه شد."
-                        } catch (failure: Exception) {
-                            message = failure.message ?: "افزودن اشتراک ناموفق بود."
-                        } finally {
-                            busy = false
+                    val submittedUrl = url.trim()
+                    if (submittedUrl.isNotEmpty() && !busy) {
+                        busy = true
+                        addFeedMessage = "در حال بررسی و دریافت فید…"
+                        scope.launch {
+                            try {
+                                repository.addFeed(submittedUrl)
+                                url = ""
+                                addFeedMessage = "اشتراک با موفقیت اضافه شد."
+                            } catch (failure: Exception) {
+                                addFeedMessage = failure.message ?: "افزودن اشتراک ناموفق بود."
+                            } finally {
+                                busy = false
+                            }
                         }
                     }
                 },
                 enabled = !busy && url.isNotBlank(),
                 modifier = Modifier.padding(top = 8.dp),
             ) { AuralisText(if (busy) "در حال بررسی…" else "افزودن اشتراک") }
+            addFeedMessage?.let { status ->
+                AuralisText(status, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+            }
         }
         item {
             Card(Modifier.fillMaxWidth().featureTourTarget("subscriptions_opml")) {
@@ -256,6 +263,9 @@ fun FeedSubscriptionsScreen(
                     }
                 }
             }
+        }
+        message?.let { status ->
+            item { AuralisText(status, modifier = Modifier.fillMaxWidth()) }
         }
         if (importPreview != null) {
             item {
@@ -363,7 +373,6 @@ fun FeedSubscriptionsScreen(
                 )
             }
         }
-        if (message != null) item { AuralisText(message.orEmpty()) }
     }
 }
 
@@ -409,7 +418,11 @@ private fun FeedCard(
 ) {
     val episodes by repository.observeEpisodes(feed.id).collectAsState(initial = emptyList())
     var status by remember(feed.id) { mutableStateOf<String?>(feed.lastError) }
+    var refreshing by remember(feed.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(feed.lastError) {
+        if (!feed.lastError.isNullOrBlank()) status = feed.lastError
+    }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -429,12 +442,16 @@ private fun FeedCard(
             if (feed.description.isNotBlank()) AuralisText(feed.description)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = {
-                    scope.launch {
+                    if (!refreshing) scope.launch {
+                        refreshing = true
                         status = "در حال به‌روزرسانی…"
                         status = runCatching { repository.refresh(feed.id); "به‌روز شد." }
                             .getOrElse { it.message ?: "به‌روزرسانی ناموفق بود." }
+                        refreshing = false
                     }
-                }) { AuralisText("به‌روزرسانی") }
+                }, enabled = !refreshing) {
+                    AuralisText(if (refreshing) "در حال بررسی…" else if (!feed.lastError.isNullOrBlank()) "تلاش مجدد" else "به‌روزرسانی")
+                }
                 TextButton(onClick = {
                     scope.launch {
                         repository.removeSubscription(feed.id)

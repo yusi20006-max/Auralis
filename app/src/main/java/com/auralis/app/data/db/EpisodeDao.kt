@@ -76,21 +76,23 @@ interface EpisodeDao {
      * Finds playable Library members or downloaded copies for Android Auto / assistant voice
      * search. A removed Library member remains searchable only while its downloaded file exists.
      * Exact and prefix title matches are preferred, followed by recently played matches.
+     * Callers pass a query normalized and LIKE-escaped by LibrarySearchQuery; stored text is
+     * folded the same way (ZWNJ, Arabic/Persian yeh/kaf, heh variants) inside the query.
      */
     @Query(
         """
         SELECT * FROM episodes
         WHERE (
-            title LIKE '%' || :query || '%' COLLATE NOCASE
-            OR podcastName LIKE '%' || :query || '%' COLLATE NOCASE
-            OR description LIKE '%' || :query || '%' COLLATE NOCASE
+            replace(replace(replace(replace(title, char(8204), ' '), 'ي', 'ی'), 'ك', 'ک'), 'ۀ', 'ه') LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
+            OR replace(replace(replace(replace(podcastName, char(8204), ' '), 'ي', 'ی'), 'ك', 'ک'), 'ۀ', 'ه') LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
+            OR replace(replace(replace(replace(description, char(8204), ' '), 'ي', 'ی'), 'ك', 'ک'), 'ۀ', 'ه') LIKE '%' || :query || '%' ESCAPE '\' COLLATE NOCASE
         )
         AND (localUri IS NOT NULL OR audioUrl IS NOT NULL)
         AND (isInLibrary = 1 OR localUri IS NOT NULL)
         ORDER BY
             CASE
-                WHEN title = :query COLLATE NOCASE THEN 0
-                WHEN title LIKE :query || '%' COLLATE NOCASE THEN 1
+                WHEN replace(replace(replace(replace(title, char(8204), ' '), 'ي', 'ی'), 'ك', 'ک'), 'ۀ', 'ه') = :query COLLATE NOCASE THEN 0
+                WHEN replace(replace(replace(replace(title, char(8204), ' '), 'ي', 'ی'), 'ك', 'ک'), 'ۀ', 'ه') LIKE :query || '%' ESCAPE '\' COLLATE NOCASE THEN 1
                 ELSE 2
             END,
             COALESCE(lastPlayedAt, 0) DESC,

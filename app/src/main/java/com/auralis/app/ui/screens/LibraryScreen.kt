@@ -40,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
@@ -48,7 +47,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.auralis.app.data.Episode
@@ -56,7 +54,6 @@ import com.auralis.app.data.db.PlaylistEntity
 import com.auralis.app.data.db.PlaylistItemEntity
 import com.auralis.app.ui.components.AuralisEmptyState
 import com.auralis.app.ui.format.PersianDateFormatter
-import com.auralis.app.ui.format.LocalizedDateFormatter
 import com.auralis.app.ui.theme.AuralisColors
 import com.auralis.app.ui.theme.AuralisCorners
 import com.auralis.app.ui.theme.AuralisSpacing
@@ -98,275 +95,250 @@ fun LibraryScreen(
 ) {
     var pendingDelete by remember { mutableStateOf<Episode?>(null) }
     var filter by remember { mutableStateOf(LibraryFilter.All) }
+    var selectedPodcastName by remember { mutableStateOf<String?>(null) }
     var pendingPlaylistEpisode by remember { mutableStateOf<Episode?>(null) }
 
-    val downloaded = remember(episodes) {
-        episodes.filter { it.remoteId != null && it.localUri != null }
-    }
-    val localOnly = remember(episodes) {
-        episodes.filter { it.remoteId == null && it.localUri != null }
-    }
-    val restWhenAll = remember(episodes, downloaded) {
-        val dlIds = downloaded.map { it.id }.toSet()
-        episodes.filter { it.id !in dlIds }
-    }
-
+    val downloaded = remember(episodes) { episodes.filter { it.remoteId != null && it.localUri != null } }
+    val localOnly = remember(episodes) { episodes.filter { it.remoteId == null && it.localUri != null } }
     val favorites = remember(episodes, favoriteEpisodes) {
         (favoriteEpisodes + episodes.filter { it.isFavorite }).distinctBy { it.id }.filter { it.isFavorite }
     }
-    val isEmpty = when (filter) {
-        LibraryFilter.All -> episodes.isEmpty()
-        LibraryFilter.Downloaded -> downloaded.isEmpty()
-        LibraryFilter.LocalFiles -> localOnly.isEmpty()
-        LibraryFilter.Favorites -> favorites.isEmpty()
+    val visibleEpisodes = when (filter) {
+        LibraryFilter.All -> episodes
+        LibraryFilter.Downloaded -> downloaded
+        LibraryFilter.LocalFiles -> localOnly
+        LibraryFilter.Favorites -> favorites
+    }
+    val selectedEpisodes = selectedPodcastName?.let { name ->
+        visibleEpisodes.filter { it.podcastName.ifBlank { "Auralis" } == name }
+    }.orEmpty()
+    val podcastGroups = remember(visibleEpisodes) {
+        visibleEpisodes.groupBy { it.podcastName.ifBlank { "Auralis" } }
+            .toList()
+            .sortedWith(
+                compareBy<Pair<String, List<Episode>>> { it.first.lowercase() }
+                    .thenBy { it.first },
+            )
     }
 
-    Column(
+    LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(AuralisColors.BackgroundDeep)
             .padding(horizontal = AuralisSpacing.X4),
+        verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+        contentPadding = PaddingValues(bottom = 100.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = AuralisSpacing.X4),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AuralisText(
-                text = "کتابخانه",
-                color = AuralisColors.TextPrimary,
-                fontSize = AuralisTypeScale.TitleLargeMax,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2)) {
-                FilledTonalButton(
-                    onClick = onImportClick,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = AuralisColors.SurfaceElevated,
-                        contentColor = AuralisColors.TextPrimary,
-                    ),
-                    shape = RoundedCornerShape(AuralisCorners.Button),
-                    modifier = Modifier.featureTourTarget("library_import").semantics { contentDescription = "افزودن فایل صوتی از حافظه" },
-                ) {
-                    AuralisText("افزودن فایل", fontSize = AuralisTypeScale.Caption)
-                }
-                FilledTonalButton(
-                    onClick = onImportFolderClick,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = AuralisColors.SurfaceElevated,
-                        contentColor = AuralisColors.TextPrimary,
-                    ),
-                    shape = RoundedCornerShape(AuralisCorners.Button),
-                    modifier = Modifier.semantics { contentDescription = "افزودن پوشه صوتی از حافظه" },
-                ) {
-                    AuralisText("افزودن پوشه", fontSize = AuralisTypeScale.Caption)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = AuralisSpacing.X3),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AuralisText(
+                    text = "کتابخانه",
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.TitleLargeMax,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.Base)) {
+                    FilledTonalButton(
+                        onClick = onImportClick,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = AuralisColors.SurfaceElevated,
+                            contentColor = AuralisColors.TextPrimary,
+                        ),
+                        shape = RoundedCornerShape(AuralisCorners.Button),
+                        modifier = Modifier.featureTourTarget("library_import").semantics { contentDescription = "افزودن فایل صوتی از حافظه" },
+                    ) { AuralisText("افزودن فایل", fontSize = AuralisTypeScale.Caption) }
+                    FilledTonalButton(
+                        onClick = onImportFolderClick,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = AuralisColors.SurfaceElevated,
+                            contentColor = AuralisColors.TextPrimary,
+                        ),
+                        shape = RoundedCornerShape(AuralisCorners.Button),
+                        modifier = Modifier.semantics { contentDescription = "افزودن پوشه صوتی از حافظه" },
+                    ) { AuralisText("افزودن پوشه", fontSize = AuralisTypeScale.Caption) }
                 }
             }
         }
 
-        PlaylistPanel(
-            playlists = playlists,
-            selectedPlaylistId = selectedPlaylistId,
-            selectedItems = selectedPlaylistItems,
-            episodes = allEpisodes,
-            onSelectPlaylist = onSelectPlaylist,
-            onCreatePlaylist = onCreatePlaylist,
-            onDeletePlaylist = onDeletePlaylist,
-            onRenamePlaylist = onRenamePlaylist,
-            onPlayPlaylist = onPlayPlaylist,
-            onRemoveItem = onRemovePlaylistItem,
-            onMoveItem = onMovePlaylistItem,
-        )
+        item {
+            PlaylistPanel(
+                playlists = playlists,
+                selectedPlaylistId = selectedPlaylistId,
+                selectedItems = selectedPlaylistItems,
+                episodes = allEpisodes,
+                onSelectPlaylist = onSelectPlaylist,
+                onCreatePlaylist = onCreatePlaylist,
+                onDeletePlaylist = onDeletePlaylist,
+                onRenamePlaylist = onRenamePlaylist,
+                onPlayPlaylist = onPlayPlaylist,
+                onRemoveItem = onRemovePlaylistItem,
+                onMoveItem = onMovePlaylistItem,
+            )
+        }
 
         if (continueListeningEpisodes.isNotEmpty()) {
-            AuralisText(text = "ادامه شنیدن", color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = AuralisSpacing.X2))
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = AuralisSpacing.X3), horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3)) {
-                continueListeningEpisodes.forEach { episode ->
-                    val progress = if (episode.durationMs > 0L) (episode.lastPositionMs.toFloat() / episode.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-                    val progressPercent = (progress * 100).toInt().toString()
-                    Surface(modifier = Modifier.width(220.dp).featureTourTarget("library_continue").clickable { onEpisodeClick(episode) }.semantics {
-                        contentDescription = "ادامه شنیدن " + episode.title
-                        stateDescription = if (episode.durationMs > 0L) (progressPercent + " درصد") else "موقعیت ذخیره‌شده"
-                    }, color = AuralisColors.Surface, shape = RoundedCornerShape(AuralisCorners.Card)) {
-                        Column(modifier = Modifier.padding(AuralisSpacing.X3)) {
-                            AuralisText(text = episode.title, color = AuralisColors.TextPrimary, fontSize = AuralisTypeScale.BodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            AuralisText(text = episode.podcastName, color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Spacer(modifier = Modifier.height(AuralisSpacing.X2))
-                            Box(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(AuralisColors.SurfaceElevated)) {
-                                if (episode.durationMs > 0L) Box(modifier = Modifier.fillMaxWidth(progress).height(4.dp).background(AuralisColors.PrimaryBlue))
+            item {
+                AuralisText(
+                    text = "ادامه شنیدن",
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.BodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = AuralisSpacing.X2),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                        .padding(bottom = AuralisSpacing.X2),
+                    horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
+                ) {
+                    continueListeningEpisodes.forEach { episode ->
+                        val progress = episode.progressFraction
+                        val progressPercent = (progress * 100).toInt().toString()
+                        Surface(
+                            modifier = Modifier.width(190.dp).featureTourTarget("library_continue")
+                                .clickable { onEpisodeClick(episode) }
+                                .semantics {
+                                    contentDescription = "ادامه شنیدن " + episode.title
+                                    stateDescription = if (episode.durationMs > 0L) progressPercent + " درصد" else "موقعیت ذخیره‌شده"
+                                },
+                            color = AuralisColors.Surface,
+                            shape = RoundedCornerShape(AuralisCorners.Card),
+                        ) {
+                            Column(modifier = Modifier.padding(AuralisSpacing.X2)) {
+                                AuralisText(
+                                    text = episode.title,
+                                    color = AuralisColors.TextPrimary,
+                                    fontSize = AuralisTypeScale.BodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                AuralisText(
+                                    text = episode.podcastName,
+                                    color = AuralisColors.TextSecondary,
+                                    fontSize = AuralisTypeScale.Caption,
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Box(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(4.dp)).background(AuralisColors.SurfaceElevated)) {
+                                    if (episode.durationMs > 0L) Box(modifier = Modifier.fillMaxWidth(progress).height(4.dp).background(AuralisColors.PrimaryBlue))
+                                }
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            AuralisText(text = if (episode.durationMs > 0L) PersianDateFormatter.run { "$progressPercent٪ تکمیل‌شده".toPersianDigits() } else "ادامه از موقعیت ذخیره‌شده", color = AuralisColors.TextTertiary, fontSize = AuralisTypeScale.Overline)
                         }
                     }
                 }
             }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .featureTourTarget("library_filters")
-                .semantics { contentDescription = "فیلتر کتابخانه" },
-            horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
-        ) {
-            LibraryFilterChip(
-                label = PersianDateFormatter.run { "همه (${episodes.size})".toPersianDigits() },
-                selected = filter == LibraryFilter.All,
-                onClick = { filter = LibraryFilter.All },
-            )
-            LibraryFilterChip(
-                label = PersianDateFormatter.run { "دانلود شده (${downloaded.size})".toPersianDigits() },
-                selected = filter == LibraryFilter.Downloaded,
-                onClick = { filter = LibraryFilter.Downloaded },
-            )
-            LibraryFilterChip(
-                label = PersianDateFormatter.run { "علاقه‌مندی‌ها (" + favorites.size + ")" .toPersianDigits() },
-                selected = filter == LibraryFilter.Favorites,
-                onClick = { filter = LibraryFilter.Favorites },
-            )
-            LibraryFilterChip(
-                label = PersianDateFormatter.run { "محلی (${localOnly.size})".toPersianDigits() },
-                selected = filter == LibraryFilter.LocalFiles,
-                onClick = { filter = LibraryFilter.LocalFiles },
-            )
-        }
 
-        Spacer(modifier = Modifier.height(AuralisSpacing.X3))
-
-        if (isEmpty) {
-            val (title, subtitle, action) = when (filter) {
-                LibraryFilter.Downloaded -> Triple(
-                    "هنوز دانلود خصوصی ندارید",
-                    "از بخش کشف یک اپیزود را با «دانلود خصوصی» ذخیره کنید. فایل در مدیریت فایل گوشی دیده نمی‌شود.",
-                    null,
-                )
-                LibraryFilter.LocalFiles -> Triple(
-                    "فایل محلی نیست",
-                    "از حافظه گوشی فایل یا پوشه صوتی اضافه کنید.",
-                    "افزودن فایل صوتی",
-                )
-                LibraryFilter.Favorites -> Triple(
-                    "هنوز قسمتی را نشان نکرده‌اید",
-                    "با انتخاب ستاره کنار هر قسمت، آن را به علاقه‌مندی‌ها اضافه کنید.",
-                    null,
-                )
-                LibraryFilter.All -> Triple(
-                    "هنوز چیزی ذخیره نکرده‌اید",
-                    "فایل محلی اضافه کنید یا از کشف دانلود خصوصی بگیرید.",
-                    "افزودن فایل صوتی",
-                )
-            }
-            AuralisEmptyState(
-                title = title,
-                subtitle = subtitle,
-                actionLabel = action,
-                onAction = if (action != null) onImportClick else null,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
-                contentPadding = PaddingValues(bottom = 100.dp),
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    .featureTourTarget("library_filters")
+                    .semantics { contentDescription = "فیلتر کتابخانه" },
+                horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
             ) {
-                when (filter) {
-                    LibraryFilter.Downloaded -> {
-                        items(downloaded, key = { it.id }) { episode ->
-                            EpisodeListItem(
-                                episode = episode,
-                                badge = "آفلاین",
-                                onClick = { onEpisodeClick(episode) },
-                                onQueueClick = { onQueueEpisode(episode) },
-                                onPlayNextClick = { onPlayNextEpisode(episode) },
-                                onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
-                                onToggleFavorite = { onToggleFavorite(episode, !episode.isFavorite) },
-                                onAddToPlaylist = { pendingPlaylistEpisode = episode },
-                                onLongClick = { pendingDelete = episode },
+                LibraryFilterChip("همه (${episodes.size})", filter == LibraryFilter.All) {
+                    filter = LibraryFilter.All
+                    selectedPodcastName = null
+                }
+                LibraryFilterChip("دانلود شده (${downloaded.size})", filter == LibraryFilter.Downloaded) {
+                    filter = LibraryFilter.Downloaded
+                    selectedPodcastName = null
+                }
+                LibraryFilterChip("علاقه‌مندی‌ها (${favorites.size})", filter == LibraryFilter.Favorites) {
+                    filter = LibraryFilter.Favorites
+                    selectedPodcastName = null
+                }
+                LibraryFilterChip("محلی (${localOnly.size})", filter == LibraryFilter.LocalFiles) {
+                    filter = LibraryFilter.LocalFiles
+                    selectedPodcastName = null
+                }
+            }
+        }
+
+        if (visibleEpisodes.isEmpty()) {
+            item {
+                val (title, subtitle, action) = when (filter) {
+                    LibraryFilter.Downloaded -> Triple("هنوز دانلود خصوصی ندارید", "از بخش کاوش یک اپیزود را دانلود کنید.", null)
+                    LibraryFilter.LocalFiles -> Triple("فایل محلی نیست", "از حافظه گوشی فایل یا پوشه صوتی اضافه کنید.", "افزودن فایل صوتی")
+                    LibraryFilter.Favorites -> Triple("هنوز قسمتی را نشان نکرده‌اید", "با انتخاب ستاره کنار هر قسمت، آن را به علاقه‌مندی‌ها اضافه کنید.", null)
+                    LibraryFilter.All -> Triple("هنوز چیزی ذخیره نکرده‌اید", "فایل محلی اضافه کنید یا از کاوش دانلود خصوصی بگیرید.", "افزودن فایل صوتی")
+                }
+                AuralisEmptyState(
+                    title = title,
+                    subtitle = subtitle,
+                    actionLabel = action,
+                    onAction = if (action != null) onImportClick else null,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = AuralisSpacing.X4),
+                )
+            }
+        } else if (selectedPodcastName == null) {
+            item {
+                AuralisText(
+                    text = "پادکست‌ها",
+                    color = AuralisColors.TextSecondary,
+                    fontSize = AuralisTypeScale.Caption,
+                    modifier = Modifier.padding(top = AuralisSpacing.X2),
+                )
+            }
+            items(podcastGroups, key = { "podcast-${it.first}" }) { (podcastName, podcastEpisodes) ->
+                Surface(
+                    onClick = { selectedPodcastName = podcastName },
+                    color = AuralisColors.Surface,
+                    shape = RoundedCornerShape(AuralisCorners.Card),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "نمایش اپیزودهای $podcastName" },
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = AuralisSpacing.X3, vertical = AuralisSpacing.X2),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            AuralisText(
+                                text = podcastName,
+                                color = AuralisColors.TextPrimary,
+                                fontSize = AuralisTypeScale.BodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            AuralisText(
+                                text = PersianDateFormatter.run { "${podcastEpisodes.size} اپیزود".toPersianDigits() },
+                                color = AuralisColors.TextSecondary,
+                                fontSize = AuralisTypeScale.Caption,
                             )
                         }
-                    }
-                    LibraryFilter.LocalFiles -> {
-                        items(localOnly, key = { it.id }) { episode ->
-                            EpisodeListItem(
-                                episode = episode,
-                                badge = null,
-                                onClick = { onEpisodeClick(episode) },
-                                onQueueClick = { onQueueEpisode(episode) },
-                                onPlayNextClick = { onPlayNextEpisode(episode) },
-                                onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
-                                onToggleFavorite = { onToggleFavorite(episode, !episode.isFavorite) },
-                                onAddToPlaylist = { pendingPlaylistEpisode = episode },
-                                onLongClick = { pendingDelete = episode },
-                            )
-                        }
-                    }
-                    LibraryFilter.Favorites -> {
-                        items(favorites, key = { it.id }) { episode ->
-                            EpisodeListItem(
-                                episode = episode,
-                                badge = "علاقه‌مندی",
-                                onClick = { onEpisodeClick(episode) },
-                                onQueueClick = { onQueueEpisode(episode) },
-                                onPlayNextClick = { onPlayNextEpisode(episode) },
-                                onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
-                                onToggleFavorite = { onToggleFavorite(episode, !episode.isFavorite) },
-                                onAddToPlaylist = { pendingPlaylistEpisode = episode },
-                                onLongClick = { pendingDelete = episode },
-                            )
-                        }
-                    }
-                    LibraryFilter.All -> {
-                        if (downloaded.isNotEmpty()) {
-                            item {
-                                AuralisText(
-                                    text = "دانلود شده‌ها",
-                                    color = AuralisColors.TextSecondary,
-                                    fontSize = AuralisTypeScale.Caption,
-                                    modifier = Modifier.padding(vertical = AuralisSpacing.X2),
-                                )
-                            }
-                            items(downloaded, key = { "dl-${it.id}" }) { episode ->
-                                EpisodeListItem(
-                                    episode = episode,
-                                    badge = "آفلاین",
-                                    onClick = { onEpisodeClick(episode) },
-                                onQueueClick = { onQueueEpisode(episode) },
-                                onPlayNextClick = { onPlayNextEpisode(episode) },
-                                onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
-                                    onToggleFavorite = { onToggleFavorite(episode, !episode.isFavorite) },
-                                    onAddToPlaylist = { pendingPlaylistEpisode = episode },
-                                    onLongClick = { pendingDelete = episode },
-                                )
-                            }
-                        }
-                        if (restWhenAll.isNotEmpty()) {
-                            item {
-                                AuralisText(
-                                    text = "سایر",
-                                    color = AuralisColors.TextSecondary,
-                                    fontSize = AuralisTypeScale.Caption,
-                                    modifier = Modifier.padding(vertical = AuralisSpacing.X2),
-                                )
-                            }
-                            items(restWhenAll, key = { "rest-${it.id}" }) { episode ->
-                                EpisodeListItem(
-                                    episode = episode,
-                                    badge = null,
-                                    onClick = { onEpisodeClick(episode) },
-                                onQueueClick = { onQueueEpisode(episode) },
-                                onPlayNextClick = { onPlayNextEpisode(episode) },
-                                onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
-                                    onToggleFavorite = { onToggleFavorite(episode, !episode.isFavorite) },
-                                    onAddToPlaylist = { pendingPlaylistEpisode = episode },
-                                    onLongClick = { pendingDelete = episode },
-                                )
-                            }
-                        }
+                        TextButton(onClick = { selectedPodcastName = podcastName }) { AuralisText("مشاهده") }
                     }
                 }
+            }
+        } else {
+            item {
+                TextButton(onClick = { selectedPodcastName = null }) {
+                    AuralisText("‹ بازگشت به پادکست‌ها", color = AuralisColors.TextSecondary)
+                }
+                AuralisText(
+                    text = selectedPodcastName.orEmpty(),
+                    color = AuralisColors.TextPrimary,
+                    fontSize = AuralisTypeScale.TitleMediumMax,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            items(selectedEpisodes, key = { it.id }) { episode ->
+                EpisodeListItem(
+                    episode = episode,
+                    badge = when {
+                        filter == LibraryFilter.Downloaded -> "آفلاین"
+                        filter == LibraryFilter.Favorites -> "علاقه‌مندی"
+                        else -> null
+                    },
+                    onClick = { onEpisodeClick(episode) },
+                    onQueueClick = { onQueueEpisode(episode) },
+                    onPlayNextClick = { onPlayNextEpisode(episode) },
+                    onSetPlayed = { onSetPlayed(episode, !episode.isPlayed) },
+                    onToggleFavorite = { onToggleFavorite(episode, !episode.isFavorite) },
+                    onAddToPlaylist = { pendingPlaylistEpisode = episode },
+                    onLongClick = { pendingDelete = episode },
+                )
             }
         }
     }
@@ -390,9 +362,7 @@ fun LibraryScreen(
                     }
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { pendingPlaylistEpisode = null }) { AuralisText("بستن") }
-            },
+            confirmButton = { TextButton(onClick = { pendingPlaylistEpisode = null }) { AuralisText("بستن") } },
         )
     }
 
@@ -401,20 +371,14 @@ fun LibraryScreen(
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { AuralisText("حذف از کتابخانه؟") },
-            text = {
-                AuralisText("عضویت «${target.title}» حذف می‌شود. فایل دانلود خصوصی در صورت وجود پاک نمی‌شود.")
-            },
+            text = { AuralisText("عضویت «${target.title}» حذف می‌شود. فایل دانلود خصوصی در صورت وجود پاک نمی‌شود.") },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        onEpisodeDelete(target)
-                        pendingDelete = null
-                    },
-                ) { AuralisText("حذف") }
+                TextButton(onClick = {
+                    onEpisodeDelete(target)
+                    pendingDelete = null
+                }) { AuralisText("حذف") }
             },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { AuralisText("انصراف") }
-            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { AuralisText("انصراف") } },
         )
     }
 }
@@ -479,13 +443,13 @@ private fun EpisodeListItem(
         shape = RoundedCornerShape(AuralisCorners.Card),
     ) {
         Row(
-            modifier = Modifier.padding(AuralisSpacing.X4),
+            modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = AuralisSpacing.Base),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X3),
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(42.dp)
                     .clip(RoundedCornerShape(AuralisCorners.Artwork))
                     .background(
                         Brush.linearGradient(
@@ -517,74 +481,48 @@ private fun EpisodeListItem(
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.BodyLarge,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AuralisText(
-                        text = episode.podcastName,
-                        color = AuralisColors.TextSecondary,
-                        fontSize = AuralisTypeScale.Caption,
-                    )
-                    if (episode.isAiGenerated) {
-                        AuralisText(
-                            text = "AI",
-                            color = AuralisColors.AccentCyan,
-                            fontSize = AuralisTypeScale.Caption,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                    if (badge != null) {
-                        AuralisText(
-                            text = badge,
-                            color = AuralisColors.PrimaryBlue,
-                            fontSize = AuralisTypeScale.Caption,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-                episode.lastPlayedAt?.let { lastPlayedAt ->
-                    LocalizedDateFormatter.formatDate(lastPlayedAt, LocalConfiguration.current.locales[0])?.let { playedDate ->
-                        AuralisText(
-                            text = "آخرین پخش: $playedDate",
-                            color = AuralisColors.TextTertiary,
-                            fontSize = AuralisTypeScale.Overline,
-                        )
-                    }
-                }
                 AuralisText(
-                    text = "نگه داشتن برای حذف",
-                    color = AuralisColors.TextTertiary,
-                    fontSize = AuralisTypeScale.Overline,
+                    text = episode.podcastName,
+                    color = AuralisColors.TextSecondary,
+                    fontSize = AuralisTypeScale.Caption,
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
-                TextButton(
-                    onClick = onQueueClick,
-                    modifier = Modifier.semantics { contentDescription = "افزودن ${episode.title} به انتهای صف پخش" },
-                ) { AuralisText("صف +", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption) }
-                TextButton(
-                    onClick = onPlayNextClick,
-                    modifier = Modifier.semantics { contentDescription = "پخش بعدی ${episode.title}" },
-                ) { AuralisText("بعدی", color = AuralisColors.PrimaryBlue, fontSize = AuralisTypeScale.Caption) }
-                TextButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier.semantics {
-                        contentDescription = if (episode.isFavorite) "حذف از علاقه‌مندی‌ها: ${episode.title}" else "افزودن به علاقه‌مندی‌ها: ${episode.title}"
-                    },
-                ) { AuralisText(if (episode.isFavorite) "★" else "☆", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption) }
-                TextButton(
-                    onClick = onAddToPlaylist,
-                    modifier = Modifier.semantics { contentDescription = "افزودن به فهرست پخش: ${episode.title}" },
-                ) { AuralisText("فهرست +", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption) }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = onQueueClick,
+                        contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp),
+                        modifier = Modifier.height(26.dp).semantics { contentDescription = "افزودن ${episode.title} به انتهای صف پخش" },
+                    ) { AuralisText("صف +", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Overline) }
+                    TextButton(
+                        onClick = onPlayNextClick,
+                        contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp),
+                        modifier = Modifier.height(26.dp).semantics { contentDescription = "پخش بعدی ${episode.title}" },
+                    ) { AuralisText("بعدی", color = AuralisColors.PrimaryBlue, fontSize = AuralisTypeScale.Overline) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = onToggleFavorite,
+                        contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp),
+                        modifier = Modifier.height(26.dp).semantics {
+                            contentDescription = if (episode.isFavorite) "حذف از علاقه‌مندی‌ها: ${episode.title}" else "افزودن به علاقه‌مندی‌ها: ${episode.title}"
+                        },
+                    ) { AuralisText(if (episode.isFavorite) "★" else "☆", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Overline) }
+                    TextButton(
+                        onClick = onAddToPlaylist,
+                        contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp),
+                        modifier = Modifier.height(26.dp).semantics { contentDescription = "افزودن به فهرست پخش: ${episode.title}" },
+                    ) { AuralisText("فهرست +", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Overline) }
+                }
                 TextButton(
                     onClick = onSetPlayed,
-                    modifier = Modifier.semantics {
+                    contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp),
+                    modifier = Modifier.height(26.dp).semantics {
                         contentDescription = if (episode.isPlayed) "علامت‌گذاری ${episode.title} به‌عنوان شنیده‌نشده" else "علامت‌گذاری ${episode.title} به‌عنوان شنیده‌شده"
                     },
                 ) {
-                    AuralisText(if (episode.isPlayed) "شنیده‌شده" else "شنیده‌نشده", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Caption)
+                    AuralisText(if (episode.isPlayed) "شنیده‌شده" else "شنیده‌نشده", color = AuralisColors.AccentCyan, fontSize = AuralisTypeScale.Overline)
                 }
             }
         }

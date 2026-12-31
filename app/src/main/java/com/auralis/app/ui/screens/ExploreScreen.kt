@@ -98,6 +98,7 @@ fun ExploreScreen(
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var selectedPodcast by remember { mutableStateOf<CatalogPodcast?>(null) }
     var showingFeedSubscriptions by remember { mutableStateOf(false) }
+    var selectedRootSection by remember { mutableStateOf<String?>(null) }
     val categories by catalogRepository.observeCategories().collectAsState(initial = emptyList())
     val collectionsFlow = remember(selectedCategoryId, catalogRepository) {
         selectedCategoryId?.let(catalogRepository::observeCategoryCollections)
@@ -129,13 +130,15 @@ fun ExploreScreen(
         }
     }
 
-    BackHandler(enabled = selectedPodcast != null || selectedCategoryId != null || showingFeedSubscriptions) {
+    BackHandler(enabled = selectedPodcast != null || selectedCategoryId != null || showingFeedSubscriptions || selectedRootSection != null) {
         if (showingFeedSubscriptions) {
             showingFeedSubscriptions = false
         } else if (selectedPodcast != null) {
             selectedPodcast = null
-        } else {
+        } else if (selectedCategoryId != null) {
             selectedCategoryId = null
+        } else {
+            selectedRootSection = null
         }
     }
 
@@ -209,29 +212,53 @@ FeedSubscriptionsScreen(
                 modifier = Modifier.padding(bottom = AuralisSpacing.X2),
             )
             CatalogLoadStatus(loadState = catalogLoadState, onRetry = retryCatalog)
-            if (feedSubscriptionRepository != null) {
-                Surface(
-                    onClick = { showingFeedSubscriptions = true },
-                    color = AuralisColors.Surface,
-                    shape = RoundedCornerShape(AuralisCorners.Card),
-                    modifier = Modifier.fillMaxWidth().featureTourTarget("explore_subscriptions").padding(bottom = AuralisSpacing.X2),
+            if (selectedRootSection == null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = AuralisSpacing.X2),
+                    horizontalArrangement = Arrangement.spacedBy(AuralisSpacing.X2),
                 ) {
-                    Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
-                        AuralisText("اشتراک‌های RSS و Atom", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                        AuralisText("افزودن پادکست با نشانی فید", color = AuralisColors.TextSecondary, fontSize = AuralisTypeScale.Caption)
+                    if (feedSubscriptionRepository != null) {
+                        Surface(
+                            onClick = { showingFeedSubscriptions = true },
+                            color = AuralisColors.Surface,
+                            shape = RoundedCornerShape(AuralisCorners.Card),
+                            modifier = Modifier.weight(1f).featureTourTarget("explore_subscriptions"),
+                        ) {
+                            AuralisText("RSS و Atom", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = AuralisTypeScale.Caption, modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = AuralisSpacing.X3))
+                        }
                     }
+                    Surface(
+                        onClick = { selectedRootSection = "categories" },
+                        color = AuralisColors.Surface,
+                        shape = RoundedCornerShape(AuralisCorners.Card),
+                        modifier = Modifier.weight(1f).featureTourTarget("explore_categories"),
+                    ) {
+                        AuralisText("دسته‌بندی‌های موضوعی", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = AuralisTypeScale.Caption, modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = AuralisSpacing.X3))
+                    }
+                    Surface(
+                        onClick = onImportClick,
+                        color = AuralisColors.Surface,
+                        shape = RoundedCornerShape(AuralisCorners.Card),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        AuralisText("وارد کردن فایل صوتی", color = AuralisColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = AuralisTypeScale.Caption, modifier = Modifier.padding(horizontal = AuralisSpacing.X2, vertical = AuralisSpacing.X3))
+                    }
+                }
+            } else {
+                TextButton(onClick = { selectedRootSection = null; selectedCategoryId = null }) {
+                    AuralisText("‹ بازگشت به کاوش", color = AuralisColors.TextSecondary)
                 }
             }
         }
 
-        if (selectedCategory == null) {
+        if (selectedRootSection == "categories" && selectedCategory == null) {
             item {
                 AuralisText(
                     text = "دسته‌بندی‌های موضوعی",
                     color = AuralisColors.TextPrimary,
                     fontSize = AuralisTypeScale.TitleMediumMin,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.featureTourTarget("explore_categories").padding(vertical = AuralisSpacing.X2),
+                    modifier = Modifier.padding(vertical = AuralisSpacing.X2),
                 )
             }
             if (categories.isEmpty()) {
@@ -246,29 +273,7 @@ FeedSubscriptionsScreen(
                     )
                 }
             }
-            item {
-                Spacer(modifier = Modifier.height(AuralisSpacing.X3))
-                Surface(
-                    onClick = onImportClick,
-                    color = AuralisColors.Surface,
-                    shape = RoundedCornerShape(AuralisCorners.Card),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.padding(AuralisSpacing.X4)) {
-                        AuralisText(
-                            text = "وارد کردن فایل صوتی",
-                            color = AuralisColors.TextPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        AuralisText(
-                            text = "از حافظه دستگاه",
-                            color = AuralisColors.TextSecondary,
-                            fontSize = AuralisTypeScale.Caption,
-                        )
-                    }
-                }
-            }
-        } else {
+        } else if (selectedRootSection == "categories" && selectedCategory != null) {
             item {
                 TextButton(
                     onClick = { selectedCategoryId = null },
