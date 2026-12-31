@@ -1,3 +1,13 @@
+## Current status — 2026-12-31: 0.5.0 release gate (Issue #225)
+
+- Current `main`: `a3e1333bb53febd17af7844b083e937d01a5838e` (2026-12-28).
+- App metadata: `com.auralis.app`, versionName `0.4.0`, versionCode `5`, minSdk `26`, compileSdk/targetSdk `36/36`, Room schema `14` (migrations 1→2 … 13→14; committed schema exports stop at `4.json`).
+- Open PR #226 prepares the 0.5.0 device candidate (`versionName 0.5.0`, `versionCode 6`); it is behind `main` and must be refreshed and pass CI on its exact head before merge. No GitHub Release, Cafe Bazaar upload, or publication is authorized by that PR.
+- Open issues: #225 (0.5.0 release gate), #38/#44 (Android Auto), #24 (online catalog architecture), #17 (roadmap tracker), #14 (hosted catalog, post-0.5.0).
+- Physical device acceptance remains owner-run and **NOT RUN** for the 0.5.0 candidate. Production hosting/provider, paid infrastructure, and store publication remain **DEFERRED / NOT AUTHORIZED** without separate owner approval.
+
+---
+
 ## Current verification — 2026-12-12: v0.2.2 release-readiness audit (PRs #110–#113)
 
 - Current `main` SHA: `2b67646628a930e939d8a33d0b6498d8e5fbc9a9` (PR #113, docs-only); current app-code SHA: `2734108d1c6a0fe1f7cfddc17b7a9b821caebf8f` (PR #112).
