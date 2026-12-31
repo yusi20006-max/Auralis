@@ -1,0 +1,67 @@
+name: Room Schema History (temporary, issue 243)
+
+on:
+  push:
+    branches: ["feat/issue-243-room-schemas"]
+    paths: [".github/workflows/room-schema-history.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Schema v${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: 5, sha: d3c15bb378c4f63cbfa29e4742f29c7d0196328b }
+          - { version: 6, sha: 9c61c26036d4a68306ac4b34e7a61a4c89d24f00 }
+          - { version: 7, sha: 46cadb41bc09c4d86f9590efb03287f1bc44a2b8 }
+          - { version: 8, sha: cdff5acd69310cc1a2dc3152831a13e29451cf1e }
+          - { version: 9, sha: 13382757799c434bfaedf9114e60f4146725fab7 }
+          - { version: 10, sha: 450b647588327760a4afe582926da42325d35cd3 }
+          - { version: 11, sha: bdd9227d49d4fbda3e1cff3d3fa7ddd8a84cff39 }
+          - { version: 12, sha: a7f46dd695cc8079baa75ca5d49466af336f0b6a }
+          - { version: 13, sha: 2ced715ac61c20618ec38ecf1eec6e13bb423d09 }
+          - { version: 14, sha: 16d9250947add700b1242780e8d094efc19cadce }
+    steps:
+      - name: Checkout historical commit for schema v${{ matrix.version }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Generate Room schema with official compiler
+        run: |
+          rm -f "app/schemas/com.auralis.app.data.db.AuralisDatabase/${{ matrix.version }}.json"
+          gradle --no-daemon :app:kspDebugKotlin
+          test -f "app/schemas/com.auralis.app.data.db.AuralisDatabase/${{ matrix.version }}.json"
+          python3 -c "import json; d=json.load(open('app/schemas/com.auralis.app.data.db.AuralisDatabase/${{ matrix.version }}.json')); assert d['database']['version'] == ${{ matrix.version }}, d['database']['version']; print('schema version ok', d['database']['version'], d['database']['identityHash'])"
+
+      - name: Upload generated schema
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schema-v${{ matrix.version }}
+          path: app/schemas/com.auralis.app.data.db.AuralisDatabase/${{ matrix.version }}.json
+          if-no-files-found: error
+          retention-days: 7
