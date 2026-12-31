@@ -76,6 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
+      AURALIS_HEAD_REF: ${{ github.head_ref || github.ref_name }}
       AURALIS_RELEASE_KEYSTORE_BASE64: ${{ secrets.AURALIS_RELEASE_KEYSTORE_BASE64 }}
       AURALIS_RELEASE_STORE_PASSWORD: ${{ secrets.AURALIS_RELEASE_STORE_PASSWORD }}
       AURALIS_RELEASE_KEY_ALIAS: ${{ secrets.AURALIS_RELEASE_KEY_ALIAS }}
@@ -111,6 +112,10 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$AURALIS_RELEASE_KEYSTORE_BASE64" || -z "$AURALIS_RELEASE_STORE_PASSWORD" || -z "$AURALIS_RELEASE_KEY_ALIAS" || -z "$AURALIS_RELEASE_KEY_PASSWORD" ]]; then
+            if [[ "$AURALIS_HEAD_REF" == release/* ]]; then
+              echo "::error::Release branch $AURALIS_HEAD_REF requires dedicated release signing secrets, but they are not configured. Refusing to produce an unsigned release candidate."
+              exit 1
+            fi
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "Dedicated release signing secrets are not configured; release APK build is intentionally skipped."
             exit 0
@@ -162,6 +167,32 @@ jobs:
             --ks-pass env:AURALIS_RELEASE_STORE_PASSWORD \
             --key-pass env:AURALIS_RELEASE_KEY_PASSWORD
           test -s app/build/outputs/cafebazaar/app-release.bin
+
+      - name: Generate SHA256SUMS for build artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/build/outputs
+          : > app/build/outputs/SHA256SUMS.txt
+          for artifact in \
+            app/build/outputs/apk/debug/app-debug.apk \
+            app/build/outputs/apk/release/app-release.apk \
+            app/build/outputs/bundle/release/app-release.aab \
+            app/build/outputs/cafebazaar/app-release.bin; do
+            if [[ -f "$artifact" ]]; then
+              sha256sum "$artifact" >> app/build/outputs/SHA256SUMS.txt
+            fi
+          done
+          test -s app/build/outputs/SHA256SUMS.txt
+          cat app/build/outputs/SHA256SUMS.txt
+
+      - name: Upload SHA256SUMS
+        uses: actions/upload-artifact@v4
+        with:
+          name: auralis-sha256sums
+          path: app/build/outputs/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload Cafe Bazaar AAB and BIN
         if: steps.release-signing.outputs.ready == 'true'
