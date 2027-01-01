@@ -5,7 +5,7 @@
 - Release APK tested by the owner on **Xiaomi Redmi Note 12 4G**: installation **PASS**, app launch **PASS**, overall app functionality **PASS (owner-reported)** on 2027-01-01. Tested APK SHA-256: `d95c582d592bb429d993c63362daae7ce69e3f4a95fa503943b98a4fd2c372c7`.
 - Scope note: this records the owner's successful install/launch and overall functional acceptance. It does not claim that every individual test in Issue #225's long-form matrix was separately executed, nor does it establish a clean-install/upgrade migration test unless separately evidenced.
 - Cafe Bazaar server validation, store listing review and public publication remain **NOT RUN / NOT AUTHORIZED**. Do not upload or publish without the owner's separate explicit approval.
-- Outstanding pre-submission items: confirm AI-generated-content declarations for the 2 podcasts and 11 episodes in `docs/catalog.json` (currently marked `false`); finalize store copy/screenshots/support contact/content-rights declarations; publish and verify a stable public privacy-policy URL; then perform Cafe Bazaar panel validation after explicit upload approval.
+- Outstanding pre-submission items: owner confirmed that both podcasts and all 11 episodes were AI-produced with NotebookLM; all 13 `isAiGenerated` flags are now `true` in `docs/catalog.json`; finalize store copy/screenshots/support contact/content-rights declarations; publish and verify a stable public privacy-policy URL; then perform Cafe Bazaar panel validation after explicit upload approval.
 - Android Auto DHU/vehicle validation remains deferred under Issues #38/#44 and is not represented as passed by this release acceptance.
 
 ---
