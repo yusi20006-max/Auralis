@@ -8,7 +8,7 @@
       "title": "ماشاءالله خان",
       "description": "مجموعه شش قسمتی ماشاءالله خان.",
       "coverUrl": null,
-      "isAiGenerated": false,
+      "isAiGenerated": true,
       "episodeCount": 6,
       "category": "رمان / ایرانی"
     },
@@ -17,7 +17,7 @@
       "title": "فارنهایت ۴۵۱",
       "description": "مجموعه پنج قسمتی دربارهٔ رمان فارنهایت ۴۵۱.",
       "coverUrl": null,
-      "isAiGenerated": false,
+      "isAiGenerated": true,
       "episodeCount": 5,
       "category": "ادبیات / داستان"
     }
@@ -31,7 +31,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=1fEFzepdfLs4S0eSbP0GcPM7z5ZiT5aKE",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     },
     {
       "id": "mashallah-khan-02",
@@ -41,7 +41,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=1t3tCn75wHVBFhd1NMlho-Dz7F5myvpjG",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     },
     {
       "id": "mashallah-khan-03",
@@ -51,7 +51,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=1Be-wDL6bf4z85imRtsn1UpRv4XF5hEL4",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     },
     {
       "id": "mashallah-khan-04",
@@ -61,7 +61,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=1yeGjerXJtVg6saXfJhojnMWY4rgmaKr_",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     },
     {
       "id": "mashallah-khan-05",
@@ -71,7 +71,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=1ZzUsiprY9-2R14exvV9GQkIEnI0jDyfw",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     },
     {
       "id": "mashallah-khan-06",
@@ -81,7 +81,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=1debql0o4M0xKdepTuWBqa_nE6aLIfc8C",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     },
     {
       "id": "fahrenheit-451-00",
@@ -91,7 +91,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=19JHOpJdIKlEauOnQ3k5Tr4wNmTryQ7LN",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     },
     {
       "id": "fahrenheit-451-01",
@@ -101,7 +101,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=1d5W1SCWftO8OAAgpbvbcWWZd79f5Dqg_",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     },
     {
       "id": "fahrenheit-451-02",
@@ -111,7 +111,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=1pM8MBANDFZTrqspb5EamZ5Ga06zHl04X",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     },
     {
       "id": "fahrenheit-451-03",
@@ -121,7 +121,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=1SjeYk8y5wMXQSGEWpruKH4NrzRmL8PA_",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     },
     {
       "id": "fahrenheit-451-04",
@@ -131,7 +131,7 @@
       "audioUrl": "https://drive.google.com/uc?export=download&id=14HkvVkVuAXcirVYtH7ykqiaD20J6gOFF",
       "durationMs": 0,
       "publishedAtEpochMs": 0,
-      "isAiGenerated": false
+      "isAiGenerated": true
     }
   ]
 }

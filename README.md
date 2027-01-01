@@ -5,9 +5,9 @@
 ## Current application baseline
 
 - App version: **0.5.0** (versionCode **6**)
-- Current `main`: `c2e01e554c624135fe2993f6fdac2c531f7eae9a` (2026-12-31); post-merge Android CI [Run #52897808791](https://github.com/yusi20006-max/Auralis/actions/runs/52897808791) **SUCCESS** on that exact SHA
+- Current `main`: `7cbe5cc22daa04480de35c7b19c3af14447b827d` (2027-01-01); post-merge Android CI [Run #52932819624](https://github.com/yusi20006-max/Auralis/actions/runs/52932819624) **SUCCESS** on that exact SHA
 - PRs #226 and #237–#241 are merged; open issues are #243, #242, #225, #44, #38, #24, #17 and #14
-- Physical acceptance on the owner's Redmi Note 12 4G, DHU/vehicle validation, Cafe Bazaar upload and public release are **NOT RUN / NOT VERIFIED / NOT AUTHORIZED**; CI success does not substitute for them
+- Owner-reported physical acceptance on Xiaomi Redmi Note 12 4G for Auralis 0.5.0: install, launch and overall functionality **PASS** (2027-01-01; tested Release APK SHA-256 `d95c582d592bb429d993c63362daae7ce69e3f4a95fa503943b98a4fd2c372c7`). This does not claim every detailed matrix row or upgrade/migration scenario was separately tested. Cafe Bazaar upload/server validation and public release remain **NOT RUN / NOT AUTHORIZED**.
 - Application ID: `com.auralis.app`
 - Debug application ID: `com.auralis.app.debug`
 - Minimum Android: API 26; compile/target SDK: 36/36
